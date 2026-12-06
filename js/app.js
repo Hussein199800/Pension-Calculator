@@ -622,6 +622,10 @@ function printReport() {
     $("#printArea").innerHTML = $("#report").innerHTML;
     window.print();
 }
+window.addEventListener("beforeprint", function () {
+    const report = current === "freport" ? $("#feeReport") : current === "report" ? $("#report") : null;
+    if (report) $("#printArea").innerHTML = report.innerHTML;
+});
 window.addEventListener("afterprint", function () { $("#printArea").innerHTML = ""; });
 function downloadReport() {
     if (!lastCase) return;

@@ -480,7 +480,8 @@
                 : has("annualOnly") && R.kinds.length === 1 ? "المحامي قيده سارٍ ومسدد لكل ما سبق، والمطلوب الرسم السنوي " + (first === last ? "لسنة " + first : "عن كل سنة من " + first + " حتى " + last) + " فقط."
                 : has("secStruck") ? "المشطوب يدفع الرسم السنوي لكل سنة من " + first + " حتى سنة القرار " + last + "."
                 : "الرسوم السنوية غير المدفوعة من " + first + " حتى " + last + ".";
-            const parts = (C ? "المركزية" + (R.over45 ? " (رسم من انتسب فوق 45)" : "") : "") + (C && B ? "، و" : "") + (B ? "الفرع (من 2026 فقط)" : "");
+            const branchStart = B && F.dataWith(fs.data).BRANCH_FIRST;
+            const parts = (C ? "المركزية" + (R.over45 ? " (رسم من انتسب فوق 45)" : "") : "") + (C && B ? "، و" : "") + (B ? "الفرع" + (branchStart ? " (ابتداءً من " + branchStart + ")" : " (لا يوجد رسم سنوي مسجّل)") : "");
             let yb = "";
             R.years.forEach(function (y) {
                 const notes = [];
