@@ -35,6 +35,9 @@
     function fill() {
         const fs = load_();
         $("#fsOrg").value = fs.org || ""; $("#fsFont").value = fs.fontSize || ""; $("#fsFooter").value = fs.footer || "";
+        $("#fsReportMode").value = fs.reportMode === "compact" ? "compact" : "full";
+        $("#fsReportDue").checked = !!fs.reportDue;
+        $("#fsReportSigns").checked = fs.reportSigns !== false;
         signEditor($("#fsSigns"), fs.signs || window.FeesUI.signs);
         Letterhead.editor($("#fsLh"), fs);
         renderAnnual(); renderYears(); renderGrid(); renderFixed();
@@ -210,6 +213,9 @@
         const bad = readAnnual().concat(readGrid(), readFixed());
         if (bad.length) { toast("قيم غير صالحة (أرقام فقط، 0 أو أكثر): " + esc(bad.slice(0, 4).join("، ")) + (bad.length > 4 ? "…" : ""), "bad", 7000); return; }
         const fs = Object.assign({ org: $("#fsOrg").value.trim(), fontSize: $("#fsFont").value, footer: $("#fsFooter").value.trim(), signs: readSigns($("#fsSigns")) }, Letterhead.read($("#fsLh")));
+        fs.reportMode = $("#fsReportMode").value;
+        fs.reportDue = $("#fsReportDue").checked;
+        fs.reportSigns = $("#fsReportSigns").checked;
         const data = diffData(); if (data) fs.data = data;
         if (store(KEY_FSET, fs)) { toast("حُفظت إعدادات الرسوم", "ok"); window.FeesUI.refresh(); }
         else toast("تعذر الحفظ في هذا المتصفح.", "bad");
