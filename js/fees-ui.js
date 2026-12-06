@@ -341,7 +341,50 @@
     }
     /* ---------- بيان الرسوم الرسمي (قرار المالك 2026-11-27): مختصر، صفحتان تقريباً ----------
        الترويسة ← بيانات المحامي ووضع القيد ← أولاً المركزية ← ثانياً الفرع ← الرسوم السنوية ← الإجمالي ← التوقيع */
-    function buildReport(c, R, compact) {
+    function remainingFeesTable(R) {
+        const rows = [];
+        function row(label, fund, amount) {
+            rows.push("<tr><td>" + esc(label) + "</td><td>" + esc(F.FUND[fund]) + '</td><td class="n">' + fmt(amount) + "</td></tr>");
+        }
+        R.items.forEach(function (i) {
+            if (!i.excluded && i.state === "due" && i.amount > 0)
+                row(i.label + (R.ops.length > 1 ? " — " + F.KINDS[i.op] : ""), i.fund, i.amount);
+        });
+        R.years.forEach(function (y) {
+            const label = "الرسم السنوي " + y.year;
+            if (y.central && !y.paidC && !y.exemptC) row(label, "central", y.central);
+            if (y.branch && !y.paidB && !y.exemptB) row(label, "branch", y.branch);
+        });
+        if (!rows.length) return '<p class="brief">لا توجد رسوم متبقية في الحساب.</p>';
+        return '<h2>تفصيل المتبقي</h2><table><thead><tr><th>الرسم</th><th>الجهة</th><th class="n">المبلغ (ل.س)</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>";
+    }
+    function exemptionSummary(R) {
+        const lines = [];
+        function entry(label, reason) {
+            lines.push("<li>" + esc(label) + " — " + (reason ? "السبب: " + esc(reason) : "لم يُسجّل سبب الإعفاء") + "</li>");
+        }
+        ["central", "branch"].forEach(function (fund) {
+            R.ops.forEach(function (op) {
+                const exemptItems = op.items.filter(function (i) { return i.fund === fund && i.exempt; });
+                if (!exemptItems.length) return;
+                const ex = R.exempt[op.kind] || {};
+                const label = ex[fund] ? "رسوم عملية " + op.name : exemptItems.map(function (i) { return i.label; }).join("، ");
+                entry(label + " (" + F.FUND[fund] + ")", ex[fund] ? ex.reason : "");
+            });
+            const yearsByReason = new Map();
+            R.years.forEach(function (y) {
+                if (!(fund === "central" ? y.exemptC : y.exemptB)) return;
+                const reason = fund === "central" ? y.exReasonC : y.exReasonB;
+                if (!yearsByReason.has(reason)) yearsByReason.set(reason, []);
+                yearsByReason.get(reason).push(y.year);
+            });
+            yearsByReason.forEach(function (years, reason) {
+                entry("الرسم السنوي (" + F.FUND[fund] + ") " + years.join("، "), reason);
+            });
+        });
+        return lines.length ? '<div class="ex-note"><b>الرسوم المعفاة وأسباب الإعفاء</b><ul>' + lines.join("") + "</ul></div>" : "";
+    }
+    function buildReport(c, R, compact, dueOnly, showSigns) {
         const receipted = !!(c.receiptNo && c.receiptDate);
         const fs = feeSettings();
         const d = function (s) { return s ? F.fmtDate(s) : ""; };
@@ -352,7 +395,7 @@
         const h = [];
         h.push('<div class="rpt rpt-official' + Rp.sizeClass(fs.fontSize) + '">');
         if (window.Letterhead) h.push(Letterhead.html(fs));
-        h.push('<div class="doc-title"><h1>بيان رسوم' + (compact ? " مختصر" : "") + '</h1><div class="sub">' + esc(R.kindName) + "</div>" +
+        h.push('<div class="doc-title"><h1>بيان رسوم' + (compact ? " مختصر" : "") + (dueOnly ? " — المتبقي فقط" : "") + '</h1><div class="sub">' + esc(R.kindName) + "</div>" +
             '<div class="meta">التاريخ: ' + now.getDate() + "/" + (now.getMonth() + 1) + "/" + now.getFullYear() +
             (c.fileNo ? " · رقم الإضبارة: " + esc(c.fileNo) : "") + (c.memberNo ? " · رقم العضوية: " + esc(c.memberNo) : "") + " · " + esc(R.scopeName) + "</div></div>");
         if (fs.org) h.push('<p class="brief" style="text-align:center"><b>' + esc(fs.org) + "</b></p>");
@@ -427,11 +470,11 @@
         let n = 0;
         /* «رسوم سنوية» وحدها: لا بنود، فيُذهب مباشرة إلى قسم الرسوم السنوية */
         const onlyYears = !R.items.length;
-        if (!compact && C && !onlyYears) h.push(section("central", ords[n++]));
-        if (!compact && B && !onlyYears) h.push(section("branch", ords[n++]));
+        if (!dueOnly && !compact && C && !onlyYears) h.push(section("central", ords[n++]));
+        if (!dueOnly && !compact && B && !onlyYears) h.push(section("branch", ords[n++]));
 
         /* الرسوم السنوية: الجهة ولماذا */
-        if (!compact && R.years.length) {
+        if (!dueOnly && !compact && R.years.length) {
             const first = R.years[0].year, last = R.years[R.years.length - 1].year;
             const why = has("new") ? "عن كل سنة من سنة الانتساب " + first + " حتى " + last + (has("new") && c.status !== "active" ? " (" + (F.STATUS[c.status] || "") + ")" : " (قيده سارٍ)") + "."
                 : has("annualOnly") && R.kinds.length === 1 ? "المحامي قيده سارٍ ومسدد لكل ما سبق، والمطلوب الرسم السنوي " + (first === last ? "لسنة " + first : "عن كل سنة من " + first + " حتى " + last) + " فقط."
@@ -456,6 +499,9 @@
                 (B ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidB || y.exemptB ? 0 : y.branch); }, 0)) + "</td>" : "") + "<td></td></tr></tbody></table>");
         }
 
+        if (dueOnly && !compact) h.push(remainingFeesTable(R));
+        if (dueOnly || compact) h.push(exemptionSummary(R));
+
         /* الإجمالي: الرسوم، المحسوم بأنواعه، المطلوب */
         const SM = R.summary || {}, sf = ["central", "branch"].filter(function (f) { return (f === "central" ? C : B) && SM[f]; });
         const line = function (key, label, neg, cls) {
@@ -464,19 +510,25 @@
             return "<tr" + (cls ? ' class="' + cls + '"' : "") + "><td>" + label + "</td>" + vals.map(function (v) { return '<td class="n">' + (neg && v ? "− " : "") + fmt(v) + "</td>"; }).join("") + (sf.length > 1 ? '<td class="n">' + (neg && tot ? "− " : "") + fmt(tot) + "</td>" : "") + "</tr>";
         };
         h.push('<h2 class="sec-t">الإجمالي</h2><table class="tt"><thead><tr><th>البيان</th>' + sf.map(function (f) { return '<th class="n">' + (f === "central" ? "النقابة المركزية" : "الفرع") + "</th>"; }).join("") + (sf.length > 1 ? '<th class="n">المجموع</th>' : "") + "</tr></thead><tbody>" +
-            line("original", "مجموع الرسوم") + line("paid", "المدفوع سابقاً", true) + line("cancelled", "المُلغى", true) + line("exempt", "المعفى منه", true) + line("due", receipted ? "صافي الرسوم بعد الحسم" : "المطلوب دفعه", false, "total") + "</tbody></table>");
+            (dueOnly ? "" : line("original", "مجموع الرسوم") + line("paid", "المدفوع سابقاً", true) + line("cancelled", "المُلغى", true) + line("exempt", "المعفى منه", true)) + line("due", receipted ? "صافي الرسوم بعد الحسم" : "المطلوب دفعه", false, "total") + "</tbody></table>");
         h.push('<div class="final"><div class="l">' + (receipted ? "صافي الرسوم بعد الحسم" : "المبلغ المطلوب دفعه") + '</div><div class="v">' + fmt(R.total) + ' ل.س</div>' +
             (sf.length > 1 ? '<div class="w">النقابة المركزية ' + fmt(R.centralTotal) + " · الفرع " + fmt(R.branchTotal) + "</div>" : "") + "</div>");
         if (R.warnings.length) h.push('<div class="note"><b>تنبيه:</b> ' + R.warnings.map(esc).join("<br>") + "</div>");
-        h.push(Rp.signBlock(fs.signs || FEES_SIGNS, c));
+        if (showSigns) h.push(Rp.signBlock(fs.signs || FEES_SIGNS, c));
         h.push('<div class="foot">' + (fs.footer ? esc(fs.footer).replace(/\n/g, "<br>") : "أُعدّ هذا البيان وفق جداول الرسوم المعتمدة في النقابة المركزية والفروع (المبالغ بالعملة الجديدة)، ويُعتمد بعد تدقيق الإيصالات في إضبارة المحامي.") + "</div></div>");
         return h.join("");
     }
     function renderReportMode() {
-        $("#feeReport").innerHTML = buildReport(fLastInput, fLastResult, $("#feeReportMode").value === "compact");
+        $("#feeReport").innerHTML = buildReport(fLastInput, fLastResult, $("#feeReportMode").value === "compact", $("#feeReportDue").checked, $("#feeReportSigns").checked);
     }
-    $("#feeReportMode").addEventListener("change", renderReportMode);
+    ["#feeReportMode", "#feeReportDue", "#feeReportSigns"].forEach(function (id) {
+        $(id).addEventListener("change", renderReportMode);
+    });
     function showReport(c, R) {
+        const fs = feeSettings();
+        $("#feeReportMode").value = fs.reportMode === "compact" ? "compact" : "full";
+        $("#feeReportDue").checked = !!fs.reportDue;
+        $("#feeReportSigns").checked = fs.reportSigns !== false;
         fLastInput = c; fLastResult = R;
         renderReportMode();
         $("#feeReportEmpty").hidden = true; $("#feeReportBox").hidden = false;
@@ -510,7 +562,7 @@
             toast("حُفظ حساب الرسوم: " + esc(c.name), "ok");
         } else toast("تعذر الحفظ في هذا المتصفح؛ حمّل نسخة احتياطية.", "bad");
     }
-    function fileName(ext) { const c = fLastInput || fcollect(); return ("تقرير رسوم" + ($("#feeReportMode").value === "compact" ? " مختصر" : "") + " - " + (c.name || "بدون اسم") + (c.fileNo ? " - " + c.fileNo : "")).replace(/[\\/:*?"<>|]/g, "-") + "." + ext; }
+    function fileName(ext) { const c = fLastInput || fcollect(); return ("تقرير رسوم" + ($("#feeReportMode").value === "compact" ? " مختصر" : "") + ($("#feeReportDue").checked ? " - المتبقي" : "") + " - " + (c.name || "بدون اسم") + (c.fileNo ? " - " + c.fileNo : "")).replace(/[\\/:*?"<>|]/g, "-") + "." + ext; }
     document.addEventListener("click", async function (e) {
         const b = e.target.closest("[data-fact]"); if (!b) return;
         const a = b.dataset.fact;

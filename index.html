@@ -412,6 +412,8 @@
                     <div id="feeReportBox" hidden>
                         <div class="sticky-actions" style="position:static;margin-bottom:16px">
                             <label>نسخة التقرير <select id="feeReportMode"><option value="full">عادية (مفصّلة)</option><option value="compact">مختصرة</option></select></label>
+                            <label class="check"><input type="checkbox" id="feeReportDue"> المتبقي فقط</label>
+                            <label class="check"><input type="checkbox" id="feeReportSigns" checked> إظهار التواقيع</label>
                             <button type="button" class="btn primary" data-fact="print"><i class="ti ti-printer"></i>طباعة / حفظ PDF</button>
                             <button type="button" class="btn" data-fact="download"><i class="ti ti-download"></i>تنزيل التقرير</button>
                             <button type="button" class="btn" data-fact="save"><i class="ti ti-device-floppy"></i>حفظ الحساب</button>
@@ -507,6 +509,9 @@
                         <h3><i class="ti ti-printer"></i>التقرير والطباعة</h3>
                         <div class="grid g2 form-g">
                             <label class="field"><span>اسم الجهة (يظهر في رأس تقرير الرسوم)</span><input id="fsOrg" placeholder="مثال: نقابة المحامين – فرع ..."></label>
+                            <label class="field"><span>نسخة تقرير الرسوم الافتراضية</span><select id="fsReportMode"><option value="full">عادية (مفصّلة)</option><option value="compact">مختصرة</option></select></label>
+                            <label class="check"><input type="checkbox" id="fsReportDue"> طباعة المتبقي فقط افتراضياً</label>
+                            <label class="check"><input type="checkbox" id="fsReportSigns" checked> إظهار التواقيع افتراضياً</label>
                             <label class="field"><span>حجم خط التقرير</span><select id="fsFont"><option value="">عادي</option><option value="s">صغير</option><option value="l">كبير</option></select></label>
                             <label class="field" style="grid-column:1/-1"><span>نص أسفل التقرير (اختياري)</span><textarea id="fsFooter" rows="2" placeholder="فارغ = النص الافتراضي"></textarea></label>
                         </div>
