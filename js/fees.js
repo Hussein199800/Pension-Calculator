@@ -361,7 +361,16 @@
         var jd = parseDate(inp.joinDate);
         if (!directAge && cmpD(parseDate(inp.birthDate), jd) >= 0) { R.errors.push('تاريخ الميلاد بعد تاريخ الانتساب.'); return; }
         if (end.year < jd.y) { R.errors.push('سنة النهاية (' + end.year + ') قبل سنة الانتساب (' + jd.y + ').'); return; }
-        var ag = joinAge, pt = pickTable(jd.y);
+        /* يغيّر اختيار التعرفة فقط، وتبقى مفاتيح السداد والعمر بتاريخ القيد الحقيقي. */
+        var pinned = inp.batch && inp.batch.rate === 2026;
+        if (pinned && (jd.y < 2026 || (useC && (!D.TABLES[2026] || !(2026 in D.ANNUAL))) ||
+            (useB && (!D.BRANCH_TABLES[2026] || !(2026 in D.BRANCH_ANNUAL))))) {
+          R.errors.push('تحقق من تاريخ الانتساب وتوفّر جداول القيد والسنوي لعام 2026 قبل اعتماد تعرفة الدفعة.');
+          return;
+        }
+        var tariff = pinned ? 2026 : jd.y;
+        R.joinTariff = tariff;
+        var ag = joinAge, pt = pickTable(tariff);
         R.age = ag; R.table = pt.year; R.joinYear = jd.y; R.endYear = end.year; R.over45 = over45;
         if (ag.direct) step('العمر بتاريخ الانتساب مُدخل مباشرة: ' + ag.raw + ' سنة، وهو سطر الجدول نفسه.');
         else {
@@ -371,7 +380,7 @@
         if (ag.under30) step('العمر دون 30 سنة، فيُعتمد سطر 30 (أول سطر في الجدول).');
         if (ag.over50) { step('العمر فوق 50 سنة، فيُعتمد سطر 50.'); R.warnings.push('تجاوز سن الخمسين (' + ag.raw + ' سنة)، ولا يحق له التسجيل إلا بظرف خاص.'); }
         if (useC) {
-          step(pt.exact ? 'المركزية: يُعتمد جدول رسوم الانتساب لسنة ' + pt.year + ' (سنة الانتساب نفسها).' :
+          step(pt.exact ? 'المركزية: يُعتمد جدول رسوم الانتساب لسنة ' + pt.year + (tariff === jd.y ? ' (سنة الانتساب نفسها).' : ' حسب تعرفة الدفعة.') :
             pt.beyond ? 'المركزية: لا يوجد جدول بعد سنة ' + jd.y + '، فيُعتمد آخر جدول متوفر (' + pt.year + ').' :
             'المركزية: لا يوجد جدول لسنة ' + jd.y + '، فيُعتمد الجدول الذي بعدها: جدول ' + pt.year + '.');
           if (pt.beyond) R.warnings.push('لا يوجد جدول انتساب مركزي لسنة ' + jd.y + '؛ استُعمل جدول ' + pt.year + '.');
@@ -386,7 +395,7 @@
           step('المركزية: بنود الجدول (سطر العمر ' + ag.row + ') ما عدا الرسم السنوي، ثم الرسم السنوي لكل سنة من ' + jd.y + ' حتى ' + end.year + ' (' + end.why + ').');
         }
         if (useB) {
-          var bt = pickBranchTable(jd.y);
+          var bt = pickBranchTable(tariff);
           R.branchTable = bt.year;
           step(bt.exact ? 'الفرع: يُعتمد جدول رسوم الانتساب للفروع ' + bt.year + '.' :
             bt.beyond ? 'الفرع: لا يوجد جدول فرع بعد ' + jd.y + '، فيُعتمد آخر جدول (' + bt.year + ').' :
@@ -578,8 +587,9 @@
       (inp.paidB || []).forEach(function (y) { paidB[+y] = true; });
       var est = { central: null, branch: null }, missing = { central: [], branch: [] };
       Object.keys(yset).map(Number).sort(function (a, b) { return a - b; }).forEach(function (y) {
-        var cy = useC ? centralYear(y, over45) : { amount: 0, status: 'none' };
-        var by = useB ? branchYear(y) : { amount: 0, status: 'none' };
+        var rateYear = y === R.joinYear ? R.joinTariff : y;
+        var cy = useC ? centralYear(rateYear, over45) : { amount: 0, status: 'none' };
+        var by = useB ? branchYear(rateYear) : { amount: 0, status: 'none' };
         if (useC && y < D.FIRST) { if (!est.before) { R.warnings.push('لا يوجد رسم سنوي مركزي قبل ' + D.FIRST + '؛ لم تُحسب السنوات التي قبلها.'); est.before = true; } cy = { amount: 0, status: 'none' }; }
         var c = useC && payC[y] ? cy.amount : 0, b = useB && payB[y] ? by.amount : 0;
         var xc = ys['c' + y] || {}, xb = ys['b' + y] || {};

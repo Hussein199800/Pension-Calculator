@@ -1363,3 +1363,14 @@ details.res-more[open] { padding-bottom: 12px; }
 #feeLive .res-head + p { padding:15px; background:var(--surface); }
 #feeLive .ledger-head > div { min-width:0; }
 #feeLive .fee-party .it-state option { color:var(--text); background:var(--surface); }
+
+#batchPanel { margin-bottom:16px; border-inline-start:4px solid #12857b; }
+#batchPanel summary { font-weight:700; cursor:pointer; }
+#batchPanel .row, [data-page="fcases"] .card > .row { align-items:end; gap:12px; flex-wrap:wrap; }
+#batchPanel .field, [data-page="fcases"] .row .field { flex:1 1 175px; min-width:0; margin:0; }
+#batchPanel input { max-width:100%; }
+#batchPreview { max-height:380px; overflow:auto; margin-bottom:12px; }
+#batchPreview th { position:sticky; top:0; background:#173552; color:white; }
+#batchPreview td { min-width:75px; }
+#batchInfo { font-weight:600; }
+#batchPanel p { margin:12px 0; line-height:1.8; overflow-wrap:anywhere; }
