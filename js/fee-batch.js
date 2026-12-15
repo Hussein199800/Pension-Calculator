@@ -130,19 +130,30 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
             return;
         }
         const seen = new Set(), files = new Set();
-        function duplicate(c) {
+        function identity(c) {
             const kinds = [...(c.kinds || [c.kind])].sort();
             const signature = [kinds.join("+"), c.scope || "central",
                 kinds.includes("annualOnly") && c.annFrom, kinds.includes("annualOnly") && c.annTo,
                 c.decisionDate, c.eventDate, c.masterDate].join("|");
             const id = [key(c.name), c.joinDate, c.ageDirect || c.birthDate, signature].join("|");
             const number = key(c.fileNo) + "|" + signature;
-            const found = key(c.fileNo) ? files.has(number) : seen.has(id);
+            return {id, number:key(c.fileNo) ? number : ""};
+        }
+        function remember({id, number}) {
             seen.add(id);
-            if (key(c.fileNo)) files.add(number);
+            if (number) files.add(number);
+        }
+        function duplicate(c) {
+            const original = identity(c);
+            const found = original.number ? files.has(original.number) : seen.has(original.id);
+            remember(original);
+            c.batch.original = original;
             return found;
         }
-        saved.forEach(duplicate);
+        saved.forEach(c => {
+            remember(identity(c));
+            if (c.batch?.original) remember(c.batch.original);
+        });
         const lines = [];
         let errors = 0, skipped = 0;
         for (const {cells, index} of rows) {
@@ -214,13 +225,95 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
         rows = [];
         clear("تم حفظ " + cases.length + " معاملة.");
         $("#feeSearch").value = "";
+        chosen.clear();
         source.value = "group";
         filter(cases);
         batch.value = id;
+        $("#batchPanel").open = false;
         go("fcases");
     };
 
+    // يبقى التحديد أثناء البحث، ولا نمرر للمشاركة إلا الأعمدة المعروضة في المعاينة.
+    const chosen = new Set(), openShare = $("#feeShare");
+    let visible = [];
+    function shareable(c) { return !!c.id && Number.isFinite(c.savedTotal); }
+    function checkBox(c) {
+        return '<input type="checkbox" data-share-case="' + esc(c.id) + '" aria-label="تحديد ' + esc(c.name) +
+            '" ' + (chosen.has(c.id) ? "checked " : "") + (shareable(c) ? "" : 'disabled title="أكمل الحساب واحفظه أولاً"') + '>';
+    }
+    function selection() {
+        openShare.disabled = !chosen.size;
+        openShare.textContent = "معاينة ومشاركة (" + chosen.size + ")";
+        $("#feeUnselect").disabled = !chosen.size;
+        $("#feeSelect").disabled = !visible.some(shareable);
+        send.hidden = chosen.size > 0;
+        $("#exportHint").hidden = chosen.size > 0;
+    }
+    $("#feeCasesList").addEventListener("change", e => {
+        const el = e.target.closest("[data-share-case]");
+        if (!el) return;
+        if (el.checked) chosen.add(el.dataset.shareCase);
+        else chosen.delete(el.dataset.shareCase);
+        selection();
+    });
+    $("#feeSelect").onclick = () => {
+        visible.filter(shareable).forEach(c => chosen.add(c.id));
+        renderList();
+    };
+    $("#feeUnselect").onclick = () => { chosen.clear(); renderList(); };
+    openShare.onclick = () => {
+        const selected = load(KEY_FEES, []).filter(c => chosen.has(c.id) && shareable(c));
+        if (selected.length !== chosen.size) { renderList(); toast("تغيّرت المحفوظات، راجع التحديد.", "warn"); return; }
+        modal(`<h3>كشف المستحقات · ${selected.length} معاملة</h3>
+            <p>راجع الأسماء قبل المشاركة. يشمل الكشف كل ما حدّدته حتى خارج نتائج البحث الحالية.</p>
+            <div class="row">
+                <label class="check"><input type="checkbox" id="shareOp"> نوع العملية</label>
+                <label class="check"><input type="checkbox" id="shareDate"> تاريخ الانتساب</label>
+            </div>
+            <div class="table-wrap" id="sharePreview"></div>
+            <textarea id="shareFallback" readonly hidden aria-label="النص للنسخ"></textarea>
+            <div class="actions">
+                <button class="btn primary" id="shareText">مشاركة النص</button>
+                <button class="btn" id="copyText">نسخ النص</button>
+                <button class="btn" id="shareExcel">تنزيل Excel</button>
+                <button class="btn" data-modal="cancel">إغلاق</button>
+            </div>`, {wide:true});
+        let table, message;
+        const fallback = $("#shareFallback");
+        function draw() {
+            const op = $("#shareOp").checked, day = $("#shareDate").checked;
+            table = [["الاسم", ...(op ? ["العملية"] : []), ...(day ? ["تاريخ الانتساب"] : []), "المتبقي ل.س"]];
+            selected.forEach(c => {
+                const row = [c.name];
+                if (op) row.push((c.kinds || [c.kind]).map(k => F.KINDS[k]).join(" + "));
+                if (day) row.push(F.fmtDate(c.joinDate));
+                table.push([...row, c.savedTotal]);
+            });
+            const display = table.map(row => row.map(v => typeof v === "number" ? F.fmt(v) : v));
+            const tr = (row, tag) => "<tr>" + row.map(v => "<" + tag + ">" + esc(v) + "</" + tag + ">").join("") + "</tr>";
+            $("#sharePreview").innerHTML = "<table><thead>" + tr(display[0], "th") + "</thead><tbody>" +
+                display.slice(1).map(row => tr(row,"td")).join("") + "</tbody></table>";
+            message = display.map(row => row.join(" | ")).join("\n");
+            fallback.hidden = true;
+            fallback.value = message;
+        }
+        $("#shareOp").onchange = $("#shareDate").onchange = draw;
+        draw();
+        $("#shareExcel").onclick = () => excel("كشف المستحقات", table);
+        $("#copyText").onclick = async () => {
+            try { await navigator.clipboard.writeText(message); toast("نُسخ الكشف", "ok"); }
+            catch { fallback.hidden = false; fallback.select(); }
+        };
+        $("#shareText").hidden = !navigator.share;
+        $("#shareText").onclick = async () => {
+            try { await navigator.share({text:message}); }
+            catch (e) { if (e.name !== "AbortError") toast("تعذرت المشاركة. انسخ النص أو نزّل الملف.", "warn"); }
+        };
+    };
+
     function filter(all) {
+        const valid = new Set(all.filter(shareable).map(c => c.id));
+        chosen.forEach(id => { if (!valid.has(id)) chosen.delete(id); });
         const selected = batch.value;
         const groups = new Map(all.filter(c => c.batch).map(c => [c.batch.id, c.batch.label]));
         batch.replaceChildren(new Option("كل الدفعات", ""));
@@ -232,6 +325,8 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
     }
     source.onchange = batch.onchange = renderList;
     function updateExport(list) {
+        visible = list;
+        selection();
         send.disabled = !batch.value || !list.length || list.some(c => c.savedTotal == null);
         send.textContent = "تنزيل كشف الدفعة Excel" + (batch.value ? " (" + list.length + ")" : "");
         send.onclick = () => {
@@ -241,5 +336,5 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
             excel("كشف المستحقات", [[fields.name, fields.ageDirect, fields.joinDate, "المتبقي ل.س"], ...data]);
         };
     }
-    return {filter, updateExport};
+    return {filter, updateExport, checkBox};
 }

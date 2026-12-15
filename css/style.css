@@ -1380,3 +1380,13 @@ details.res-more[open] { padding-bottom: 12px; }
 .batch-options input { accent-color:#09665b; }
 #batchAnnual { margin-top:10px; }
 #batchPreview td:nth-child(3) { min-width:140px; }
+#feeCasesList .case-source { display:inline-block; font-weight:650; font-size:.85em; border-radius:6px; padding:3px 10px; }
+.case-source.group { color:#07584d; background:#d8f4ec; }
+.case-source.single { color:#1c436c; background:#e2eefc; }
+#feeCasesList label { cursor:pointer; }
+#feeCasesList input { accent-color:#087165; width:18px; height:18px; margin-inline-end:8px; vertical-align:middle; }
+#feeCasesList .case-row:has(:checked) { border-inline-start:4px solid #12857b; padding-inline-start:10px; }
+.fee-selection { padding:12px 0; border-bottom:1px solid var(--line); }
+#sharePreview { max-height:45vh; overflow:auto; margin:16px 0; }
+#sharePreview th { position:sticky; top:0; background:#173552; color:white; }
+#sharePreview td:last-child { font-weight:700; direction:ltr; text-align:left; }

@@ -181,6 +181,7 @@ def check_batch(browser, url):
     }""")
     snapshot = """() => ['pc.fees.v1','pc.cases.v1','pc.feeSettings.v1'].map(k => JSON.parse(localStorage.getItem(k)))"""
     previous = page.evaluate(snapshot)
+    page.click("#batchPanel summary")
     page.check('#batchKinds [value=annualOnly]')
     page.fill("#batchTo","2026")
     mixed = [[f"اسم تجريبي {i}", 30, f"{2018+i%6}-01-01", f"ق{i}"] for i in range(50)]
@@ -209,7 +210,59 @@ def check_batch(browser, url):
     }""")
     page.locator("[data-frep]").first.click()
     assert "2018" in page.inner_text("#feeReport")
-    page.evaluate("go('fcalc')")
+    for mode in ("full", "compact"):
+        page.select_option("#feeReportMode",mode)
+        html = page.inner_html("#feeReport")
+        assert all(word not in html for word in ["جماعي","فردي","دفعة","data-share-case", current[0][0]["batch"]["id"]])
+    page.evaluate("go('fcases')")
+    assert page.locator(".case-source.group").count() == 53
+    page.locator("[data-share-case]").first.check()
+    page.select_option("#feeSource","single")
+    assert page.locator(".case-source.single").count() == 1
+    page.click("#feeSelect")
+    page.evaluate("""() => Object.defineProperty(navigator, 'share', {value: args => {window.testShare = args.text;}})""")
+    page.click("#feeShare")
+    assert page.locator("#sharePreview tbody tr").count() == 2
+    assert page.locator("#sharePreview th").count() == 2
+    page.click("#shareText")
+    text = page.evaluate("window.testShare")
+    assert "اسم تجريبي 0" in text and "فردي قديم" in text
+    assert all(word not in text for word in ["ق0","جماعي","دفعة","اسم تجريبي 1","انتساب جديد"])
+    page.check("#shareOp")
+    with page.expect_download() as share_file:
+        page.click("#shareExcel")
+    shared = page.evaluate("""async data =>
+        (await XLSXIO.read(new Uint8Array(data).buffer)).sheets[0].rows""",
+        list(share_file.value.path().read_bytes()))
+    assert len(shared) == 3 and shared[0] == ["الاسم","العملية","المتبقي ل.س"]
+    assert shared[1][2] == current[0][0]["savedTotal"] and shared[2][2] == 123
+    page.click(".modal [data-modal=cancel]")
+    page.click("#feeUnselect")
+    page.select_option("#feeSource","group")
+    page.select_option("#feeBatch",index=1)
+
+    page.evaluate("go('fcases')")
+    page.locator("[data-fopen]").first.click()
+    page.select_option("[data-ys=c2020]", "cancel")
+    page.fill("[data-reason=c2020]", "تصحيح سنة")
+    page.locator("#feeForm label.type").filter(has=page.locator("[value=traineeToMaster]")).click()
+    page.fill("#feeForm [name=masterDate]", "2026-01-05")
+    page.click("#feeForm [data-fact=save]")
+    edited = page.evaluate(snapshot)
+    changed = edited[0][0]
+    assert edited[0][1:] == current[0][1:] and edited[1:] == current[1:]
+    assert changed["id"] == current[0][0]["id"] and changed["batch"] == current[0][0]["batch"]
+    assert "traineeToMaster" in changed["kinds"]
+    assert changed["yearState"]["c2020"] == {"s":"cancel","reason":"تصحيح سنة"}
+    assert changed["savedTotal"] == page.evaluate("c => FeesCalc.compute(c).total",changed)
+    page.evaluate("go('fcases')")
+    page.locator("[data-fopen]").first.click()
+    assert page.input_value("[data-ys=c2020]") == "cancel"
+    assert page.input_value("#feeForm [name=masterDate]") == "2026-01-05"
+    page.fill("#feeForm [name=annTo]", "2010")
+    page.click("#feeForm [data-fact=save]")
+    assert page.evaluate(snapshot) == edited
+    page.click("#batchPanel summary")
     upload(mixed)
     assert page.is_hidden("#batchSave")
     page.evaluate("localStorage.setItem('pc.fees.v1','invalid')")
