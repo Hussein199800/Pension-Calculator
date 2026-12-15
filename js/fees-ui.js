@@ -11,7 +11,7 @@
     const F = window.FeesCalc;
     const fform = $("#feeForm");
     const fmt = F.fmt;
-    let rollback = null;
+    let rollback = null, currentBatch = null;
     let legacyWaive = false;
     let fCurrentId = null, fLastInput = null, fLastResult = null;
     /* «مدفوع» لكل طرف مع تاريخ اختياري. الحسابات القديمة (paidYears) = الطرفان مدفوعان */
@@ -73,6 +73,7 @@
             itemState: JSON.parse(JSON.stringify(itemState)), yearState: JSON.parse(JSON.stringify(yearState)), opPaid: JSON.parse(JSON.stringify(opPaid)), preparer: fval("preparer"), reviewer: fval("reviewer"), notes: fval("notes")
         };
         if (legacyWaive) c.secBranchWaived = true;
+        if (currentBatch) c.batch = currentBatch;
         if (fCurrentId) c.id = fCurrentId;
         return c;
     }
@@ -117,6 +118,7 @@
         /* الخيار القديم «إعفاء المشطوب الأمني من رسم الفرع» يبقى كما حُفظ */
         legacyWaive = !!c.secBranchWaived;
         fCurrentId = c.id || null;
+        currentBatch = c.batch || null;
         renderExempt();
         $("#moreInfo").open = ["motherName", "nationalId", "memberNo", "branch", "fileNo", "phone"].some(function (n) { return !!c[n]; });
         $("#rptInfo").open = !!(c.preparer || c.reviewer || c.notes || c.receiptNo || c.receiptDate);
@@ -527,6 +529,7 @@
         const age = R.age ? R.age.raw + " سنة" + (R.age.direct ? "" : " (" + esc(F.fmtYMD(R.age.ymd)) + ")") + (R.age.row !== R.age.raw ? " ← سطر " + R.age.row : "") : "";
         h.push('<div class="lawyer-line"><span>اسم المحامي</span><strong>' + esc(c.name) + '</strong>' +
             (c.branch ? '<span>فرع ' + esc(c.branch) + '</span>' : '') + '</div>');
+        if (compact && c.batch && has("new")) h.push('<p class="brief">تاريخ الانتساب ' + d(c.joinDate) + ' · العمر ' + age + '</p>');
         const pairs = compact ? [] : [
             ["اسم الأب", esc(c.fatherName)],
             ["وضع القيد", c.regStatus ? '<span class="reg-badge">' + esc(c.regStatus) + "</span>" : ""],
@@ -534,7 +537,7 @@
             ["العمر المعتمد", R.age && !R.age.direct ? age : ""],
             ["اسم الأم", esc(c.motherName)], ["الرقم الوطني", esc(c.nationalId)],
             [has("new") ? "تاريخ الانتساب" : "تاريخ الانتساب الأصلي", d(c.joinDate)],
-            ["وضع المحامي", has("new") ? esc(F.STATUS[c.status] || "") + (c.status !== "active" ? " — " + esc(c.statusYear) : "") : ""],
+            ["وضع المحامي", has("new") ? c.batch && c.status === "other" ? "حتى سنة " + esc(c.statusYear) : esc(F.STATUS[c.status] || "") + (c.status !== "active" ? " — " + esc(c.statusYear) : "") : ""],
             ["تاريخ القرار", ["secStruck", "admStruck", "reCancel", "omitted"].some(has) ? d(c.decisionDate) : ""],
             [has("admStruck") ? "تاريخ الشطب" : "تاريخ الترقين", (has("admStruck") || has("reCancel") || has("cancelSelf")) ? d(c.eventDate) : ""],
             ["الرسوم السنوية المطلوبة", has("annualOnly") && !has("new") && R.annFrom ? (R.annFrom === R.annTo ? "سنة " + R.annFrom : "من " + R.annFrom + " حتى " + R.annTo) : ""],
@@ -716,13 +719,15 @@
 
     /* ---------- قائمة الحسابات المحفوظة ---------- */
     function norm(s) { return toLatin(String(s || "")).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي"); }
+    const batches = setupFeeBatches({compute, key, toLatin, renderList});
     function renderList() {
         const q = key($("#feeSearch").value);
-        const list = load(KEY_FEES, []).filter(function (c) { return !q || [c.name, c.fileNo, c.memberNo, c.id, c.receiptNo].some(function (x) { return key(x).indexOf(q) >= 0; }); });
+        const list = batches.filter(load(KEY_FEES, [])).filter(function (c) { return !q || [c.name, c.fileNo, c.memberNo, c.id, c.receiptNo].some(function (x) { return key(x).indexOf(q) >= 0; }); });
+        batches.updateExport(list);
         const box = $("#feeCasesList");
-        if (!list.length) { box.innerHTML = '<p class="empty">' + (q ? "لا نتائج مطابقة." : "لا توجد حسابات رسوم محفوظة بعد.") + "</p>"; return; }
+        if (!list.length) { box.innerHTML = '<p class="empty">' + (q || $("#feeSource").value ? "لا نتائج مطابقة." : "لا توجد حسابات رسوم محفوظة بعد.") + "</p>"; return; }
         box.innerHTML = list.map(function (c) {
-            return '<div class="case-row"><div><b>' + esc(c.name) + "</b><small>" + esc((Array.isArray(c.kinds) && c.kinds.length ? c.kinds : [c.kind]).map(function (k) { return F.KINDS[k] || ""; }).join(" + ")) + " · " + esc(F.SCOPE[c.scope] || F.SCOPE.central) + (c.savedTotal != null ? " · " + fmt(c.savedTotal) + " ل.س" : "") +
+            return '<div class="case-row"><div><b>' + esc(c.name) + "</b> <span class=badge>" + (c.batch ? "جماعي" : "فردي") + "</span><small>" + esc((Array.isArray(c.kinds) && c.kinds.length ? c.kinds : [c.kind]).map(function (k) { return F.KINDS[k] || ""; }).join(" + ")) + " · " + esc(F.SCOPE[c.scope] || F.SCOPE.central) + (c.savedTotal != null ? " · " + fmt(c.savedTotal) + " ل.س" : "") +
                 " · رقم المعاملة <bdi>" + esc(c.id) + "</bdi> · إضبارة " + esc(c.fileNo || "—") + (c.branch ? " · " + esc(c.branch) : "") +
                 " · حُفظ " + (c.savedAt ? new Date(c.savedAt).toLocaleString("ar-SY", { dateStyle: "medium", timeStyle: "short" }) : "") + "</small></div>" +
                 '<div class="row"><button class="btn sm primary" data-fopen="' + esc(c.id) + '"><i class="ti ti-folder-open"></i>فتح</button>' +
@@ -751,7 +756,7 @@
             const c = find(d.dataset.fdel);
             if (!await confirmBox("حذف حساب", "هل تريد حذف حساب الرسوم لـ <b>" + esc(c.name) + "</b> نهائياً من هذا الجهاز؟ يُنصح بتحميل نسخة احتياطية أولاً.", "حذف", true)) return;
             if (!store(KEY_FEES, load(KEY_FEES, []).filter(function (x) { return x.id !== c.id; }))) { toast("تعذر الحذف في هذا المتصفح.", "bad"); return; }
-            if (fCurrentId === c.id) { fCurrentId = null; $("#feeBadge").textContent = "حساب جديد"; fsaveDraft(); }
+            if (fCurrentId === c.id) { fCurrentId = null; currentBatch = null; $("#feeBadge").textContent = "حساب جديد"; fsaveDraft(); }
             if (fLastInput && fLastInput.id === c.id) clearReport();
             renderList(); checkSame(); toast("حُذف الحساب", "ok");
         }

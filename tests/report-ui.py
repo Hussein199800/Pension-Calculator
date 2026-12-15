@@ -112,6 +112,69 @@ def check_report(browser, url):
     assert not errors, errors
 
 
+def check_batch(browser, url):
+    page = browser.new_page(viewport={"width":390, "height":850})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.route("https://**/*", lambda route: route.abort())
+    page.goto(url + "/#fcalc")
+    page.fill("#loginUser","admin")
+    page.fill("#loginPass","1234")
+    page.click("#loginForm [type=submit]")
+    page.click("#batchPanel summary")
+    page.fill("#batchDate","2027-01-20")
+    def upload(rows):
+        page.evaluate("""rows => {
+            const data = XLSXIO.build([{name:'دفعة', rows:[['الاسم','العمر','تاريخ الانتساب','رقم الإضبارة'], ...rows]}]);
+            const transfer = new DataTransfer();
+            transfer.items.add(new File(data, 'example.xlsx'));
+            const input = document.querySelector('#batchFile');
+            input.files = transfer.files;
+            return input.onchange();
+        }""", rows)
+        assert not errors, errors
+    upload([["ناقص", ""],["تاريخ خاطئ", 30, "2027-02-30"]])
+    assert page.is_hidden("#batchSave")
+    rows = [[f"منتسب تجريبي {i}", 27 + i % 24, "", f"ف{i}"] for i in range(100)]
+    rows[0][1:3] = ["٣٠", "21/01/2027"]
+    upload(rows + [rows[0]])
+    assert page.inner_text("#batchSave") == "حفظ 100 معاملة", page.inner_text("#batchInfo")
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    page.click("#batchSave")
+    page.wait_for_selector("#feeCasesList .case-row")
+    assert page.locator("#feeCasesList .case-row").count() == 100
+    assert page.evaluate("""() => JSON.parse(localStorage.getItem('pc.fees.v1')).every(c => {
+        const ref = FeesCalc.compute({...c,batch:null,joinDate:'2026-01-01',statusYear:'2026'});
+        const live = FeesCalc.compute(c);
+        return ref.total === c.savedTotal && live.centralTotal === ref.centralTotal &&
+            live.branchTotal === ref.branchTotal && live.years.length === 1 && live.years[0].year === 2027;
+    })""")
+    page.locator("[data-frep]").first.click()
+    assert "21/1/2027" in page.inner_text("#feeReport")
+    page.evaluate("go('fcalc')")
+    page.select_option("[data-ys=c2027]", "paid")
+    page.click('#feeForm [data-fact=save]')
+    page.evaluate("go('fcases')")
+    page.select_option("#feeSource","single")
+    assert page.locator("#feeCasesList .case-row").count() == 0
+    page.select_option("#feeSource","group")
+    page.select_option("#feeBatch",index=1)
+    assert page.locator("#feeCasesList .case-row").count() == 100
+    with page.expect_download() as download:
+        page.click("#batchExport")
+    sheet = page.evaluate("""async data =>
+        (await XLSXIO.read(new Uint8Array(data).buffer)).sheets[0].rows""",
+        list(download.value.path().read_bytes()))
+    assert len(sheet) == 101 and all(len(row) == 4 for row in sheet)
+    assert sheet[1][1:3] == [30, "21/1/2027"]
+    assert sheet[1][-1] == page.evaluate("FeesCalc.compute({kind:'new',scope:'both',ageMode:'direct',ageDirect:'30',joinDate:'2026-01-01',status:'other',statusYear:'2026'}).total") - 5000
+    page.evaluate("go('fcalc')")
+    upload(rows)
+    assert page.is_hidden("#batchSave")
+    assert not errors, errors
+    page.close()
+
+
 if __name__ == "__main__":
     handler = partial(SimpleHTTPRequestHandler, directory=ROOT)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -120,6 +183,7 @@ if __name__ == "__main__":
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(executable_path=which("chromium"))
                 check_report(browser, f"http://127.0.0.1:{server.server_port}")
+                check_batch(browser, f"http://127.0.0.1:{server.server_port}")
                 browser.close()
         finally:
             server.shutdown()

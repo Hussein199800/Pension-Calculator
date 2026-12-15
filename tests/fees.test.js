@@ -407,4 +407,18 @@ t('إعفاء بند وإلغاء سنوية مستقلان عن الجهة ال
   assert.strictEqual(result.total, original.total - item.amount - 3000);
   assert.strictEqual(result.total, result.summary.central.due + result.summary.branch.due);
 });
+t('تثبيت تعرفة الدفعة على 2026 مع بقاء سنوية القيد ومفتاح السداد في 2027', () => {
+  const data = {annual:{2027:9000}, branchAnnual:{2027:7000},
+    tables:{2027:F.DEFAULTS.TABLES[2025]}, branchTables:{2027:F.DEFAULTS.BRANCH_TABLES[2026]}};
+  const c = {kind:'new', scope:'both', joinDate:'2027-03-04', ageMode:'direct', ageDirect:'30',
+    status:'other', statusYear:'2027', batch:{rate:2026}};
+  const r = F.compute(c, {data});
+  assert.deepStrictEqual(r.errors, []);
+  assert.strictEqual(r.table, 2026);
+  assert.strictEqual(r.branchTable, 2026);
+  assert.deepStrictEqual(r.years.map(y => [y.year, y.central, y.branch]), [[2027,5000,3000]]);
+  assert.strictEqual(F.compute({...c, paidC:[2027]}, {data}).total, r.total - 5000);
+  assert.strictEqual(F.compute({...c, batch:null}, {data}).years[0].central, 9000);
+  assert.ok(F.compute(c, {data:{annual:{2026:null}}}).errors.length);
+});
 console.log('\n' + passed + ' اختباراً ناجحاً');
