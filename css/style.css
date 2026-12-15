@@ -10,7 +10,12 @@
    كل الألوان معرّفة هنا وفي «الطبقة الثانية» آخر الملف.
 ========================================================= */
 
-@import url("https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap");
+@font-face {
+    font-family: "Readex Pro";
+    src: url("../fonts/readex-pro.woff") format("woff");
+    font-weight: 160 700;
+    font-display: swap;
+}
 
 :root {
     color-scheme: light;
@@ -1119,8 +1124,8 @@ details.more-info > summary::-webkit-details-marker { display: none; }
 details.more-info[open] > summary .ti-plus::before { content: "\eaf2"; }
 details.more-info > .grid { margin-top: 12px; }
 details.card.rpt-info { margin-top: 0; padding-top: 16px; border-top: 0; }
-.fee-live { border: 2px solid var(--accent); padding: 0; overflow: hidden; }
-.fee-live > *:not(.res-head):not(.res-final) { margin-inline: 18px; }
+
+
 .res-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 18px; background: var(--grad-primary); color: #fff; }
 .res-head h3 { margin: 0; color: #fff; display: flex; gap: 8px; align-items: center; border: 0 !important; padding: 0 !important; }
 .res-head h3 .ti { color: #fff !important; }
@@ -1146,7 +1151,7 @@ details.card.rpt-info { margin-top: 0; padding-top: 16px; border-top: 0; }
 details.res-more { margin: 14px 18px 16px; border: 1px solid var(--line); border-radius: var(--r-md); padding: 0 12px; }
 details.res-more > summary { cursor: pointer; padding: 10px 0; font-weight: 700; color: var(--accent-text); display: flex; gap: 6px; align-items: center; }
 details.res-more[open] { padding-bottom: 12px; }
-@media (max-width: 640px) { .res-final b { font-size: 24px; } .fee-live > *:not(.res-head):not(.res-final) { margin-inline: 12px; } }
+@media (max-width: 640px) { .res-final b { font-size: 24px; }  }
 
 /* ---------- بيان الرسوم الرسمي: ألوان الأقسام تتقدم على «الطبقة الثانية» ---------- */
 .rpt h2.sec-c { background: #2f3524 !important; }
@@ -1175,9 +1180,186 @@ details.res-more[open] { padding-bottom: 12px; }
 
 /* شاشة العمل السريع وحالات رسوم كل جهة */
 .quick-fees .ftypes .type small, .quick-fees .reg-row .hint { display: none; }
-#feeLive .fee-party { margin-block: 16px; padding-block: 12px; border-top: 2px solid var(--accent); }
-#feeLive .fee-party h3, #feeLive h2 { font-size: 1.05rem; margin-block: 8px; }
-#feeLive .fee-party td:nth-child(2) { min-width: 132px; width: 38%; }
-#feeLive .fee-party .it-reason { display: block; width: 100%; margin-top: 5px; }
-#feeLive .fee-party select { max-width: 100%; }
-#feeLive .table-wrap { margin-block: 8px; }
+[data-page="fcalc"], [data-page="freport"] {
+    --ink: #173552;
+    --sea: #096c63;
+    --copper: #934916;
+    --violet: #683895;
+    --surface: #fff;
+    --field: #fff;
+    --surface-2: #f4f7fa;
+    --line: #dce3eb;
+    --heading: var(--ink);
+    --accent: var(--sea);
+    --accent-text: var(--sea);
+    --accent-soft: #e4f5f1;
+    --grad-primary: linear-gradient(120deg,#09665d,#08766a);
+    --text: #233749;
+    --text-2: #40536a;
+    --text-3: #52667a;
+    --line-strong: #bac8d5;
+    --fs-sm: .91rem;
+    --fs-xs: .82rem;
+    --fs-md: 1rem;
+}
+[data-theme="dark"] :is([data-page="fcalc"], [data-page="freport"]) {
+    --ink: #e3eef9;
+    --sea: #82e0c8;
+    --copper: #ffc78c;
+    --violet: #d9b8fa;
+    --surface: #192733;
+    --field: #13212c;
+    --surface-2: #213341;
+    --line: #384d60;
+    --line-strong: #566c7c;
+    --text: #ecf4f9;
+    --text-2: #ccdae6;
+    --text-3: #adbed1;
+    --accent-soft: #173e3e;
+}
+@media screen {
+    body:has([data-page="fcalc"]:not([hidden]), [data-page="freport"]:not([hidden])) .app-main {
+        background: #eff3f7;
+    }
+    [data-theme="dark"] body:has([data-page="fcalc"]:not([hidden]), [data-page="freport"]:not([hidden])) .app-main {
+        background: #101c25;
+    }
+}
+#feeForm { --focus: 0 0 0 3px color-mix(in srgb,var(--sea) 20%,transparent); }
+#feeForm :is(input,select,textarea):focus { border-color:var(--sea); box-shadow:var(--focus); }
+#feeForm :is(input,select,textarea,button), .fee-lookup { font-family:var(--font-body); }
+#feeForm :is(input,select,textarea) { font-size:1rem; }
+#feeForm :is(input[type=checkbox],input[type=radio]) { accent-color:#08695e; }
+#feeForm .fee-step, #feeLive .fee-party, #feeRemaining, #feeLive .ledger-head {
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    box-shadow:0 4px 14px #18345108; margin-block:0 18px;
+}
+#fee-operations { --section:var(--ink); }
+#fee-person { --section:var(--sea); }
+#fee-dates { --section:var(--copper); }
+#feeForm .fee-step > h3 {
+    border:0; color:var(--section); padding:0; font-size:1.17rem; margin-bottom:16px;
+}
+.fee-step .step-no { background:color-mix(in srgb,var(--section) 11%,var(--surface)); color:var(--section); border-radius:9px; width:34px; height:34px; margin:0; font-size:1rem; }
+#fee-operations .scope-row { margin:0; }
+#fee-operations > .check { float:left; min-height:42px; }
+#fee-operations .ftypes { gap:9px; margin:0; }
+#fee-operations .type { padding:12px 14px; align-items:center; min-height:51px; background:var(--surface); border:1px solid var(--line-strong); }
+#fee-operations .type.on { background:var(--accent-soft); border-color:var(--sea); box-shadow:inset -4px 0 var(--sea); }
+#fee-operations .type.on b { color:var(--sea); }
+#fee-operations .type:focus-within { box-shadow:var(--focus); }
+#fee-operations .type b { font-size:.99rem; font-weight:600; }
+#fee-operations .type input { margin:0; flex-shrink:0; }
+#feeForm .field > span { font-weight:550; }
+#feeForm input[name=name] { background:color-mix(in srgb,var(--sea) 5%,var(--surface)); color:var(--sea); border-color:var(--sea); font-size:1.12rem; font-weight:700; }
+.fee-lookup { display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:12px; margin-bottom:16px; border-radius:12px; background:var(--surface-2); }
+.fee-lookup label { font-size:.93rem; color:var(--ink); font-weight:600; }
+.fee-lookup input { flex:1 1 260px; min-width:0; }
+#lawyerMatches { flex-basis:100%; }
+#lawyerMatches button { display:block; width:100%; color:var(--ink); background:var(--surface); border:1px solid var(--line); padding:10px; text-align:start; }
+#lawyerMatches button:is(:hover,:focus) { background:var(--accent-soft); }
+#feeForm .field .date-shortcuts { display:flex; gap:6px; margin:7px 0 0; flex-wrap:wrap; }
+.date-shortcuts button, .ledger-links button, .fee-jump { padding:6px 12px; font-weight:600; color:var(--ink); border:1px solid var(--line); background:var(--surface-2); border-radius:8px; font-size:.84rem; }
+.date-shortcuts button:hover, .ledger-links button:hover { border-color:currentColor; }
+#feeForm .exempt-box { border:1px solid var(--line); border-radius:13px; background:var(--surface); padding:0 14px 6px; }
+#feeForm .exempt-box .fee-sub { color:var(--violet); }
+#feeForm .exempt-box small { display:block; font-weight:400; margin:5px 0 12px; }
+#feeForm .ex-row { padding:12px 6px; }
+#feeForm .ex-row:has([data-ef]:checked), #feeLive .waiver-line { background:color-mix(in srgb,var(--violet) 7%,var(--surface)); border-radius:8px; }
+#feeForm .ex-row .check:has(:checked), #feeLive .waiver-line { color:var(--violet); font-weight:600; }
+#feeForm .ex-row input[type=checkbox] { accent-color:#7540a7; }
+#feeForm .ex-row [data-ef=reason] { border-color:var(--violet); min-width:0; }
+#feeLive, #feeLive section, #feeForm .field { min-width:0; scroll-margin-block:95px 145px; }
+#feeLive .ledger-head { padding:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; }
+.ledger-head strong, .ledger-head span { display:block; overflow-wrap:anywhere; }
+.ledger-head strong { color:var(--ink); font-size:1.32rem; }
+.ledger-head span { color:var(--sea); font-weight:600; }
+.ledger-links { display:flex; gap:8px; flex-wrap:wrap; }
+.ledger-links button { font-size:.9rem; padding:8px 12px; }
+.ledger-links b { display:block; font-size:1.18rem; font-variant-numeric:tabular-nums; }
+.ledger-links .jump-central { color:var(--ink); }
+.ledger-links .jump-branch { color:var(--sea); background:var(--accent-soft); }
+.ledger-links button:last-child, #feeForm .fee-jump { color:var(--copper); background:color-mix(in srgb,var(--copper) 8%,var(--surface)); }
+#feeLive .undo-fees { margin-bottom:12px; }
+#feeLive .fee-party { padding:0 18px 16px; --band:#1c4266; }
+#feeLive #fees-branch { --band:#08685f; }
+#feeLive .fee-party > h3, #feeRemaining h2 {
+    display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:8px;
+    background:var(--band); color:white; margin:0 -18px 12px;
+    padding:13px 18px; border-radius:15px 15px 0 0; font-size:1.12rem;
+}
+#feeLive .fee-party > h3 b { font-size:1.25rem; font-variant-numeric:tabular-nums; }
+#feeLive .op-head, #feeLive h4 { margin:20px 0 9px; padding-inline-start:10px; border-inline-start:4px solid #cf8c44; color:var(--ink); font-size:1.03rem; }
+#feeLive .waiver-line { margin-bottom:8px; padding:8px 12px; overflow-wrap:anywhere; }
+#feeLive .table-wrap { margin:0; }
+#feeLive .fee-tbl { font-size:.96rem; }
+#feeLive .fee-tbl :is(td,th) { padding:9px 12px; }
+#feeLive .fee-tbl th { color:var(--text-2); font-weight:600; border-bottom:1px solid var(--line-strong); }
+#feeLive .fee-tbl .n { font-weight:650; direction:ltr; text-align:left; width:18%; }
+#feeLive .fee-tbl td:first-child { font-weight:500; overflow-wrap:anywhere; }
+#feeLive .fee-party td:nth-child(2) { width:36%; }
+#feeLive .item-note { display:block; font-size:.82rem; color:var(--text-3); font-weight:400; }
+#feeLive .fee-state-due { --state:var(--copper); }
+#feeLive .fee-state-exempt { --state:var(--violet); }
+#feeLive .fee-state-paid { --state:var(--sea); }
+#feeLive .fee-state-cancel { --state:var(--text-3); }
+#feeLive .fee-party .it-state, #feeLive .locked-state {
+    display:inline-block; min-height:36px; padding:6px 11px; font-weight:600; font-size:.89rem;
+    border-radius:9px; color:var(--state); background-color:color-mix(in srgb,var(--state) 9%,var(--surface));
+    border:1px solid color-mix(in srgb,var(--state) 28%,var(--surface)); max-width:100%;
+}
+#feeLive .fee-party select.it-state { padding-inline-end:30px; }
+#feeLive .fee-party :is(.yr-date,.it-reason) { display:block; width:100% !important; margin-top:6px !important; min-width:0; height:39px; }
+#feeLive .fee-party s { color:var(--text-3); font-weight:400; }
+#feeLive .fee-sub { color:var(--text-2); font-size:.91rem; }
+#feeRemaining { padding:0 18px 12px; --band:#293543; }
+#feeRemaining > .brief { padding-top:14px; color:var(--sea); }
+#feeLive .res-final { background:#172f48; border-radius:15px; color:white; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:16px 22px; margin-bottom:16px; }
+#feeLive .res-final b { color:#ffdb99; }
+#feeForm .sticky-actions { align-items:stretch; }
+#feeForm .fee-jump { margin-inline-end:auto; font-size:1rem; }
+#feeForm .btn.primary { background:#09675f; color:white; }
+#feeForm .sticky-actions .btn { padding-inline:14px; }
+#feeForm .how { margin-block:14px; }
+#feeForm .how .row { margin-top:12px; }
+#feeForm .how .row > * { width:auto; flex:1 1 120px; min-width:0; }
+@media(max-width:760px) {
+    #fee-operations > .check { float:none; }
+    #feeForm .ftypes { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    #feeForm .ftypes .type { padding:9px; gap:6px; }
+    #feeForm .ftypes .type b { font-size:.88rem; }
+    #feeForm .sticky-actions { display:grid; grid-template-columns:1fr 1fr; padding:7px; gap:6px; }
+    #feeForm .sticky-actions .btn { font-size:.86rem; padding:4px; min-height:40px; height:auto; }
+    #feeForm .fee-jump { grid-column:1/-1; width:100%; padding:4px; font-size:.9rem; }
+    #feeLive .fee-party, #feeRemaining { padding-inline:10px; }
+    #feeLive .fee-party > h3, #feeRemaining h2 { margin-inline:-10px; padding-inline:12px; font-size:1rem; }
+    #feeLive .fee-tbl :is(td,th) { padding:8px 6px; font-size:.86rem; }
+    #feeLive .ledger-links { width:100%; display:grid; grid-template-columns:repeat(auto-fit,minmax(80px,1fr)); gap:5px; }
+    #feeLive .ledger-links button { padding:6px 2px; font-size:.78rem; }
+    #feeLive .ledger-links b { font-size:1rem; }
+    #feeLive .fee-party .it-state, #feeLive .locked-state { font-size:.82rem; }
+    #feeLive .fee-party .yr-date { max-width:100%; }
+}
+@media(max-width:540px) {
+    #feeLive .fee-party thead { display:none; }
+    #feeLive .fee-party :is(table,tbody) { display:block; }
+    #feeLive .fee-party tr { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; padding:9px 10px; border-bottom:1px solid var(--line); gap:7px; }
+    #feeLive .fee-party tr:nth-child(even) { background:var(--surface-2); }
+    #feeLive .fee-party tr td { border:0; background:none; padding:0; width:auto; min-width:0; }
+    #feeLive .fee-party tr td:nth-child(2) { width:100%; grid-column:1/-1; grid-row:2; display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+    #feeLive .fee-party tr td.n { width:auto; grid-column:2; grid-row:1; font-size:1rem; }
+    #feeLive .fee-party tr td.n::after { content:" ل.س"; font-size:.75rem; }
+    #feeLive .fee-party tr .it-reason { flex:1 1 130px; }
+    #feeLive .fee-party tr .yr-date { flex:0 1 145px; }
+    #feeForm .fee-step { padding:14px; }
+}
+
+#feeForm .date-shortcuts button[aria-pressed=true] { background:var(--accent-soft); color:var(--sea); border-color:currentColor; }
+#feeForm .date-confirm { color:var(--sea); font-size:.84rem; font-weight:500; }
+#feeForm .future-day { color:var(--copper); }
+#feeLive .operation-row td { background:var(--surface-2); color:var(--ink); border-inline-start:3px solid #cf8c44; }
+#feeLive .due-list .operation-row td { font-weight:650; }
+#feeForm .sticky-actions .btn { white-space:normal; }
+#feeLive .res-head + p { padding:15px; background:var(--surface); }
+#feeLive .ledger-head > div { min-width:0; }
+#feeLive .fee-party .it-state option { color:var(--text); background:var(--surface); }
