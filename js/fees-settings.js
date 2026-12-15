@@ -35,8 +35,8 @@
     function fill() {
         const fs = load_();
         $("#fsOrg").value = fs.org || ""; $("#fsFont").value = fs.fontSize || ""; $("#fsFooter").value = fs.footer || "";
-        $("#fsReportMode").value = fs.reportMode === "compact" ? "compact" : "full";
-        $("#fsReportDue").checked = !!fs.reportDue;
+        $("#fsReportMode").value = fs.reportMode === "full" ? "full" : "compact";
+        $("#fsReportDue").checked = fs.reportDue !== false;
         $("#fsReportSigns").checked = fs.reportSigns !== false;
         signEditor($("#fsSigns"), fs.signs || window.FeesUI.signs);
         Letterhead.editor($("#fsLh"), fs);

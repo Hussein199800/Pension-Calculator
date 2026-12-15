@@ -29,6 +29,7 @@ def check_report(browser, url):
     form.locator("[type=submit]").click()
 
     report = page.locator("#feeReport")
+    page.uncheck("#feeReportDue")
     for mode in ("full", "compact"):
         page.select_option("#feeReportMode", mode)
         assert report.locator(".ty").count() == int(mode == "full")
@@ -36,6 +37,57 @@ def check_report(browser, url):
         assert page.locator("#printArea").inner_html() == report.inner_html()
         page.evaluate("window.dispatchEvent(new Event('afterprint'))")
         assert not page.locator("#printArea").inner_html()
+
+    page.evaluate("go('fcalc')")
+    form.locator("[name=name]").fill("معاملة معدلة")
+    form.locator("[data-fact=save]").click()
+    page.evaluate("go('freport')")
+    assert "معاملة معدلة" in report.inner_text()
+    page.locator("#feeReportBox [data-fact=save]").click()
+    saved = page.evaluate("JSON.parse(localStorage.getItem('pc.fees.v1'))")
+    assert len(saved) == 1 and saved[0]["id"] not in report.inner_html()
+
+    page.evaluate("go('fcalc')")
+    form.locator("label.type").filter(has=page.locator("[value=new]")).click()
+    form.locator("[name=birthDate]").fill("1985-01-01")
+    form.locator("[name=joinDate]").fill("2018-01-01")
+    form.locator("[name=annFrom]").fill("2018")
+    form.locator("[name=annTo]").press("Tab")
+    assert form.locator("[data-ys=c2018]").count() == 1
+    form.locator("[data-ys=c2018]").select_option("paid")
+    form.locator("[data-reason=c2018]").fill("إضبارة أخرى")
+    form.locator("[data-ys=c2019]").select_option("cancel")
+    form.locator("[data-ys=b2026]").select_option("exempt")
+    form.locator("[data-reason=b2026]").fill("قرار الفرع")
+    form.locator("[data-is]").first.select_option("exempt")
+    form.locator("[data-reason]").first.fill("قرار خاص")
+    page.locator("#rptInfo summary").click()
+    form.locator("[name=notes]").fill("ملاحظة عامة")
+    form.locator("[type=submit]").click()
+    assert "قرار خاص" in report.inner_text() and "قرار الفرع" in report.inner_text()
+    assert "ملاحظة عامة" in report.locator(".final ~ .note").last.inner_text()
+    assert "سنوية سنة القيد 2018" not in report.inner_text()
+    page.select_option("#feeReportMode", "full")
+    page.uncheck("#feeReportDue")
+    assert report.inner_text().count("سنوية سنة القيد 2018") == 1
+    assert report.inner_text().count("إضبارة أخرى") == 1
+    assert report.locator(".ty tbody tr").first.inner_text().startswith("2019")
+    assert "2018" not in report.locator(".ty").inner_text()
+
+    page.evaluate("go('fcalc')")
+    form.locator(".fee-party details summary").first.click()
+    form.locator("[data-start]").first.select_option("2019")
+    form.locator("[data-end]").first.select_option("2021")
+    form.locator("[data-bulk]").first.click()
+    assert form.locator("[data-ys=c2019]").input_value() == "cancel"
+    assert form.locator("[data-ys=c2020]").input_value() == "paid"
+    assert form.locator("[data-ys=c2021]").input_value() == "paid"
+    assert form.locator("[data-ys=c2022]").input_value() == "due"
+    assert form.locator("[data-ys=b2026]").input_value() == "exempt"
+    page.evaluate("window.print = () => window.dispatchEvent(new Event('beforeprint'))")
+    form.locator("[data-fact=quickPrint]").click()
+    assert page.locator("#printArea").inner_html() == report.inner_html()
+    page.evaluate("window.dispatchEvent(new Event('afterprint'))")
 
     # Check that every section can be entered at both desktop and phone widths.
     for width in (1280, 390):

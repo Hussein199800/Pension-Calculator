@@ -382,4 +382,29 @@ t('رسوم سنوية فقط: من سنة إلى سنة، لكل طرف، وف�
   const e = F.compute({ kinds: ['annualOnly'], scope: 'both', yearState: { c2026: { s: 'exempt', reason: 'قرار' } } }, T);
   assert.strictEqual(e.total, 3000); assert.strictEqual(e.summary.central.exempt, 5000);
 });
+t('سنوية القيد لا تتكرر مع السنويات المضافة وتسديدها يخص جهة واحدة', () => {
+  for (const year of [2018, 2020, 2026]) {
+    const input = {kinds:['new'], scope:'both', ageMode:'direct', ageDirect:'35', joinDate:year + '-01-01', status:'active'};
+    const base = F.compute(input, TODAY);
+    const combined = {...input, kinds:['new','annualOnly'], annFrom:String(year), annTo:'2026'};
+    const result = F.compute(combined, TODAY);
+    assert.deepStrictEqual(result.errors, []);
+    assert.deepStrictEqual(result.summary, base.summary);
+    assert.strictEqual(result.years.filter(y => y.year === year).length, 1);
+    const paid = F.compute({...combined, paidC:[year]}, TODAY);
+    assert.strictEqual(paid.total, base.total - F.ANNUAL[year]);
+    assert.strictEqual(paid.branchTotal, base.branchTotal);
+  }
+});
+t('إعفاء بند وإلغاء سنوية مستقلان عن الجهة الأخرى وعن توثيق الإيصال', () => {
+  const input = {kinds:['transfer','annualOnly'], scope:'both', clearance:true, annFrom:'2026', annTo:'2026'};
+  const original = F.compute(input, TODAY);
+  const item = original.items.find(i => i.fund === 'central');
+  const result = F.compute({...input, itemState:{[item.key]:{s:'exempt', reason:'قرار'}},
+    yearState:{b2026:{s:'cancel'}}, receiptNo:'789', receiptDate:'2026-12-01'}, TODAY);
+  assert.strictEqual(result.summary.central.exempt, item.amount);
+  assert.strictEqual(result.summary.branch.cancelled, 3000);
+  assert.strictEqual(result.total, original.total - item.amount - 3000);
+  assert.strictEqual(result.total, result.summary.central.due + result.summary.branch.due);
+});
 console.log('\n' + passed + ' اختباراً ناجحاً');

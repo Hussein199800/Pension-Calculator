@@ -26,7 +26,7 @@
     <meta name="theme-color" content="#22193a">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
-    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/style.css?v=fees-4">
 </head>
 
 <body>
@@ -292,35 +292,8 @@
 
                     <form id="feeForm" autocomplete="off" novalidate>
                         <div class="card">
-                            <h3><span class="step-no">1</span>بيانات المحامي</h3>
-                            <div class="grid g3 form-g">
-                                <label class="field"><span>الاسم الكامل <b class="req">*</b></span><input name="name" placeholder="مثال: محمد أحمد العلي"></label>
-                                <label class="field"><span>اسم الأب</span><input name="fatherName"></label>
-                                <label class="field reg-row"><span>وضع القيد</span><input name="regStatus" list="regStatusList" placeholder="مثال: أحرار"><small class="hint">تفصيل للتقرير فقط، لا يغيّر الرسوم</small></label>
-                                <datalist id="regStatusList"><option value="أحرار"></option></datalist>
-                                <div class="field birth-or-age">
-                                    <label class="field" data-birth><span>تاريخ الميلاد <b class="req" data-fk="new admStruck reCancel">*</b></span><input type="date" name="birthDate"></label>
-                                    <label class="field" data-fk="new" data-agedirect><span>العمر بتاريخ الانتساب (بالسنوات) <b class="req">*</b></span><input name="ageDirect" inputmode="numeric" class="num-in" placeholder="مثال: 34"><small class="hint">الرقم هو سطر الجدول نفسه</small></label>
-                                    <label class="check age-mode" data-fk="new"><input type="checkbox" name="ageDirectOn"> العمر مباشرة بدل تاريخ الميلاد (للسرعة)</label>
-                                </div>
-                            </div>
-                            <details class="more-info" id="moreInfo">
-                                <summary><i class="ti ti-plus"></i>تفاصيل إضافية (اختيارية): اسم الأم، الرقم الوطني، رقم العضوية، الفرع، رقم الإضبارة، الهاتف</summary>
-                                <div class="grid g3 form-g">
-                                    <label class="field"><span>اسم الأم</span><input name="motherName"></label>
-                                    <label class="field"><span>الرقم الوطني</span><input name="nationalId" inputmode="numeric" class="num-in"></label>
-                                    <label class="field"><span>رقم العضوية في النقابة</span><input name="memberNo" class="num-in"></label>
-                                    <label class="field"><span>الفرع</span><input name="branch" placeholder="مثال: فرع دمشق"></label>
-                                    <label class="field"><span>رقم الإضبارة</span><input name="fileNo" class="num-in"></label>
-                                    <label class="field"><span>رقم الهاتف</span><input name="phone" inputmode="tel" class="num-in"></label>
-                                </div>
-                            </details>
-                        </div>
-
-                        <div class="same-box hidden" id="samePerson" aria-live="polite"></div>
-
-                        <div class="card">
-                            <h3><span class="step-no">2</span>نوع العملية والنطاق</h3>
+                            <h3><span class="step-no">1</span>نوع العملية والنطاق</h3>
+                            <label class="check"><input id="quickFees" type="checkbox" checked> حساب سريع</label>
                             <div class="scope-row">
                                 <span class="scope-label">نطاق الحساب:</span>
                                 <div class="seg" id="feeScope" role="radiogroup" aria-label="نطاق الحساب">
@@ -343,6 +316,34 @@
                                 <label class="type is-off" title="قيد الدراسة"><input type="checkbox" name="kinds" value="exempt" disabled><span><b>المعفى من التمرين</b><small><i class="ti ti-clock"></i> قيد الدراسة</small></span></label>
                             </div>
                         </div>
+
+                        <div class="card">
+                            <h3><span class="step-no">2</span>بيانات المحامي</h3>
+                            <div class="grid g3 form-g">
+                                <label class="field"><span>رقم الإضبارة</span><input name="fileNo" class="num-in"></label>
+                                <label class="field"><span>الاسم الكامل <b class="req">*</b></span><input name="name" placeholder="مثال: محمد أحمد العلي"></label>
+                                <label class="field"><span>اسم الأب</span><input name="fatherName"></label>
+                                <label class="field reg-row"><span>وضع القيد</span><input name="regStatus" list="regStatusList" placeholder="مثال: أحرار"><small class="hint">تفصيل للتقرير فقط، لا يغيّر الرسوم</small></label>
+                                <datalist id="regStatusList"><option value="أحرار"></option></datalist>
+                                <div class="field birth-or-age">
+                                    <label class="field" data-birth><span>تاريخ الميلاد <b class="req" data-fk="new admStruck reCancel">*</b></span><input type="date" name="birthDate"></label>
+                                    <label class="field" data-fk="new" data-agedirect><span>العمر بتاريخ الانتساب (بالسنوات) <b class="req">*</b></span><input name="ageDirect" inputmode="numeric" class="num-in" placeholder="مثال: 34"><small class="hint">الرقم هو سطر الجدول نفسه</small></label>
+                                    <label class="check age-mode" data-fk="new"><input type="checkbox" name="ageDirectOn"> العمر مباشرة بدل تاريخ الميلاد (للسرعة)</label>
+                                </div>
+                            </div>
+                            <details class="more-info" id="moreInfo">
+                                <summary><i class="ti ti-plus"></i>تفاصيل إضافية (اختيارية): اسم الأم، الرقم الوطني، رقم العضوية، الفرع، الهاتف</summary>
+                                <div class="grid g3 form-g">
+                                    <label class="field"><span>اسم الأم</span><input name="motherName"></label>
+                                    <label class="field"><span>الرقم الوطني</span><input name="nationalId" inputmode="numeric" class="num-in"></label>
+                                    <label class="field"><span>رقم العضوية في النقابة</span><input name="memberNo" class="num-in"></label>
+                                    <label class="field"><span>الفرع</span><input name="branch" placeholder="مثال: فرع دمشق"></label>
+                                    <label class="field"><span>رقم الهاتف</span><input name="phone" inputmode="tel" class="num-in"></label>
+                                </div>
+                            </details>
+                        </div>
+
+                        <div class="same-box hidden" id="samePerson" aria-live="polite"></div>
 
                         <div class="card">
                             <h3><span class="step-no">3</span>التواريخ والوضع</h3>
@@ -393,8 +394,9 @@
                         <div class="alert bad hidden" id="feeErrors"></div>
                         <div class="sticky-actions">
                             <button type="submit" class="btn primary big"><i class="ti ti-file-invoice"></i>احسب وأنشئ التقرير</button>
+                            <button type="button" class="btn big" data-fact="quickPrint"><i class="ti ti-printer"></i>طباعة مباشرة</button>
                             <button type="button" class="btn big" data-fact="save"><i class="ti ti-device-floppy"></i>حفظ الحساب</button>
-                            <button type="button" class="btn big ghost" data-fact="new"><i class="ti ti-eraser"></i>حساب جديد</button>
+                            <button type="button" class="btn big ghost" data-fact="new"><i class="ti ti-eraser"></i>معاملة جديدة</button>
                         </div>
                     </form>
                 </section>
@@ -428,10 +430,10 @@
                     <div class="page-title">
                         <span class="page-icon"><i class="ti ti-folders"></i></span>
                         <div class="page-text"><h2>حسابات الرسوم المحفوظة</h2><p>منفصلة عن حالات التقاعد، ومحفوظة على هذا الجهاز</p></div>
-                        <button type="button" class="btn primary" data-fact="new"><i class="ti ti-plus"></i>حساب جديد</button>
+                        <button type="button" class="btn primary" data-fact="new"><i class="ti ti-plus"></i>معاملة جديدة</button>
                     </div>
                     <div class="card">
-                        <label class="field" style="margin-bottom:8px"><span><i class="ti ti-search"></i> بحث بالاسم أو رقم الإضبارة أو العضوية</span><input id="feeSearch" placeholder="اكتب للبحث…"></label>
+                        <label class="field" style="margin-bottom:8px"><span><i class="ti ti-search"></i> بحث بالاسم أو رقم المعاملة أو الإضبارة أو العضوية</span><input id="feeSearch" placeholder="اكتب للبحث…"></label>
                         <div id="feeCasesList"></div>
                     </div>
                 </section>
@@ -655,13 +657,13 @@
     <script src="js/calc.js"></script>
     <script src="js/letterhead.js"></script>
     <script src="js/report.js"></script>
-    <script src="js/fees.js"></script>
+    <script src="js/fees.js?v=fees-4"></script>
     <script src="js/xlsx-io.js"></script>
     <script src="js/fees-learn.js"></script>
     <script src="js/app.js"></script>
-    <script src="js/fees-ui.js"></script>
-    <script src="js/fees-settings.js"></script>
-    <script src="js/help.js"></script>
+    <script src="js/fees-ui.js?v=fees-4"></script>
+    <script src="js/fees-settings.js?v=fees-4"></script>
+    <script src="js/help.js?v=fees-4"></script>
 </body>
 
 </html>

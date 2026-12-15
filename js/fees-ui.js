@@ -129,11 +129,13 @@
             const byFk = el.hasAttribute("data-fk") && el.hidden;
             el.hidden = byFk || el.getAttribute("data-fstatus").split(" ").indexOf(st) < 0;
         });
+        fform.classList.toggle("quick-fees", $("#quickFees").checked);
         $("#branchBox").hidden = sc === "central" || ks.indexOf("new") < 0;
         const direct = fval("ageDirectOn") && ks.indexOf("new") >= 0;
         $$("#feeForm [data-agedirect]").forEach(function (el) { if (!el.hidden) el.hidden = !fval("ageDirectOn"); });
         /* العمر المباشر يخص الانتساب: يُخفي تاريخ الميلاد إلا إذا احتاجته عملية أخرى (إعادة القيد) */
-        $("#feeForm [data-birth]").hidden = direct && !ks.some(function (k) { return k === "admStruck" || k === "reCancel"; });
+        const needsBirth = ks.some(k => ["admStruck", "reCancel"].includes(k)) && sc !== "branch";
+        $("#feeForm [data-birth]").hidden = (direct && !needsBirth) || ($("#quickFees").checked && !needsBirth && !ks.some(k => ["new", "secStruck", "cancelSelf", "omitted"].includes(k)) && !fval("birthDate"));
         $$("#feeForm .opt-row").forEach(function (el) { if (sc === "branch") el.hidden = true; });
         const a45 = $("#feeForm [data-annover45]"); if (a45 && !a45.hidden) a45.hidden = sc === "branch";
         $$("#feeForm .bp-amount").forEach(function (el) { if (!el.hidden) el.hidden = !fval("bp_on"); });
@@ -142,7 +144,38 @@
     }
 
     /* ---------- النتيجة الحية تحت النموذج ---------- */
-    function compute(c) { return F.compute(c, { data: feeSettings().data }); }
+    // Keep the engine's per-year accounting. Only regroup its rows for display.
+    function annualRow(y, fund, c) {
+        const suffix = fund === "central" ? "C" : "B";
+        const key = suffix.toLowerCase() + y.year;
+        const detail = c.yearState[key] || {};
+        const state = y["paid" + suffix] ? "paid" : y["cancel" + suffix] ? "cancel" : "due";
+        const exempt = y["exempt" + suffix];
+        return {
+            fund, state, exempt, excluded: exempt, annualKey: key, amount: y[fund],
+            label: "الرسم السنوي " + y.year, paidDate: y["paidDate" + suffix],
+            paidNote: detail.reason, cancelReason: detail.reason, exReason: detail.reason,
+            note: y[key[0] + "Status"] === "estimate" ? "تقديري" : ""
+        };
+    }
+    function compute(c) {
+        const result = F.compute(c, { data: feeSettings().data });
+        if (result.errors.length) return result;
+        const registration = result.ops.find(op => op.kind === "new");
+        const first = result.years.find(y => y.year === result.joinYear);
+        if (registration && first) {
+            ["central", "branch"].forEach(function (fund) {
+                if (!first[fund]) return;
+                const row = annualRow(first, fund, c);
+                row.op = "new";
+                row.label = "سنوية سنة القيد " + first.year;
+                registration.items.push(row);
+                result.items.push(row);
+            });
+            result.years = result.years.filter(y => y !== first);
+        }
+        return result;
+    }
     /* أوصاف أنواع العملية تُكتب من الجداول النافذة، فتبقى صحيحة بعد أي تعديل في الإعدادات */
     function updateHints() {
         const X = F.dataWith(feeSettings().data).flat, n = fmt, sc = scope();
@@ -166,151 +199,143 @@
         });
         const w = fform.elements.secBranchWaived; if (w) w.parentNode.lastChild.textContent = " إعفاء المشطوب الأمني من رسم إعادة القيد للفرع (" + n(X.brStruck) + ")";
     }
-    const FUNDTAG = function (f) { return '<span class="fund-tag ' + f + '">' + F.FUND[f] + "</span>"; };
     function renderLive() {
         const c = fcollect(), R = compute(c), box = $("#feeLive");
         if (R.errors.length) {
             box.innerHTML = '<div class="res-head"><h3><i class="ti ti-calculator"></i>النتيجة</h3></div><p class="muted">' + R.errors.map(esc).join("<br>") + "</p>";
             return;
         }
-        const wasOpen = !!box.querySelector("details.res-more[open]"), howOpen = !!box.querySelector("details.how[open]");
-        let h = '<div class="res-head"><h3><i class="ti ti-calculator"></i>النتيجة <small>(' + esc(R.scopeName) + ')</small></h3><span class="res-total">' + fmt(R.total) + " <small>ل.س</small></span></div>";
-        if (R.warnings.length) h += R.warnings.map(function (w) { return '<div class="field-warn"><i class="ti ti-alert-triangle"></i>' + esc(w) + "</div>"; }).join("");
-
-        /* الخلاصة البسيطة: أولاً المركزية، ثانياً الفرع (كل الرسوم)، ثم المحسوم وسببه، ثم المتبقي */
-        const many = R.ops.length > 1, ORD = ["أولاً", "ثانياً"];
-        const parties = ["central", "branch"].filter(function (f) { return f === "central" ? R.scope !== "branch" : R.scope !== "central"; });
-        const yrRange = function (f) {
-            const ys = R.years.filter(function (y) { return y[f] > 0 || (y.exempt === f || y.exempt === "both"); });
-            return ys.length ? ys[0].year + (ys.length > 1 ? "–" + ys[ys.length - 1].year : "") : "";
-        };
-        let sum = '<div class="res-sum">';
-        parties.forEach(function (f, n) {
-            const rows = R.items.filter(function (i) { return i.fund === f && !(i.excluded && !i.exempt); });
-            const yGross = R.years.reduce(function (a, y) { return a + y[f]; }, 0), yCount = R.years.filter(function (y) { return y[f] > 0; }).length;
-            const gross = (R.summary && R.summary[f]) ? R.summary[f].original : 0;
-            sum += '<div class="res-party ' + f + '"><p class="res-title">' + ORD[n] + ": " + (f === "central" ? "النقابة المركزية" : "الفرع") + "</p><ul>" +
-                rows.map(function (i) { return "<li><span>" + esc(i.label) + (many ? ' <small class="muted">— ' + esc(F.KINDS[i.op] || "") + "</small>" : "") + '</span><b class="n">' + fmt(i.amount) + "</b></li>"; }).join("") +
-                (yCount ? "<li><span>الرسم السنوي " + yrRange(f) + ' <small class="muted">(' + yCount + " سنة)</small></span><b class=\"n\">" + fmt(yGross) + "</b></li>" : "") +
-                (!rows.length && !yCount ? '<li class="muted"><span>لا رسوم</span><b></b></li>' : "") +
-                '</ul><p class="res-sub"><span>مجموع ' + (f === "central" ? "المركزية" : "الفرع") + '</span><b class="n">' + fmt(gross) + "</b></p></div>";
-        });
-        const ded = [];
-        R.items.forEach(function (i) {
-            if (i.exempt) ded.push({ t: i.label, f: i.fund, a: i.amount, why: "معفى" + (R.exempt && R.exempt[i.op] && R.exempt[i.op].reason ? ": " + R.exempt[i.op].reason : "") });
-            else if (!i.excluded && i.state === "paid") ded.push({ t: i.label, f: i.fund, a: i.amount, why: "مدفوع سابقاً" + (i.paidNote ? " — " + i.paidNote : "") + (i.paidDate ? " (" + F.fmtDate(i.paidDate) + ")" : "") });
-            else if (!i.excluded && i.state === "cancel") ded.push({ t: i.label, f: i.fund, a: i.amount, why: "مُلغى" + (i.cancelReason ? ": " + i.cancelReason : "") });
-        });
-        R.years.forEach(function (y) {
-            [["central", "paidC", "c"], ["branch", "paidB", "b"]].forEach(function (p) {
-                if (y[p[1]] && y[p[0]]) ded.push({ t: "الرسم السنوي " + y.year, f: p[0], a: y[p[0]], why: "مدفوع سابقاً" + (paidDates[p[2] + y.year] ? " (" + F.fmtDate(paidDates[p[2] + y.year]) + ")" : "") });
-                const ex = p[2] === "c" ? y.exemptC : y.exemptB, er = p[2] === "c" ? y.exReasonC : y.exReasonB;
-                if (ex && y[p[0]]) ded.push({ t: "الرسم السنوي " + y.year, f: p[0], a: y[p[0]], why: "معفى" + (er ? ": " + er : "") });
+        const howOpen = !!box.querySelector(".fee-breakdown[open]");
+        let h = R.warnings.map(w => '<div class="field-warn">' + esc(w) + '</div>').join("");
+        function feeRow(i) {
+            const off = i.excluded || i.state !== "due";
+            const state = i.exempt ? "exempt" : i.state;
+            const key = esc(i.annualKey || i.key);
+            const attr = i.annualKey ? "data-ys" : "data-is";
+            let control = "";
+            if (i.excluded && !i.individualExemption && !i.annualKey) {
+                control = i.exempt ? "معفى ضمن العملية" : "تكرار ملغى";
+            } else {
+                const options = {due:"مستحق", paid:"مدفوع سابقاً", exempt:"معفى", cancel:"ملغى"};
+                control = '<select class="it-state" aria-label="حالة ' + esc(i.label) + '" ' + attr + '="' + key + '">' +
+                    Object.keys(options).map(v => '<option value="' + v + '"' + (state === v ? " selected" : "") + '>' + options[v] + '</option>').join("") + '</select>';
+                if (state === "paid") control += '<input type="date" class="yr-date" title="تاريخ الدفع" ' + (i.annualKey ? "data-pd" : "data-isd") + '="' + key + '" value="' + esc(i.paidDate || "") + '">';
+                if (state !== "due") {
+                    const prompt = {paid:"بيان الدفع السابق", exempt:"سبب الإعفاء", cancel:"سبب الإلغاء"}[state] + " (اختياري)";
+                    const reason = state === "paid" ? i.paidNote : state === "cancel" ? i.cancelReason : i.exReason;
+                    control += '<input class="it-reason" data-reason="' + key + '" placeholder="' + prompt + '" aria-label="' + prompt + '" value="' + esc(reason || "") + '">';
+                }
+            }
+            const dup = i.dup ? '<label class="dup-chk"><input type="checkbox" data-dup="' + key + '"' + (i.excluded && !i.exempt ? "" : " checked") + '> احتساب المكرر</label>' : "";
+            return '<tr><td>' + esc(i.label) + (i.note ? " · " + esc(i.note) : "") + dup + '</td><td>' + control + '</td><td class="n">' + (off ? "<s>" + fmt(i.amount) + "</s>" : fmt(i.amount)) + '</td></tr>';
+        }
+        function table(items) {
+            return '<div class="table-wrap"><table class="fee-tbl"><thead><tr><th>الرسم</th><th>الحالة</th><th>ل.س</th></tr></thead><tbody>' + items.map(feeRow).join("") + '</tbody></table></div>';
+        }
+        ["central", "branch"].forEach(function (fund) {
+            if (R.scope !== "both" && R.scope !== fund) return;
+            h += '<section class="fee-party"><h3>' + (fund === "central" ? "النقابة المركزية" : "الفرع") + ' · ' + fmt(R.summary[fund].due) + ' ل.س</h3>';
+            R.ops.forEach(function (op) {
+                const items = op.items.filter(i => i.fund === fund);
+                if (!items.length) return;
+                h += '<div class="op-head"><b>' + esc(op.name) + '</b>';
+                if (items.some(i => !i.annualKey && (!i.excluded || i.individualExemption))) {
+                    h += '<label class="op-paid"><input type="checkbox" data-opp="' + op.kind + '|' + fund + '"' +
+                        ((opPaid[op.kind] || {})[fund] ? " checked" : "") + '> بنود العملية مدفوعة عدا السنوي</label>';
+                }
+                h += '</div>' + table(items);
             });
+            const years = R.years.filter(y => y[fund]).map(y => annualRow(y, fund, c));
+            if (years.length > 1) {
+                const choices = years.map(i => "<option>" + i.annualKey.slice(1) + "</option>").join("");
+                h += '<details class="how"><summary>تسديد أو إعفاء عدة سنوات مستحقة</summary><div class="row">' +
+                    '<label>من <select data-start>' + choices + '</select></label><label>حتى <select data-end>' + choices + '</select></label>' +
+                    '<select aria-label="حالة السنوات" data-bulk-state><option value="paid">مدفوع سابقاً</option><option value="exempt">معفى</option></select>' +
+                    '<input data-bulk-note placeholder="السبب (اختياري)"><button type="button" class="btn sm" data-bulk="' + fund[0] + '">تطبيق على المستحق فقط</button></div></details>';
+            }
+            if (years.length) h += '<h4>الرسوم السنوية</h4>' + table(years);
+            const summary = R.summary[fund];
+            if (summary.original !== summary.due) {
+                h += '<p class="fee-sub">أصل الرسوم ' + fmt(summary.original) +
+                    ' · المدفوع ' + fmt(summary.paid) + ' · المعفى ' + fmt(summary.exempt) +
+                    ' · الملغى ' + fmt(summary.cancelled) + ' · المتبقي ' + fmt(summary.due) + ' ل.س</p>';
+            }
+            h += '</section>';
         });
-        if (ded.length) {
-            const dTot = ded.reduce(function (a, d) { return a + d.a; }, 0);
-            sum += '<div class="res-party ded"><p class="res-title">' + (parties.length > 1 ? "ثالثاً" : "ثانياً") + ": المحسوم (لا يُطلب)</p><ul>" +
-                ded.map(function (d) { return "<li><span>" + esc(d.t) + " " + FUNDTAG(d.f) + '<br><small class="muted">' + esc(d.why) + '</small></span><b class="n">− ' + fmt(d.a) + "</b></li>"; }).join("") +
-                '</ul><p class="res-sub"><span>مجموع المحسوم</span><b class="n">− ' + fmt(dTot) + "</b></p></div>";
-        }
-        sum += "</div>";
-        sum += '<div class="res-final"><span>المجموع المتبقي المطلوب دفعه</span><b>' + fmt(R.total) + " ل.س</b>" +
-            (R.scope === "both" ? '<small>المركزية ' + fmt(R.centralTotal) + " · الفرع " + fmt(R.branchTotal) + "</small>" : "") + "</div>";
-        h += sum;
-
-        /* التفاصيل: البنود بحالاتها (مستحق / مدفوع / مُلغى) والرسوم السنوية وكيف حُسب */
-        let det = "";
-        R.ops.forEach(function (op) {
-            if (!op.items.length) return;
-            const funds = ["central", "branch"].filter(function (f) { return op.items.some(function (i) { return i.fund === f && !i.exempt; }); });
-            const op_ = opPaid[op.kind] || {};
-            const toggles = funds.map(function (f) {
-                return '<label class="op-paid' + (op_[f] ? " on" : "") + '"><input type="checkbox" data-opp="' + op.kind + "|" + f + '"' + (op_[f] ? " checked" : "") + "> " + (f === "central" ? "المركزية مدفوعة" : "الفرع مدفوع") + "</label>";
-            }).join("");
-            det += '<div class="op-head"><p class="fee-sub">' + esc(op.name) + "</p>" + (toggles ? '<div class="op-toggles">' + toggles + "</div>" : "") + "</div>" +
-                '<div class="table-wrap"><table class="fee-tbl ops-tbl"><thead><tr><th>الجهة</th><th>البند</th><th>الحالة</th><th class="n">المبلغ</th></tr></thead><tbody>' +
-                op.items.map(function (i) {
-                    const dup = i.dup ? '<label class="dup-chk" title="بند مكرر مع «' + esc(i.dupOf) + '»"><input type="checkbox" data-dup="' + esc(i.key) + '"' + (i.excluded && !i.exempt ? "" : " checked") + "> مكرر: يُحتسب</label>" : "";
-                    const exm = i.exempt ? ' <span class="ex-tag">معفى</span>' : "";
-                    let st = "";
-                    if (!i.excluded) {
-                        st = '<select class="it-state st-' + i.state + '" data-is="' + esc(i.key) + '"><option value="due"' + (i.state === "due" ? " selected" : "") + '>مستحق</option><option value="paid"' + (i.state === "paid" ? " selected" : "") + '>مدفوع</option><option value="cancel"' + (i.state === "cancel" ? " selected" : "") + ">مُلغى</option></select>";
-                        if (i.state === "paid") st += '<input type="date" class="yr-date" data-isd="' + esc(i.key) + '" value="' + esc(i.paidDate || "") + '" title="تاريخ الدفع (اختياري)"><input class="it-reason" data-isn="' + esc(i.key) + '" placeholder="ملاحظة: مثلاً دُفع في الفرع" value="' + esc(i.paidNote || "") + '">';
-                        if (i.state === "cancel") st += '<input class="it-reason" data-isr="' + esc(i.key) + '" placeholder="سبب الإلغاء" value="' + esc(i.cancelReason || "") + '">';
-                    } else st = '<span class="muted">' + (i.exempt ? "معفى" : "تكرار ملغى") + "</span>";
-                    const off = i.excluded || i.state !== "due";
-                    return '<tr class="' + (off ? "is-excluded" : "") + '"><td>' + FUNDTAG(i.fund) + "</td><td>" + esc(i.label) + exm + (i.note ? ' <small class="muted">(' + esc(i.note) + ")</small>" : "") + dup +
-                        '</td><td class="it-st">' + st + '</td><td class="n">' + (off ? "<s>" + fmt(i.amount) + "</s>" : fmt(i.amount)) + "</td></tr>";
-                }).join("") + '</tbody><tfoot><tr><td colspan="3">المطلوب من «' + esc(op.name) + '»' + (op.original !== op.total ? ' <small>(الأصل ' + fmt(op.original) + ")</small>" : "") + '</td><td class="n">' + fmt(op.total) + "</td></tr></tfoot></table></div>";
-        });
-        if (R.years.length) {
-            const showB = R.scope !== "central", showC = R.scope !== "branch";
-            const cell = function (y, f) {
-                const amt = y[f], st = y[f === "central" ? "cStatus" : "bStatus"], paid = y[f === "central" ? "paidC" : "paidB"], k = (f === "central" ? "c" : "b") + y.year;
-                if (!amt) return '<td class="n muted">' + (st === "missing" ? "غير محدد" : y.exempt === f || y.exempt === "both" ? "معفى" : "—") + "</td>";
-                const ex = f === "central" ? y.exemptC : y.exemptB, cur = paid ? "paid" : ex ? "exempt" : "due";
-                const opt = function (v, t) { return '<option value="' + v + '"' + (cur === v ? " selected" : "") + ">" + t + "</option>"; };
-                return '<td><div class="yr-cell' + (paid || ex ? " paid" : "") + '"><span class="n">' + (paid || ex ? "<s>" + fmt(amt) + "</s>" : fmt(amt)) + (st === "estimate" ? ' <small class="muted">تقديري</small>' : "") + "</span>" +
-                    '<select class="yr-st" data-ys="' + k + '">' + opt("due", "مستحق") + opt("paid", "مدفوع") + opt("exempt", "معفى") + "</select>" +
-                    (paid ? '<input type="date" class="yr-date" data-pd="' + k + '" value="' + esc(paidDates[k] || "") + '" title="تاريخ الدفع (اختياري)">' : "") +
-                    (ex ? '<input class="yr-date" data-ysr="' + k + '" value="' + esc((yearState[k] || {}).reason || "") + '" placeholder="سبب الإعفاء">' : "") + "</div></td>";
-            };
-            det += '<p class="fee-sub">الرسوم السنوية <small class="muted">— لكل سنة ولكل طرف: مستحق أو مدفوع (مع تاريخ اختياري) أو معفى (مع السبب)</small></p>' +
-                '<div class="table-wrap"><table class="fee-tbl yr-tbl"><thead><tr><th>السنة</th>' + (showC ? "<th>مركزية</th>" : "") + (showB ? "<th>فرع</th>" : "") + '<th class="n">المستحق</th></tr></thead><tbody>' +
-                R.years.map(function (y) {
-                    return "<tr><td><b>" + y.year + "</b>" + (y.over45 ? ' <small class="muted">فوق 45</small>' : "") + "</td>" + (showC ? cell(y, "central") : "") + (showB ? cell(y, "branch") : "") + '<td class="n"><b>' + fmt(y.due) + "</b></td></tr>";
-                }).join("") + '</tbody><tfoot><tr><td colspan="' + (1 + (showC ? 1 : 0) + (showB ? 1 : 0)) + '">مجموع الرسوم السنوية المستحقة</td><td class="n">' + fmt(R.yearsTotal) + "</td></tr></tfoot></table></div>";
-        }
-        det += '<details class="how"' + (howOpen ? " open" : "") + '><summary><i class="ti ti-info-circle"></i>كيف حُسب؟</summary><ol>' + R.steps.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol></details>";
-        h += '<details class="res-more"' + (wasOpen ? " open" : "") + '><summary><i class="ti ti-list-details"></i>التفاصيل: تعليم المدفوع والملغى لكل بند وسنة، و«الطرف مدفوع»، وكيف حُسب</summary>' + det + "</details>";
-        const ae = document.activeElement, keep = ae && box.contains(ae) ? ["data-pf", "data-pd", "data-ys", "data-ysr", "data-dup", "data-is", "data-isd", "data-isr", "data-isn", "data-opp"].filter(function (a) { return ae.hasAttribute(a); }).map(function (a) { return "[" + a + '="' + ae.getAttribute(a) + '"]'; })[0] : null;
+        h += '<details class="how fee-breakdown"' + (howOpen ? " open" : "") + '><summary>كيف حُسب؟</summary><ol>' + R.steps.map(s => "<li>" + esc(s) + "</li>").join("") + "</ol></details>";
+        h += '<div class="table-wrap">' + remainingFeesTable(R) + '</div>';
+        h += '<div class="res-final"><span>المتبقي للدفع</span><b>' + fmt(R.total) + ' ل.س</b></div>';
+        clearTimeout(fform._t);
+        const focused = document.activeElement;
+        const attr = ["data-ys", "data-dup", "data-is", "data-opp"].find(name => focused && focused.hasAttribute(name));
+        const keep = attr ? "[" + attr + '="' + CSS.escape(focused.getAttribute(attr)) + '"]' : null;
         box.innerHTML = h;
-        if (keep) { const el = box.querySelector(keep); if (el) el.focus(); }
+        box.querySelectorAll("[data-end]").forEach(el => { el.selectedIndex = el.options.length - 1; });
+        if (keep) { const el = box.querySelector(keep); if (el) el.focus({preventScroll:true}); }
     }
+    function setYearStatus(key, status, reason) {
+        const year = Number(key.slice(1));
+        const paid = (key[0] === "c" ? paidC : paidB).filter(y => y !== year);
+        if (status === "paid") paid.push(year);
+        else delete paidDates[key];
+        if (key[0] === "c") paidC = paid; else paidB = paid;
+        if (status === "due") delete yearState[key];
+        else yearState[key] = {s:status, reason};
+    }
+    $("#feeLive").addEventListener("click", function (e) {
+        const button = e.target.closest("[data-bulk]");
+        if (!button) return;
+        const panel = button.closest("details");
+        const start = Number(panel.querySelector("[data-start]").value);
+        const end = Number(panel.querySelector("[data-end]").value);
+        if (end < start) { toast("سنة النهاية تسبق سنة البداية.", "bad"); return; }
+        const status = panel.querySelector("[data-bulk-state]").value;
+        const reason = panel.querySelector("[data-bulk-note]").value.trim();
+        let count = 0;
+        button.closest(".fee-party").querySelectorAll("[data-ys]").forEach(function (el) {
+            const year = Number(el.dataset.ys.slice(1));
+            if (el.value !== "due" || year < start || year > end) return;
+            setYearStatus(el.dataset.ys, status, reason);
+            count++;
+        });
+        renderLive();
+        fsaveDraft();
+        toast("عدد السنوات المعدّلة: " + count, "ok");
+    });
+    $("#feeLive").addEventListener("input", function (e) {
+        const key = e.target.dataset.reason;
+        if (!key) return;
+        const value = e.target.value.trim();
+        if (key.includes("|")) {
+            const item = itemState[key] || {s:"paid"};
+            if (item.s === "paid") item.note = value;
+            else item.reason = value;
+            itemState[key] = item;
+        } else {
+            yearState[key] = {s:(yearState[key] || {}).s || "paid", reason:value};
+        }
+        fsaveDraft();
+    });
     $("#feeLive").addEventListener("change", function (e) {
-        const is = e.target.closest("[data-is]"), isd = e.target.closest("[data-isd]"), isr = e.target.closest("[data-isr]"), opp = e.target.closest("[data-opp]");
-        if (is) {
-            const k = is.dataset.is, prev = itemState[k] || {};
-            itemState[k] = is.value === "paid" ? { s: "paid", date: prev.date || "", note: prev.note || "" } : is.value === "cancel" ? { s: "cancel", reason: prev.reason || "" } : { s: "due" };
-            const md = $("#feeLive details.res-more"); if (md) md.open = true;
-            renderLive(); fsaveDraft(); return;
-        }
-        const isn = e.target.closest("[data-isn]");
-        if (isd) { const k = isd.dataset.isd; itemState[k] = Object.assign({}, itemState[k], { s: "paid", date: isd.value || "" }); renderLive(); fsaveDraft(); return; }
-        if (isn) { const k = isn.dataset.isn; itemState[k] = Object.assign({}, itemState[k], { s: "paid", note: isn.value.trim() }); renderLive(); fsaveDraft(); return; }
-        if (isr) { const k = isr.dataset.isr; itemState[k] = { s: "cancel", reason: isr.value.trim() }; renderLive(); fsaveDraft(); return; }
+        const {is, isd, opp, ys, pd, dup} = e.target.dataset;
+        if (is) itemState[is] = {s:e.target.value};
+        if (isd) itemState[isd] = Object.assign({}, itemState[isd], {s:"paid", date:e.target.value});
         if (opp) {
-            const pr = opp.dataset.opp.split("|"), o = opPaid[pr[0]] || {};
-            o[pr[1]] = opp.checked; if (!o.central && !o.branch) delete opPaid[pr[0]]; else opPaid[pr[0]] = o;
-            /* الزر يحكم بنود الطرف كلها: تُمسح الحالات الفردية لبنود ذلك الطرف في العملية */
-            Object.keys(itemState).forEach(function (k) { if (k.indexOf(pr[0] + "|" + pr[1] + "|") === 0) delete itemState[k]; });
-            renderLive(); fsaveDraft(); return;
+            const pr = opp.split("|"), o = opPaid[pr[0]] || {};
+            o[pr[1]] = e.target.checked;
+            opPaid[pr[0]] = o;
+            Object.keys(itemState).forEach(function (key) {
+                if (key.startsWith(opp + "|") && itemState[key].s !== "exempt" && itemState[key].s !== "cancel") delete itemState[key];
+            });
         }
-        const ysel = e.target.closest("[data-ys]"), ysr = e.target.closest("[data-ysr]");
-        if (ysel) {
-            const k = ysel.dataset.ys, y = +k.slice(1), isC = k[0] === "c", v = ysel.value;
-            if (isC) { paidC = paidC.filter(function (x) { return x !== y; }); if (v === "paid") paidC.push(y); }
-            else { paidB = paidB.filter(function (x) { return x !== y; }); if (v === "paid") paidB.push(y); }
-            if (v !== "paid") delete paidDates[k];
-            if (v === "exempt") yearState[k] = { s: "exempt", reason: (yearState[k] || {}).reason || "" }; else delete yearState[k];
-            const md = $("#feeLive details.res-more"); if (md) md.open = true;
-            renderLive(); fsaveDraft(); return;
+        if (ys) setYearStatus(ys, e.target.value, "");
+        if (pd) paidDates[pd] = e.target.value;
+        if (dup) {
+            excludeDup = excludeDup.filter(k => k !== dup);
+            if (!e.target.checked) excludeDup.push(dup);
         }
-        if (ysr) { yearState[ysr.dataset.ysr] = { s: "exempt", reason: ysr.value.trim() }; renderLive(); fsaveDraft(); return; }
-        const cb = e.target.closest("[data-pf]"), dp = e.target.closest("[data-dup]"), pd = e.target.closest("[data-pd]");
-        if (pd) { if (pd.value) paidDates[pd.dataset.pd] = pd.value; else delete paidDates[pd.dataset.pd]; fsaveDraft(); return; }
-        if (cb) {
-            const k = cb.dataset.pf, y = +k.slice(1), isC = k[0] === "c";
-            if (isC) { paidC = paidC.filter(function (x) { return x !== y; }); if (cb.checked) paidC.push(y); }
-            else { paidB = paidB.filter(function (x) { return x !== y; }); if (cb.checked) paidB.push(y); }
-            if (!cb.checked) delete paidDates[k];
-        }
-        if (dp) {
-            excludeDup = excludeDup.filter(function (k) { return k !== dp.dataset.dup; });
-            if (!dp.checked) excludeDup.push(dp.dataset.dup);
-        }
-        if (cb || dp) { renderLive(); fsaveDraft(); }
+        if (is || opp || ys || dup) renderLive();
+        fsaveDraft();
     });
 
     fform.addEventListener("change", function (e) {
@@ -321,6 +346,7 @@
         frefresh(); fsaveDraft();
     });
     fform.addEventListener("input", function (e) {
+        if (e.target.closest("#feeLive")) return;
         if (e.target.classList.contains("num-in")) { const v = toLatin(e.target.value); if (v !== e.target.value) e.target.value = v; }
         if (e.target.closest("#exemptBox")) readExempt();
         clearTimeout(fform._t); fform._t = setTimeout(function () { renderLive(); fsaveDraft(); }, 300);
@@ -341,35 +367,39 @@
     }
     /* ---------- بيان الرسوم الرسمي (قرار المالك 2026-11-27): مختصر، صفحتان تقريباً ----------
        الترويسة ← بيانات المحامي ووضع القيد ← أولاً المركزية ← ثانياً الفرع ← الرسوم السنوية ← الإجمالي ← التوقيع */
-    function remainingFeesTable(R) {
+    function remainingFeesTable(R, compact) {
         const rows = [];
         function row(label, fund, amount) {
             rows.push("<tr><td>" + esc(label) + "</td><td>" + esc(F.FUND[fund]) + '</td><td class="n">' + fmt(amount) + "</td></tr>");
         }
-        R.items.forEach(function (i) {
-            if (!i.excluded && i.state === "due" && i.amount > 0)
-                row(i.label + (R.ops.length > 1 ? " — " + F.KINDS[i.op] : ""), i.fund, i.amount);
-        });
-        R.years.forEach(function (y) {
-            const label = "الرسم السنوي " + y.year;
-            if (y.central && !y.paidC && !y.exemptC) row(label, "central", y.central);
-            if (y.branch && !y.paidB && !y.exemptB) row(label, "branch", y.branch);
+        ["central", "branch"].forEach(function (fund) {
+            R.items.filter(i => i.fund === fund && !i.excluded && i.state === "due" && i.amount > 0).forEach(function (i) {
+                const operation = R.ops.length > 1 && !i.annualKey ? " — " + F.KINDS[i.op] : "";
+                row(i.label + operation, fund, i.amount);
+            });
+            const years = R.years.filter(y => y[fund] && (fund === "central"
+                ? !y.paidC && !y.exemptC && !y.cancelC
+                : !y.paidB && !y.exemptB && !y.cancelB));
+            if (compact && years.length > 1) {
+                row("الرسم السنوي " + years.map(y => y.year).join("، "), fund, years.reduce((sum, y) => sum + y[fund], 0));
+            } else {
+                years.forEach(y => row("الرسم السنوي " + y.year, fund, y[fund]));
+            }
         });
         if (!rows.length) return '<p class="brief">لا توجد رسوم متبقية في الحساب.</p>';
-        return '<h2>تفصيل المتبقي</h2><table><thead><tr><th>الرسم</th><th>الجهة</th><th class="n">المبلغ (ل.س)</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>";
+        return '<h2>تفصيل المتبقي</h2><table class="fee-tbl"><thead><tr><th>الرسم</th><th>الجهة</th><th class="n">المبلغ (ل.س)</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>";
     }
     function exemptionSummary(R) {
         const lines = [];
         function entry(label, reason) {
-            lines.push("<li>" + esc(label) + " — " + (reason ? "السبب: " + esc(reason) : "لم يُسجّل سبب الإعفاء") + "</li>");
+            lines.push("<li>" + esc(label) + (reason ? " — السبب: " + esc(reason) : "") + "</li>");
         }
         ["central", "branch"].forEach(function (fund) {
             R.ops.forEach(function (op) {
-                const exemptItems = op.items.filter(function (i) { return i.fund === fund && i.exempt; });
-                if (!exemptItems.length) return;
                 const ex = R.exempt[op.kind] || {};
-                const label = ex[fund] ? "رسوم عملية " + op.name : exemptItems.map(function (i) { return i.label; }).join("، ");
-                entry(label + " (" + F.FUND[fund] + ")", ex[fund] ? ex.reason : "");
+                const items = op.items.filter(i => i.fund === fund && i.exempt);
+                if (ex[fund] && items.some(i => !i.annualKey)) entry(op.name + " (" + F.FUND[fund] + ")", ex.reason);
+                items.filter(i => i.annualKey || !ex[fund]).forEach(i => entry(i.label + " (" + F.FUND[fund] + ")", i.exReason));
             });
             const yearsByReason = new Map();
             R.years.forEach(function (y) {
@@ -402,7 +432,7 @@
 
         /* بيانات المحامي: سطران بأربعة أعمدة، ووضع القيد مميز */
         const age = R.age ? R.age.raw + " سنة" + (R.age.direct ? "" : " (" + esc(F.fmtYMD(R.age.ymd)) + ")") + (R.age.row !== R.age.raw ? " ← سطر " + R.age.row : "") : "";
-        const pairs = [
+        const pairs = compact ? [["الاسم", esc(c.name)], ["الفرع", esc(c.branch)]].filter(p => p[1]) : [
             ["الاسم", esc(c.name)], ["اسم الأب", esc(c.fatherName)],
             ["وضع القيد", c.regStatus ? '<span class="reg-badge">' + esc(c.regStatus) + "</span>" : ""],
             [R.age && R.age.direct ? "العمر" : "تاريخ الميلاد", R.age && R.age.direct ? age : d(c.birthDate)],
@@ -412,8 +442,7 @@
             ["وضع المحامي", has("new") ? esc(F.STATUS[c.status] || "") + (c.status !== "active" ? " — " + esc(c.statusYear) : "") : ""],
             ["تاريخ القرار", ["secStruck", "admStruck", "reCancel", "omitted"].some(has) ? d(c.decisionDate) : ""],
             [has("admStruck") ? "تاريخ الشطب" : "تاريخ الترقين", (has("admStruck") || has("reCancel") || has("cancelSelf")) ? d(c.eventDate) : ""],
-            ["فترة الرسوم السنوية", compact && !has("annualOnly") && R.years.length ? R.years[0].year + (R.years.length > 1 ? " – " + R.years[R.years.length - 1].year : "") : ""],
-            ["الرسوم السنوية المطلوبة", has("annualOnly") && R.annFrom ? (R.annFrom === R.annTo ? "سنة " + R.annFrom : "من " + R.annFrom + " حتى " + R.annTo) : ""],
+            ["الرسوم السنوية المطلوبة", has("annualOnly") && !has("new") && R.annFrom ? (R.annFrom === R.annTo ? "سنة " + R.annFrom : "من " + R.annFrom + " حتى " + R.annTo) : ""],
             ["انتسب فوق 45", has("annualOnly") && R.annOver45 && C ? "نعم (رسم مركزي مخفّض)" : ""],
             ["تاريخ النقل إلى جدول الأساتذة", has("traineeToMaster") ? (c.masterDate ? d(c.masterDate) : "اليوم") : ""],
             ["براءة الذمة", has("transfer") ? (c.clearance ? '<span class="yes">بريء الذمة</span>' : '<span class="no">لم تُؤكَّد</span>') : ""]
@@ -426,12 +455,12 @@
         h.push('<table class="info"><tbody>' + rows + "</tbody></table>");
 
         if (receipted) h.push('<p class="brief"><b>سدّد الرسوم بالإيصال رقم <bdi>' + esc(c.receiptNo) + "</bdi> بتاريخ <bdi>" + d(c.receiptDate) + "</bdi></b></p>");
-        if (c.notes) h.push('<div class="note" style="overflow-wrap:anywhere"><strong>ملاحظة التقرير</strong><br>' + esc(c.notes).replace(/\n/g, "<br>") + "</div>");
+
 
         /* شرح خفيف لكل قسم: سطر لكل عملية */
         const brief = function (op, f) {
             const k = op.kind;
-            if (k === "new") return f === "central" ? "جدول رسوم الانتساب لعام " + R.table + "، سطر العمر " + (R.age ? R.age.row : "") + " (البنود ما عدا الرسم السنوي)."
+            if (k === "new") return f === "central" ? "جدول رسوم الانتساب لعام " + R.table + "، سطر العمر " + (R.age ? R.age.row : "") + "."
                 : "جدول رسوم الانتساب للفروع لعام " + R.branchTable + "، سطر العمر " + (R.age ? R.age.row : "") + ".";
             if (k === "traineeToMaster") return f === "central" ? "رسم النقل إلى جدول الأساتذة " + (op.items.some(function (i) { return i.note === "قبل 1/3/2026"; }) ? "قبل 1/3/2026." : "من 1/3/2026.") : "رسم الفرع للنقل إلى جدول الأساتذة.";
             if (k === "admStruck" || k === "reCancel") return f === "central" ? "رسوم إعادة القيد" + (R.gapYears ? " مع " + R.gapYears + " سنة انقطاع" : "") + "." : "رسم الفرع لإعادة القيد.";
@@ -454,12 +483,12 @@
                 if (many) body += '<tr class="grp"><td colspan="3">' + esc(op.name) + "</td></tr>";
                 op.items.filter(function (i) { return i.fund === f && !(i.excluded && !i.exempt); }).forEach(function (i) {
                     const off = i.exempt || i.state !== "due";
-                    const st = i.exempt ? "معفى" : i.state === "paid" ? "مدفوع سابقاً" + (i.paidNote ? " — " + i.paidNote : "") + (i.paidDate ? " " + F.fmtDate(i.paidDate) : "") : i.state === "cancel" ? "مُلغى" + (i.cancelReason ? ": " + i.cancelReason : "") : (i.dup ? "مكرر مع «" + i.dupOf + "»" : "");
+                    const st = i.exempt ? "معفى" + (i.exReason ? " — " + i.exReason : "") : i.state === "paid" ? "مدفوع سابقاً" + (i.paidNote ? " — " + i.paidNote : "") + (i.paidDate ? " " + F.fmtDate(i.paidDate) : "") : i.state === "cancel" ? "مُلغى" + (i.cancelReason ? ": " + i.cancelReason : "") : (i.dup ? "مكرر مع «" + i.dupOf + "»" : "");
                     sum += i.amount;
                     body += "<tr" + (off ? ' class="off"' : "") + "><td>" + esc(i.label) + '</td><td class="n">' + (off ? "<s>" + fmt(i.amount) + "</s>" : fmt(i.amount)) + '</td><td class="st">' + esc(st) + "</td></tr>";
                 });
                 const e = R.exempt && R.exempt[op.kind];
-                if (e && e[f]) exNotes.push((many ? op.name + ": " : "") + "معفى من " + (f === "central" ? "رسوم النقابة المركزية" : "رسوم الفرع") + (e.reason ? " — السبب: " + e.reason : ""));
+                if (e && e[f] && op.items.some(i => i.fund === f && !i.annualKey)) exNotes.push((many ? op.name + ": " : "") + "معفى من " + (f === "central" ? "رسوم النقابة المركزية" : "رسوم الفرع") + (e.reason ? " — السبب: " + e.reason : ""));
             });
             t += '<table class="t' + cls + '"><thead><tr><th>البند</th><th class="n">المبلغ (ل.س)</th><th>ملاحظة</th></tr></thead><tbody>' + body +
                 '<tr class="total"><td>مجموع ' + (f === "central" ? "رسوم المركزية" : "رسوم الفرع") + '</td><td class="n">' + fmt(sum) + "</td><td></td></tr></tbody></table>";
@@ -476,31 +505,31 @@
         /* الرسوم السنوية: الجهة ولماذا */
         if (!dueOnly && !compact && R.years.length) {
             const first = R.years[0].year, last = R.years[R.years.length - 1].year;
-            const why = has("new") ? "عن كل سنة من سنة الانتساب " + first + " حتى " + last + (has("new") && c.status !== "active" ? " (" + (F.STATUS[c.status] || "") + ")" : " (قيده سارٍ)") + "."
-                : has("annualOnly") && R.kinds.length === 1 ? "المحامي قيده سارٍ ومسدد لكل ما سبق، والمطلوب الرسم السنوي " + (first === last ? "لسنة " + first : "عن كل سنة من " + first + " حتى " + last) + " فقط."
-                : has("secStruck") ? "المشطوب يدفع الرسم السنوي لكل سنة من " + first + " حتى سنة القرار " + last + "."
-                : "الرسوم السنوية غير المدفوعة من " + first + " حتى " + last + ".";
+            const why = first === last ? "لسنة " + first + "." : "حسب السنوات المبيّنة أدناه.";
             const branchStart = B && F.dataWith(fs.data).BRANCH_FIRST;
             const parts = (C ? "المركزية" + (R.over45 ? " (رسم من انتسب فوق 45)" : "") : "") + (C && B ? "، و" : "") + (B ? "الفرع" + (branchStart ? " (ابتداءً من " + branchStart + ")" : " (لا يوجد رسم سنوي مسجّل)") : "");
             let yb = "";
             R.years.forEach(function (y) {
                 const notes = [];
-                if (y.paidC) notes.push("المركزية مدفوعة" + (y.paidDateC ? " " + F.fmtDate(y.paidDateC) : ""));
-                if (y.paidB) notes.push("الفرع مدفوع" + (y.paidDateB ? " " + F.fmtDate(y.paidDateB) : ""));
+                const reason = key => (c.yearState[key] || {}).reason;
+                if (y.cancelC) notes.push("المركزية ملغاة" + (reason("c" + y.year) ? " — " + reason("c" + y.year) : ""));
+                if (y.cancelB) notes.push("الفرع ملغى" + (reason("b" + y.year) ? " — " + reason("b" + y.year) : ""));
+                if (y.paidC) notes.push("المركزية مدفوعة" + (reason("c" + y.year) ? " — " + reason("c" + y.year) : "") + (y.paidDateC ? " " + F.fmtDate(y.paidDateC) : ""));
+                if (y.paidB) notes.push("الفرع مدفوع" + (reason("b" + y.year) ? " — " + reason("b" + y.year) : "") + (y.paidDateB ? " " + F.fmtDate(y.paidDateB) : ""));
                 if (y.exemptC) notes.push((B ? "المركزية معفاة" : "معفى") + (y.exReasonC ? ": " + y.exReasonC : ""));
                 if (y.exemptB) notes.push((C ? "الفرع معفى" : "معفى") + (y.exReasonB ? ": " + y.exReasonB : ""));
                 if (y.cStatus === "estimate" || y.bStatus === "estimate") notes.push("تقديري");
                 if (y.cStatus === "missing" || y.bStatus === "missing") notes.push("غير محدد");
                 const v = function (a, p) { return a ? (p ? "<s>" + fmt(a) + "</s>" : fmt(a)) : "—"; };
-                yb += "<tr" + (y.settled ? ' class="off"' : "") + "><td>" + y.year + "</td>" + (C ? '<td class="n">' + v(y.central, y.paidC || y.exemptC) + "</td>" : "") + (B ? '<td class="n">' + v(y.branch, y.paidB || y.exemptB) + "</td>" : "") + '<td class="st">' + esc(notes.join(" · ")) + "</td></tr>";
+                yb += "<tr" + (y.settled ? ' class="off"' : "") + "><td>" + y.year + "</td>" + (C ? '<td class="n">' + v(y.central, y.paidC || y.exemptC || y.cancelC) + "</td>" : "") + (B ? '<td class="n">' + v(y.branch, y.paidB || y.exemptB || y.cancelB) + "</td>" : "") + '<td class="st">' + esc(notes.join(" · ")) + "</td></tr>";
             });
             h.push('<h2 class="sec-y">' + ords[n++] + ": الرسوم السنوية</h2>" + '<p class="brief">' + esc(why) + " الجهة: " + esc(parts) + ".</p>" +
                 '<table class="ty"><thead><tr><th>السنة</th>' + (C ? '<th class="n">المركزية</th>' : "") + (B ? '<th class="n">الفرع</th>' : "") + "<th>ملاحظة</th></tr></thead><tbody>" + yb +
-                '<tr class="total"><td>المستحق من الرسوم السنوية</td>' + (C ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidC || y.exemptC ? 0 : y.central); }, 0)) + "</td>" : "") +
-                (B ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidB || y.exemptB ? 0 : y.branch); }, 0)) + "</td>" : "") + "<td></td></tr></tbody></table>");
+                '<tr class="total"><td>المستحق من الرسوم السنوية</td>' + (C ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidC || y.exemptC || y.cancelC ? 0 : y.central); }, 0)) + "</td>" : "") +
+                (B ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidB || y.exemptB || y.cancelB ? 0 : y.branch); }, 0)) + "</td>" : "") + "<td></td></tr></tbody></table>");
         }
 
-        if (dueOnly && !compact) h.push(remainingFeesTable(R));
+        if (dueOnly) h.push(remainingFeesTable(R, compact));
         if (dueOnly || compact) h.push(exemptionSummary(R));
 
         /* الإجمالي: الرسوم، المحسوم بأنواعه، المطلوب */
@@ -510,13 +539,15 @@
             if (neg && !tot) return "";
             return "<tr" + (cls ? ' class="' + cls + '"' : "") + "><td>" + label + "</td>" + vals.map(function (v) { return '<td class="n">' + (neg && v ? "− " : "") + fmt(v) + "</td>"; }).join("") + (sf.length > 1 ? '<td class="n">' + (neg && tot ? "− " : "") + fmt(tot) + "</td>" : "") + "</tr>";
         };
-        h.push('<h2 class="sec-t">الإجمالي</h2><table class="tt"><thead><tr><th>البيان</th>' + sf.map(function (f) { return '<th class="n">' + (f === "central" ? "النقابة المركزية" : "الفرع") + "</th>"; }).join("") + (sf.length > 1 ? '<th class="n">المجموع</th>' : "") + "</tr></thead><tbody>" +
-            (dueOnly ? "" : line("original", "مجموع الرسوم") + line("paid", "المدفوع سابقاً", true) + line("cancelled", "المُلغى", true) + line("exempt", "المعفى منه", true)) + line("due", receipted ? "صافي الرسوم بعد الحسم" : "المطلوب دفعه", false, "total") + "</tbody></table>");
+        if (!dueOnly) h.push('<h2 class="sec-t">الإجمالي</h2><table class="tt"><thead><tr><th>البيان</th>' + sf.map(function (f) { return '<th class="n">' + (f === "central" ? "النقابة المركزية" : "الفرع") + "</th>"; }).join("") + (sf.length > 1 ? '<th class="n">المجموع</th>' : "") + "</tr></thead><tbody>" +
+            (line("original", "مجموع الرسوم") + line("paid", "المدفوع سابقاً", true) + line("cancelled", "المُلغى", true) + line("exempt", "المعفى منه", true)) + line("due", receipted ? "صافي الرسوم بعد الحسم" : "المطلوب دفعه", false, "total") + "</tbody></table>");
         h.push('<div class="final"><div class="l">' + (receipted ? "صافي الرسوم بعد الحسم" : "المبلغ المطلوب دفعه") + '</div><div class="v">' + fmt(R.total) + ' ل.س</div>' +
             (sf.length > 1 ? '<div class="w">النقابة المركزية ' + fmt(R.centralTotal) + " · الفرع " + fmt(R.branchTotal) + "</div>" : "") + "</div>");
         if (R.warnings.length) h.push('<div class="note"><b>تنبيه:</b> ' + R.warnings.map(esc).join("<br>") + "</div>");
+        if (c.notes) h.push('<div class="note" style="border:2px solid #64572d;break-inside:avoid;overflow-wrap:anywhere;white-space:pre-wrap"><strong>ملاحظة</strong><br>' + esc(c.notes) + "</div>");
         if (showSigns) h.push(Rp.signBlock(fs.signs || FEES_SIGNS, c));
-        h.push('<div class="foot">' + (fs.footer ? esc(fs.footer).replace(/\n/g, "<br>") : "أُعدّ هذا البيان وفق جداول الرسوم المعتمدة في النقابة المركزية والفروع (المبالغ بالعملة الجديدة)، ويُعتمد بعد تدقيق الإيصالات في إضبارة المحامي.") + "</div></div>");
+        if (!compact || fs.footer) h.push('<div class="foot">' + (fs.footer ? esc(fs.footer).replace(/\n/g, "<br>") : "أُعدّ هذا البيان وفق جداول الرسوم المعتمدة في النقابة المركزية والفروع (المبالغ بالعملة الجديدة)، ويُعتمد بعد تدقيق الإيصالات في إضبارة المحامي.") + "</div>");
+        h.push("</div>");
         return h.join("");
     }
     function renderReportMode() {
@@ -527,8 +558,8 @@
     });
     function showReport(c, R) {
         const fs = feeSettings();
-        $("#feeReportMode").value = fs.reportMode === "compact" ? "compact" : "full";
-        $("#feeReportDue").checked = !!fs.reportDue;
+        $("#feeReportMode").value = fs.reportMode === "full" ? "full" : "compact";
+        $("#feeReportDue").checked = fs.reportDue !== false;
         $("#feeReportSigns").checked = fs.reportSigns !== false;
         fLastInput = c; fLastResult = R;
         renderReportMode();
@@ -546,11 +577,11 @@
     /* ---------- الحفظ (إضافي: لا يُحذف شيء إلا بطلب صريح) ---------- */
     function fsaveDraft() { store(KEY_FDRAFT, fcollect()); }
     function fsave() {
-        const c = current === "freport" && fLastInput ? fLastInput : fcollect();
+        const c = fcollect();
         if (!c.name) { toast("أدخل اسم المحامي قبل الحفظ.", "bad"); return; }
         const R = compute(c);
         const list = load(KEY_FEES, []);
-        c.id = c.id || ("f" + Date.now());
+        c.id = fCurrentId || c.id || ("f" + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)));
         c.savedAt = new Date().toISOString();
         c.savedBy = me ? me.username : "";
         c.savedTotal = R.errors.length ? null : R.total; /* النتيجة كما كانت وقت الحفظ */
@@ -558,6 +589,7 @@
         if (store(KEY_FEES, next)) {
             /* التقرير يُفرَّغ عند فتح أي حساب آخر، فهو والنموذج للسجل نفسه دائماً */
             fCurrentId = c.id;
+            if (fLastInput) fLastInput.id = c.id;
             $("#feeBadge").textContent = "حساب محفوظ: " + c.name;
             fsaveDraft(); checkSame();
             toast("حُفظ حساب الرسوم: " + esc(c.name), "ok");
@@ -567,6 +599,15 @@
     document.addEventListener("click", async function (e) {
         const b = e.target.closest("[data-fact]"); if (!b) return;
         const a = b.dataset.fact;
+        if (a === "quickPrint") {
+            const c = fcollect(), errors = fvalidate(c);
+            showErrs(errors);
+            if (errors.length) return;
+            showReport(c, compute(c));
+            go("freport");
+            $("#printArea").innerHTML = $("#feeReport").innerHTML;
+            window.print();
+        }
         if (a === "save") fsave();
         if (a === "print" && fLastInput) { $("#printArea").innerHTML = $("#feeReport").innerHTML; window.print(); }
         if (a === "download" && fLastInput) download(fileName("html"), Rp.standalone($("#feeReport").innerHTML, "تقرير رسوم - " + (fLastInput.name || "")), "text/html");
@@ -582,12 +623,12 @@
     function norm(s) { return toLatin(String(s || "")).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي"); }
     function renderList() {
         const q = norm($("#feeSearch").value.trim());
-        const list = load(KEY_FEES, []).filter(function (c) { return !q || [c.name, c.fileNo, c.memberNo].some(function (x) { return norm(x).indexOf(q) >= 0; }); });
+        const list = load(KEY_FEES, []).filter(function (c) { return !q || [c.name, c.fileNo, c.memberNo, c.id].some(function (x) { return norm(x).indexOf(q) >= 0; }); });
         const box = $("#feeCasesList");
         if (!list.length) { box.innerHTML = '<p class="empty">' + (q ? "لا نتائج مطابقة." : "لا توجد حسابات رسوم محفوظة بعد.") + "</p>"; return; }
         box.innerHTML = list.map(function (c) {
             return '<div class="case-row"><div><b>' + esc(c.name) + "</b><small>" + esc((Array.isArray(c.kinds) && c.kinds.length ? c.kinds : [c.kind]).map(function (k) { return F.KINDS[k] || ""; }).join(" + ")) + " · " + esc(F.SCOPE[c.scope] || F.SCOPE.central) + (c.savedTotal != null ? " · " + fmt(c.savedTotal) + " ل.س" : "") +
-                " · إضبارة " + esc(c.fileNo || "—") + (c.branch ? " · " + esc(c.branch) : "") +
+                " · رقم المعاملة <bdi>" + esc(c.id) + "</bdi> · إضبارة " + esc(c.fileNo || "—") + (c.branch ? " · " + esc(c.branch) : "") +
                 " · حُفظ " + (c.savedAt ? new Date(c.savedAt).toLocaleString("ar-SY", { dateStyle: "medium", timeStyle: "short" }) : "") + "</small></div>" +
                 '<div class="row"><button class="btn sm primary" data-fopen="' + esc(c.id) + '"><i class="ti ti-folder-open"></i>فتح</button>' +
                 '<button class="btn sm" data-frep="' + esc(c.id) + '"><i class="ti ti-file-invoice"></i>التقرير</button>' +
@@ -645,15 +686,28 @@
         if (!sameMatches.length) { box.classList.add("hidden"); box.innerHTML = ""; return; }
         box.classList.remove("hidden");
         box.innerHTML = '<div class="alert warn"><b><i class="ti ti-user-search"></i> يوجد حساب محفوظ للشخص نفسه (' + sameMatches.length + ')</b><ul class="imp-list">' +
-            sameMatches.map(function (x) {
+            sameMatches.map(function (x, index) {
                 const p = paidOf(x);
                 return "<li><b>" + esc(x.name) + "</b> · " + esc((x.kinds && x.kinds.length ? x.kinds : [x.kind]).map(function (k) { return F.KINDS[k] || ""; }).join(" + ")) +
                     (x.savedAt ? " · حُفظ " + new Date(x.savedAt).toLocaleDateString("ar-SY") : "") +
+                    ' <button type="button" class="btn sm" data-copy-person="' + index + '">تعبئة بيانات المحامي الناقصة</button>' +
                     "<br>دفع مركزية: " + (p.c.length ? esc(p.c.join("، ")) : "لا شيء مسجل") + " — دفع فرع: " + (p.b.length ? esc(p.b.join("، ")) : "لا شيء مسجل") + "</li>";
             }).join("") + "</ul>" +
             '<button type="button" class="btn sm" data-same-apply><i class="ti ti-checks"></i>اعتبر ما دفعه هناك مدفوعاً هنا</button></div>';
     }
     $("#samePerson").addEventListener("click", function (e) {
+        const copy = e.target.closest("[data-copy-person]");
+        if (copy) {
+            const source = sameMatches[copy.dataset.copyPerson];
+            if (!samePerson(fcollect(), source)) { checkSame(); return; }
+            ["name", "fatherName", "motherName", "nationalId", "memberNo", "birthDate", "branch", "phone", "fileNo"].forEach(function (field) {
+                if (!fval(field) && source[field]) fform.elements[field].value = source[field];
+            });
+            frefresh();
+            fsaveDraft();
+            checkSame();
+            return;
+        }
         if (!e.target.closest("[data-same-apply]")) return;
         let n = 0;
         sameMatches.forEach(function (x) {
@@ -669,6 +723,19 @@
     /* ---------- الربط مع التنقل ---------- */
     window.FeesUI = {
         onPage: function (sec) {
+            if (sec === "freport" && fLastInput) {
+                const c = fcollect();
+                if (JSON.stringify(c) === JSON.stringify(fLastInput)) return;
+                const errors = fvalidate(c);
+                if (errors.length) {
+                    clearReport();
+                    toast(esc(errors[0]), "bad");
+                } else {
+                    fLastInput = c;
+                    fLastResult = compute(c);
+                    renderReportMode();
+                }
+            }
             if (sec === "fcases") renderList();
             if (sec === "fcalc") { updateHints(); renderLive(); }
             if (sec === "fsettings" && window.FeeSettingsUI) window.FeeSettingsUI.fill();

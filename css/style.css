@@ -1172,3 +1172,12 @@ details.res-more[open] { padding-bottom: 12px; }
   .yr-cell { gap: 4px; }
   .yr-st, .yr-cell .yr-date { min-width: 0; width: 100%; max-width: 104px; }
 }
+
+/* شاشة العمل السريع وحالات رسوم كل جهة */
+.quick-fees .ftypes .type small, .quick-fees .reg-row .hint { display: none; }
+#feeLive .fee-party { margin-block: 16px; padding-block: 12px; border-top: 2px solid var(--accent); }
+#feeLive .fee-party h3, #feeLive h2 { font-size: 1.05rem; margin-block: 8px; }
+#feeLive .fee-party td:nth-child(2) { min-width: 132px; width: 38%; }
+#feeLive .fee-party .it-reason { display: block; width: 100%; margin-top: 5px; }
+#feeLive .fee-party select { max-width: 100%; }
+#feeLive .table-wrap { margin-block: 8px; }
