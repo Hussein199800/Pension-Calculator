@@ -125,7 +125,7 @@ def check_batch(browser, url):
     page.fill("#batchDate","2027-01-20")
     def upload(rows):
         page.evaluate("""rows => {
-            const data = XLSXIO.build([{name:'دفعة', rows:[['الاسم','العمر','تاريخ الانتساب','رقم الإضبارة'], ...rows]}]);
+            const data = XLSXIO.build([{name:'دفعة', rows:[['الاسم','العمر','تاريخ الانتساب','رقم الإضبارة','العمليات','من سنة','إلى سنة','تاريخ النقل للأساتذة'], ...rows]}]);
             const transfer = new DataTransfer();
             transfer.items.add(new File(data, 'example.xlsx'));
             const input = document.querySelector('#batchFile');
@@ -171,6 +171,50 @@ def check_batch(browser, url):
     page.evaluate("go('fcalc')")
     upload(rows)
     assert page.is_hidden("#batchSave")
+    # The import appends to existing local records without rewriting earlier cases.
+    page.evaluate("""() => {
+        localStorage.setItem('pc.cases.v1', JSON.stringify([{id:'p', name:'تقاعد'}]));
+        localStorage.setItem('pc.feeSettings.v1', JSON.stringify({org:'فرع تجريبي'}));
+        const old = JSON.parse(localStorage.getItem('pc.fees.v1'));
+        old.push({id:'legacy',kind:'new',name:'فردي قديم',savedTotal:123});
+        localStorage.setItem('pc.fees.v1',JSON.stringify(old));
+    }""")
+    snapshot = """() => ['pc.fees.v1','pc.cases.v1','pc.feeSettings.v1'].map(k => JSON.parse(localStorage.getItem(k)))"""
+    previous = page.evaluate(snapshot)
+    page.check('#batchKinds [value=annualOnly]')
+    page.fill("#batchTo","2026")
+    mixed = [[f"اسم تجريبي {i}", 30, f"{2018+i%6}-01-01", f"ق{i}"] for i in range(50)]
+    mixed += [
+        ["تسديد سنوي", 47, "", "ف0", "رسوم سنوية", 2023, 2025],
+        ["نقل وسنوي", 32, "", "م1", "نقل المتمرن إلى جدول الأساتذة + رسوم سنوية", 2026, 2026, "2026-01-05"],
+        ["نقل فقط", "", "", "م2", "النقل من فرع إلى آخر"],
+    ]
+    page.fill("#batchDate","")
+    upload([["خطأ",30,"2022-01-01","","عملية مجهولة"]])
+    assert page.is_hidden("#batchSave")
+    upload(mixed)
+    assert page.inner_text("#batchSave") == "حفظ 53 معاملة", page.inner_text("#batchInfo")
+    page.click("#batchSave")
+    current = page.evaluate(snapshot)
+    assert current[0][53:] == previous[0] and current[1:] == previous[1:]
+    assert page.evaluate("""() => {
+        const list = JSON.parse(localStorage.getItem('pc.fees.v1'));
+        return list.slice(0,50).every((c,i) => {
+            const single = FeesCalc.compute({kind:'new',scope:'both',ageMode:'direct',ageDirect:'30',
+                joinDate:c.joinDate,status:'other',statusYear:'2026'});
+            const r = FeesCalc.compute(c);
+            return r.years.length === 2027-(2018+i%6) && single.total === c.savedTotal &&
+                r.years[0].year === 2018+i%6 && r.years.at(-1).year === 2026;
+        }) && list[50].annOver45 && list[50].annTo === '2025' && list[51].kinds.length === 2;
+    }""")
+    page.locator("[data-frep]").first.click()
+    assert "2018" in page.inner_text("#feeReport")
+    page.evaluate("go('fcalc')")
+    upload(mixed)
+    assert page.is_hidden("#batchSave")
+    page.evaluate("localStorage.setItem('pc.fees.v1','invalid')")
+    upload([["حماية",30,"2026-01-01"]])
+    assert page.is_hidden("#batchSave") and page.evaluate("localStorage.getItem('pc.fees.v1')") == "invalid"
     assert not errors, errors
     page.close()
 

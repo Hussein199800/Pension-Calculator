@@ -1374,3 +1374,9 @@ details.res-more[open] { padding-bottom: 12px; }
 #batchPreview td { min-width:75px; }
 #batchInfo { font-weight:600; }
 #batchPanel p { margin:12px 0; line-height:1.8; overflow-wrap:anywhere; }
+.batch-options { display:grid; gap:8px; grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr)); margin-bottom:14px; }
+.batch-options label { border:1px solid #8397a966; padding:10px; border-radius:8px; cursor:pointer; }
+.batch-options label:has(:checked) { color:#075c53; background:#e2f6ef; border-color:#0c7769; font-weight:650; }
+.batch-options input { accent-color:#09665b; }
+#batchAnnual { margin-top:10px; }
+#batchPreview td:nth-child(3) { min-width:140px; }
