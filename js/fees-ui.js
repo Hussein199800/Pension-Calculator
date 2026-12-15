@@ -678,6 +678,12 @@
         const c = fcollect();
         if (!c.name) { toast("أدخل اسم المحامي قبل الحفظ.", "bad"); return; }
         const R = compute(c);
+        if (c.batch && R.errors.length) {
+            toast("صحّح البيانات قبل تحديث المعاملة. بقيت النسخة المحفوظة كما هي.", "warn");
+            go("fcalc");
+            showErrs(R.errors);
+            return;
+        }
         const list = load(KEY_FEES, []);
         c.id = fCurrentId || c.id || ("f" + (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2)));
         c.savedAt = new Date().toISOString();
@@ -727,10 +733,10 @@
         const box = $("#feeCasesList");
         if (!list.length) { box.innerHTML = '<p class="empty">' + (q || $("#feeSource").value ? "لا نتائج مطابقة." : "لا توجد حسابات رسوم محفوظة بعد.") + "</p>"; return; }
         box.innerHTML = list.map(function (c) {
-            return '<div class="case-row"><div><b>' + esc(c.name) + "</b> <span class=badge>" + (c.batch ? "جماعي" : "فردي") + "</span><small>" + esc((Array.isArray(c.kinds) && c.kinds.length ? c.kinds : [c.kind]).map(function (k) { return F.KINDS[k] || ""; }).join(" + ")) + " · " + esc(F.SCOPE[c.scope] || F.SCOPE.central) + (c.savedTotal != null ? " · " + fmt(c.savedTotal) + " ل.س" : "") +
+            return '<div class="case-row"><div><label>' + batches.checkBox(c) + "<b>" + esc(c.name) + '</b></label> <span class="case-source ' + (c.batch ? "group" : "single") + '">'  + (c.batch ? "جماعي" : "فردي") + "</span><small>" + esc((Array.isArray(c.kinds) && c.kinds.length ? c.kinds : [c.kind]).map(function (k) { return F.KINDS[k] || ""; }).join(" + ")) + " · " + esc(F.SCOPE[c.scope] || F.SCOPE.central) + (c.savedTotal != null ? " · " + fmt(c.savedTotal) + " ل.س" : "") +
                 " · رقم المعاملة <bdi>" + esc(c.id) + "</bdi> · إضبارة " + esc(c.fileNo || "—") + (c.branch ? " · " + esc(c.branch) : "") +
                 " · حُفظ " + (c.savedAt ? new Date(c.savedAt).toLocaleString("ar-SY", { dateStyle: "medium", timeStyle: "short" }) : "") + "</small></div>" +
-                '<div class="row"><button class="btn sm primary" data-fopen="' + esc(c.id) + '"><i class="ti ti-folder-open"></i>فتح</button>' +
+                '<div class="row"><button class="btn sm primary" data-fopen="' + esc(c.id) + '"><i class="ti ti-folder-open"></i>فتح وتعديل</button>' +
                 '<button class="btn sm" data-frep="' + esc(c.id) + '"><i class="ti ti-file-invoice"></i>التقرير</button>' +
                 '<button class="btn sm danger" data-fdel="' + esc(c.id) + '" aria-label="حذف"><i class="ti ti-trash"></i></button></div></div>';
         }).join("");

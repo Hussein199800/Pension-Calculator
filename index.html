@@ -26,7 +26,7 @@
     <meta name="theme-color" content="#22193a">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
-    <link rel="stylesheet" href="css/style.css?v=fees-6">
+    <link rel="stylesheet" href="css/style.css?v=fees-7">
 </head>
 
 <body>
@@ -291,12 +291,22 @@
                     </div>
 
                     <details class="card" id="batchPanel">
-                        <summary>انتساب جماعي من Excel</summary>
-                        <p>نزّل النموذج وأدخل الاسم والعمر عند الانتساب. تُقرأ أول ورقة فقط. تاريخ الصف اختياري ويتقدّم على تاريخ الدفعة. يشمل الحساب المركزية والفرع وسنوية سنة القيد فقط. عند تشابه الاسم والعمر والتاريخ، أدخل رقم إضبارة مختلفاً لكل شخص.</p>
+                        <summary>عمليات جماعية من Excel</summary>
+                        <p>اختر عملية أو أكثر للجميع. لتغيير عمليات شخص واحد، اكتبها في عمود «العمليات» وافصل بينها بعلامة +. تُقرأ أول ورقة فقط.</p>
+                        <div id="batchKinds" class="batch-options"></div>
                         <div class="row">
-                            <button class="btn" id="batchTemplate">تنزيل النموذج</button>
-                            <label class="field"><span>تاريخ الدفعة</span><input type="date" id="batchDate"></label>
-                            <label class="field"><span>التعرفة</span><select id="batchRate"><option value="2026">2026 للقيد والسنوي</option><option value="">حسب جداول سنة الانتساب</option></select></label>
+                            <label class="field"><span>تاريخ الانتساب المشترك</span><input type="date" id="batchDate"></label>
+                            <label class="field"><span>تعرفة القيد وسنويته</span><select id="batchRate"><option value="2026">2026 للقيد من 2026 فصاعداً</option><option value="">حسب جداول سنة الانتساب</option></select></label>
+                            <label class="field"><span>الجهة</span><select id="batchScope"><option value="both">المركزية والفرع</option><option value="central">المركزية</option><option value="branch">الفرع</option></select></label>
+                        </div>
+                        <div id="batchAnnual" class="row">
+                            <label class="field"><span>السنوي من سنة</span><input id="batchFrom" placeholder="من قيد كل شخص" inputmode="numeric"></label>
+                            <label class="field"><span>حتى سنة</span><input id="batchTo" inputmode="numeric"></label>
+                        </div>
+                        <p id="batchHelp"></p>
+                        <div class="row">
+                            <button class="btn" id="batchTemplate">نموذج العمليات المختارة</button>
+                            <button class="btn" id="batchAll">نموذج لكل العمليات</button>
                             <label class="btn primary">اختيار ملف Excel<input type="file" id="batchFile" accept=".xlsx" hidden></label>
                         </div>
                         <p id="batchInfo" role="status"></p>
@@ -459,6 +469,11 @@
                             <button class="btn" id="batchExport" disabled>تنزيل كشف الدفعة Excel</button>
                         </div>
                         <p class="hint" id="exportHint">اختر دفعة لتنزيل كشف بالاسم والعمر وتاريخ الانتساب والمتبقي فقط. يراعي الكشف البحث الحالي.</p>
+                        <div class="row fee-selection">
+                            <button class="btn sm" id="feeSelect">تحديد النتائج الظاهرة</button>
+                            <button class="btn sm" id="feeUnselect">إلغاء التحديد</button>
+                            <button class="btn primary" id="feeShare" disabled>معاينة ومشاركة</button>
+                        </div>
                         <div id="feeCasesList"></div>
                     </div>
                 </section>
@@ -681,15 +696,15 @@
 
     <script src="js/calc.js"></script>
     <script src="js/letterhead.js"></script>
-    <script src="js/report.js?v=fees-6"></script>
-    <script src="js/fees.js?v=fees-6"></script>
+    <script src="js/report.js?v=fees-7"></script>
+    <script src="js/fees.js?v=fees-7"></script>
     <script src="js/xlsx-io.js"></script>
     <script src="js/fees-learn.js"></script>
     <script src="js/app.js"></script>
-    <script src="js/fee-batch.js?v=fees-6"></script>
-    <script src="js/fees-ui.js?v=fees-6"></script>
-    <script src="js/fees-settings.js?v=fees-6"></script>
-    <script src="js/help.js?v=fees-6"></script>
+    <script src="js/fee-batch.js?v=fees-7"></script>
+    <script src="js/fees-ui.js?v=fees-7"></script>
+    <script src="js/fees-settings.js?v=fees-7"></script>
+    <script src="js/help.js?v=fees-7"></script>
 </body>
 
 </html>

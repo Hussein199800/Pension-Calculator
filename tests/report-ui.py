@@ -125,7 +125,7 @@ def check_batch(browser, url):
     page.fill("#batchDate","2027-01-20")
     def upload(rows):
         page.evaluate("""rows => {
-            const data = XLSXIO.build([{name:'دفعة', rows:[['الاسم','العمر','تاريخ الانتساب','رقم الإضبارة'], ...rows]}]);
+            const data = XLSXIO.build([{name:'دفعة', rows:[['الاسم','العمر','تاريخ الانتساب','رقم الإضبارة','العمليات','من سنة','إلى سنة','تاريخ النقل للأساتذة'], ...rows]}]);
             const transfer = new DataTransfer();
             transfer.items.add(new File(data, 'example.xlsx'));
             const input = document.querySelector('#batchFile');
@@ -171,6 +171,103 @@ def check_batch(browser, url):
     page.evaluate("go('fcalc')")
     upload(rows)
     assert page.is_hidden("#batchSave")
+    # The import appends to existing local records without rewriting earlier cases.
+    page.evaluate("""() => {
+        localStorage.setItem('pc.cases.v1', JSON.stringify([{id:'p', name:'تقاعد'}]));
+        localStorage.setItem('pc.feeSettings.v1', JSON.stringify({org:'فرع تجريبي'}));
+        const old = JSON.parse(localStorage.getItem('pc.fees.v1'));
+        old.push({id:'legacy',kind:'new',name:'فردي قديم',savedTotal:123});
+        localStorage.setItem('pc.fees.v1',JSON.stringify(old));
+    }""")
+    snapshot = """() => ['pc.fees.v1','pc.cases.v1','pc.feeSettings.v1'].map(k => JSON.parse(localStorage.getItem(k)))"""
+    previous = page.evaluate(snapshot)
+    page.click("#batchPanel summary")
+    page.check('#batchKinds [value=annualOnly]')
+    page.fill("#batchTo","2026")
+    mixed = [[f"اسم تجريبي {i}", 30, f"{2018+i%6}-01-01", f"ق{i}"] for i in range(50)]
+    mixed += [
+        ["تسديد سنوي", 47, "", "ف0", "رسوم سنوية", 2023, 2025],
+        ["نقل وسنوي", 32, "", "م1", "نقل المتمرن إلى جدول الأساتذة + رسوم سنوية", 2026, 2026, "2026-01-05"],
+        ["نقل فقط", "", "", "م2", "النقل من فرع إلى آخر"],
+    ]
+    page.fill("#batchDate","")
+    upload([["خطأ",30,"2022-01-01","","عملية مجهولة"]])
+    assert page.is_hidden("#batchSave")
+    upload(mixed)
+    assert page.inner_text("#batchSave") == "حفظ 53 معاملة", page.inner_text("#batchInfo")
+    page.click("#batchSave")
+    current = page.evaluate(snapshot)
+    assert current[0][53:] == previous[0] and current[1:] == previous[1:]
+    assert page.evaluate("""() => {
+        const list = JSON.parse(localStorage.getItem('pc.fees.v1'));
+        return list.slice(0,50).every((c,i) => {
+            const single = FeesCalc.compute({kind:'new',scope:'both',ageMode:'direct',ageDirect:'30',
+                joinDate:c.joinDate,status:'other',statusYear:'2026'});
+            const r = FeesCalc.compute(c);
+            return r.years.length === 2027-(2018+i%6) && single.total === c.savedTotal &&
+                r.years[0].year === 2018+i%6 && r.years.at(-1).year === 2026;
+        }) && list[50].annOver45 && list[50].annTo === '2025' && list[51].kinds.length === 2;
+    }""")
+    page.locator("[data-frep]").first.click()
+    assert "2018" in page.inner_text("#feeReport")
+    for mode in ("full", "compact"):
+        page.select_option("#feeReportMode",mode)
+        html = page.inner_html("#feeReport")
+        assert all(word not in html for word in ["جماعي","فردي","دفعة","data-share-case", current[0][0]["batch"]["id"]])
+    page.evaluate("go('fcases')")
+    assert page.locator(".case-source.group").count() == 53
+    page.locator("[data-share-case]").first.check()
+    page.select_option("#feeSource","single")
+    assert page.locator(".case-source.single").count() == 1
+    page.click("#feeSelect")
+    page.evaluate("""() => Object.defineProperty(navigator, 'share', {value: args => {window.testShare = args.text;}})""")
+    page.click("#feeShare")
+    assert page.locator("#sharePreview tbody tr").count() == 2
+    assert page.locator("#sharePreview th").count() == 2
+    page.click("#shareText")
+    text = page.evaluate("window.testShare")
+    assert "اسم تجريبي 0" in text and "فردي قديم" in text
+    assert all(word not in text for word in ["ق0","جماعي","دفعة","اسم تجريبي 1","انتساب جديد"])
+    page.check("#shareOp")
+    with page.expect_download() as share_file:
+        page.click("#shareExcel")
+    shared = page.evaluate("""async data =>
+        (await XLSXIO.read(new Uint8Array(data).buffer)).sheets[0].rows""",
+        list(share_file.value.path().read_bytes()))
+    assert len(shared) == 3 and shared[0] == ["الاسم","العملية","المتبقي ل.س"]
+    assert shared[1][2] == current[0][0]["savedTotal"] and shared[2][2] == 123
+    page.click(".modal [data-modal=cancel]")
+    page.click("#feeUnselect")
+    page.select_option("#feeSource","group")
+    page.select_option("#feeBatch",index=1)
+
+    page.evaluate("go('fcases')")
+    page.locator("[data-fopen]").first.click()
+    page.select_option("[data-ys=c2020]", "cancel")
+    page.fill("[data-reason=c2020]", "تصحيح سنة")
+    page.locator("#feeForm label.type").filter(has=page.locator("[value=traineeToMaster]")).click()
+    page.fill("#feeForm [name=masterDate]", "2026-01-05")
+    page.click("#feeForm [data-fact=save]")
+    edited = page.evaluate(snapshot)
+    changed = edited[0][0]
+    assert edited[0][1:] == current[0][1:] and edited[1:] == current[1:]
+    assert changed["id"] == current[0][0]["id"] and changed["batch"] == current[0][0]["batch"]
+    assert "traineeToMaster" in changed["kinds"]
+    assert changed["yearState"]["c2020"] == {"s":"cancel","reason":"تصحيح سنة"}
+    assert changed["savedTotal"] == page.evaluate("c => FeesCalc.compute(c).total",changed)
+    page.evaluate("go('fcases')")
+    page.locator("[data-fopen]").first.click()
+    assert page.input_value("[data-ys=c2020]") == "cancel"
+    assert page.input_value("#feeForm [name=masterDate]") == "2026-01-05"
+    page.fill("#feeForm [name=annTo]", "2010")
+    page.click("#feeForm [data-fact=save]")
+    assert page.evaluate(snapshot) == edited
+    page.click("#batchPanel summary")
+    upload(mixed)
+    assert page.is_hidden("#batchSave")
+    page.evaluate("localStorage.setItem('pc.fees.v1','invalid')")
+    upload([["حماية",30,"2026-01-01"]])
+    assert page.is_hidden("#batchSave") and page.evaluate("localStorage.getItem('pc.fees.v1')") == "invalid"
     assert not errors, errors
     page.close()
 
