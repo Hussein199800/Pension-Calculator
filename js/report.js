@@ -62,7 +62,67 @@
     '.rpt.rpt-official th,.rpt.rpt-official td{padding:3px 8px}.rpt.rpt-official h2{margin:14px 0 6px;padding:4px 12px;font-size:15.5px}.rpt.rpt-official table{margin:4px 0 6px}',
     '@media print{.rpt.rpt-official{font-size:12px}.rpt.rpt-official th,.rpt.rpt-official td{padding:2px 6px}.rpt.rpt-official .lh-logo{width:80px}.rpt.rpt-official .sign div{min-height:46px}}',
     '@media (max-width:640px){.rpt{padding:16px 12px}.rpt-head{flex-direction:column}.rpt-head .meta{text-align:right}.rpt .sign{grid-template-columns:1fr}}',
-    '@media print{@page{size:A4;margin:12mm 11mm}.rpt{border:0;padding:0;max-width:none;font-size:13px}.rpt h2{break-after:avoid}.rpt table{break-inside:auto}.rpt .lh,.rpt .final,.rpt .sign{break-inside:avoid}.rpt h2.sec-c,.rpt h2.sec-b,.rpt h2.sec-y,.rpt h2.sec-t,.rpt .tb th,.rpt .tt th,.rpt .ty th,.rpt .reg-badge{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rpt.fs-s{font-size:11.5px}.rpt.fs-l{font-size:15px}.rpt h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rpt th,.rpt .box,.rpt .formula,.rpt .note,.rpt .warn,.rpt .rkv td:first-child,.rpt .total td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}'
+    '@media print{@page{size:A4;margin:12mm 11mm}.rpt{border:0;padding:0;max-width:none;font-size:13px}.rpt h2{break-after:avoid}.rpt table{break-inside:auto}.rpt .lh,.rpt .final,.rpt .sign{break-inside:avoid}.rpt h2.sec-c,.rpt h2.sec-b,.rpt h2.sec-y,.rpt h2.sec-t,.rpt .tb th,.rpt .tt th,.rpt .ty th,.rpt .reg-badge{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rpt.fs-s{font-size:11.5px}.rpt.fs-l{font-size:15px}.rpt h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rpt th,.rpt .box,.rpt .formula,.rpt .note,.rpt .warn,.rpt .rkv td:first-child,.rpt .total td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}',
+    `
+    .rpt-official { background:white; color:#192f44; overflow-wrap:anywhere; }
+    .rpt-official .doc-title h1 { color:#1c3f60 !important; font-size:1.5em; }
+    .rpt-official .doc-title .sub { color:#09665b; font-size:1.14em; margin:3px 0; }
+    .rpt-official .lawyer-line {
+        display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:10px 0;
+        color:#344d65; background:#eaf1f8; padding:8px 14px; border-right:4px solid #214461;
+        break-inside:avoid;
+    }
+    .rpt-official .lawyer-line strong { font-size:1.3em; color:#133451; flex:1 1 auto; }
+    .rpt-official h2, .rpt-official h2.sec-c { background:#1c4266 !important; color:#fff; border-inline-start:4px solid #dbad70; }
+    .rpt-official h2.sec-b { background:#08685f !important; }
+    .rpt-official h2.sec-y { background:#425878 !important; }
+    .rpt-official h2.sec-t { background:#293543 !important; }
+    .rpt-official .tc th, .rpt-official .due-list th, .rpt-official .tt th { background:#eaf1f8 !important; color:#173552 !important; }
+    .rpt-official .tb th { background:#e4f5f1 !important; color:#095950 !important; }
+    .rpt-official tr.grp td { background:#f3ecdf; color:#77420b; }
+    .rpt-official .ex-note, .rpt-official .status-exempt .st { color:#5e3087; background:#f5effc; }
+    .rpt-official .ex-note { border-right-color:#7542a4; padding:7px 12px; margin:9px 0; break-inside:avoid; }
+    .rpt-official .ex-note ul { padding-inline-start:20px; margin:3px 0; }
+    .rpt-official .status-paid .st { color:#09665b; }
+    .rpt-official .status-cancel .st { color:#7f3232; }
+    .rpt-official .final { border:2px solid #1c4266; border-radius:6px; background:#f3f7fa; padding:8px; }
+    .rpt-official .final .l, .rpt-official .final .w { color:#1c4266; }
+    .rpt-official .final .v { font-size:1.85em; color:#124e48; }
+    .rpt-official .note.general-note { border:1px solid #bf8d46 !important; border-right:4px solid #a66a18 !important; background:#fff6e4 !important; white-space:pre-wrap; break-inside:avoid; }
+    .rpt-official .general-note strong { color:#78400e; }
+    .due-list .to-central, .due-list .to-branch { font-size:.92em; font-weight:600; padding:1px 6px; border-radius:5px; white-space:nowrap; display:inline-block; }
+    .due-list .to-central { background:#e7f0fb; color:#193e67; }
+    .due-list .to-branch { background:#def3ee; color:#095d55; }
+    .rpt-official .due-list td, .rpt-official .due-list th { border-color:#cad4df; }
+    .rpt-official .due-list .n { font-weight:650; }
+    .rpt-official .due-list .operation-row td { background:#eaf1f8; color:#173552; font-weight:650; border-right:3px solid #cc9453; }
+    .rpt-official .operation-row { break-after:avoid; }
+    .rpt-official .due-list td:nth-child(2) { width:20%; }
+    @media screen and (max-width:640px) {
+        .rpt.rpt-official { padding:12px 8px; }
+        .rpt.rpt-official .lh { gap:5px; }
+        .rpt.rpt-official .lh-text { min-width:0; }
+        .rpt.rpt-official .lh-text b { font-size:14px; }
+        .rpt.rpt-official .lh-logo { width:62px; }
+        .rpt.rpt-official th, .rpt.rpt-official td { font-size:.9em; padding:5px 3px; }
+        .rpt.rpt-official th.n { white-space:normal; direction:rtl; }
+        .rpt.rpt-official .info tr { display:grid; grid-template-columns:35% 65%; }
+        .rpt.rpt-official .info td { width:auto; }
+        .rpt.rpt-official .info td:empty { display:none; }
+        .rpt.rpt-official .info tbody { display:block; }
+        .rpt-official .lawyer-line { gap:4px 8px; padding:8px; }
+    }
+    @media print {
+        .rpt-official { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+        .rpt.rpt-official.is-short { line-height:1.47; }
+        .rpt.rpt-official.is-short .sign { margin-top:17px; }
+        .rpt.rpt-official.is-short .lh, .rpt.rpt-official.is-short .doc-title { margin-bottom:6px; }
+        .rpt-official thead { display:table-header-group; }
+        .rpt-official tr:has(+ .total), .rpt-official .grp, .rpt-official .brief { break-after:avoid; }
+        .rpt-official .total { break-before:avoid; }
+        .rpt-official .sign { grid-template-columns:repeat(3,1fr); }
+    }
+    `
   ].join('\n');
 
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

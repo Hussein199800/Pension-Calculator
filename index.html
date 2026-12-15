@@ -26,7 +26,7 @@
     <meta name="theme-color" content="#22193a">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
-    <link rel="stylesheet" href="css/style.css?v=fees-4">
+    <link rel="stylesheet" href="css/style.css?v=fees-5">
 </head>
 
 <body>
@@ -286,12 +286,12 @@
                 <section data-page="fcalc" hidden>
                     <div class="page-title">
                         <span class="page-icon"><i class="ti ti-receipt"></i></span>
-                        <div class="page-text"><h2>حساب رسوم الانتساب وإعادة القيد</h2><p>أدخل بيانات المحامي ونوع العملية، فتظهر الرسوم بنداً بنداً</p></div>
+                        <div class="page-text"><h2>حساب رسوم الانتساب وإعادة القيد</h2><p>اختر العملية، ثم أدخل بيانات المحامي لمراجعة الرسوم.</p></div>
                         <span class="badge" id="feeBadge">حساب جديد</span>
                     </div>
 
                     <form id="feeForm" autocomplete="off" novalidate>
-                        <div class="card">
+                        <div class="card fee-step" id="fee-operations">
                             <h3><span class="step-no">1</span>نوع العملية والنطاق</h3>
                             <label class="check"><input id="quickFees" type="checkbox" checked> حساب سريع</label>
                             <div class="scope-row">
@@ -302,7 +302,7 @@
                                     <label><input type="radio" name="scope" value="branch"><span>فرع فقط</span></label>
                                 </div>
                             </div>
-                            <p class="hint-line" style="margin:8px 0 12px">اختر عملية أو أكثر معاً (مثلاً: إعادة قيد + نقل إلى جدول الأساتذة، أو انتساب + نقل إلى جدول الأساتذة).</p>
+                            <p class="hint-line" style="margin:8px 0 12px">يمكن اختيار أكثر من عملية. لإضافة سنوات محددة، اختر «رسوم سنوية» معها.</p>
                             <div class="types ftypes" role="group" aria-label="نوع العملية">
                                 <label class="type"><input type="checkbox" name="kinds" value="new" checked><span><b>انتساب جديد</b><small>حسب العمر وجدول سنة الانتساب، مع الرسوم السنوية</small></span></label>
                                 <label class="type"><input type="checkbox" name="kinds" value="secStruck"><span><b>مشطوب أمني</b><small>الرسوم السنوية من 2011 حتى سنة القرار</small></span></label>
@@ -317,8 +317,13 @@
                             </div>
                         </div>
 
-                        <div class="card">
+                        <div class="card fee-step" id="fee-person">
                             <h3><span class="step-no">2</span>بيانات المحامي</h3>
+                            <div class="fee-lookup">
+                                <label for="findLawyer">تعبئة من حساب محفوظ</label>
+                                <input id="findLawyer" type="search" placeholder="ابحث باسم المحامي أو رقم الإضبارة أو العضوية">
+                                <div id="lawyerMatches" hidden></div>
+                            </div>
                             <div class="grid g3 form-g">
                                 <label class="field"><span>رقم الإضبارة</span><input name="fileNo" class="num-in"></label>
                                 <label class="field"><span>الاسم الكامل <b class="req">*</b></span><input name="name" placeholder="مثال: محمد أحمد العلي"></label>
@@ -345,7 +350,7 @@
 
                         <div class="same-box hidden" id="samePerson" aria-live="polite"></div>
 
-                        <div class="card">
+                        <div class="card fee-step" id="fee-dates">
                             <h3><span class="step-no">3</span>التواريخ والوضع</h3>
                             <div class="grid g3 form-g">
                                 <label class="field" data-fk="new secStruck cancelSelf omitted"><span><span data-fk="new">تاريخ الانتساب <b class="req">*</b></span><span data-fk="secStruck cancelSelf omitted">تاريخ الانتساب الأصلي</span></span><input type="date" name="joinDate"><small class="hint" data-fk="secStruck cancelSelf omitted">اختياري: مع تاريخ الميلاد يحدد إن كان انتسب فوق 45 (رسم سنوي أقل)</small></label>
@@ -389,11 +394,12 @@
                             </div>
                         </details>
 
-                        <div class="card fee-live" id="feeLive" aria-live="polite"></div>
+                        <div class="fee-live" id="feeLive" aria-live="polite"></div>
 
                         <div class="alert bad hidden" id="feeErrors"></div>
                         <div class="sticky-actions">
-                            <button type="submit" class="btn primary big"><i class="ti ti-file-invoice"></i>احسب وأنشئ التقرير</button>
+                            <button type="button" class="fee-jump" data-jump="feeLive" id="feeJump">عرض النتيجة</button>
+                            <button type="submit" title="Ctrl + Enter" class="btn primary big"><i class="ti ti-file-invoice"></i>احسب وأنشئ التقرير</button>
                             <button type="button" class="btn big" data-fact="quickPrint"><i class="ti ti-printer"></i>طباعة مباشرة</button>
                             <button type="button" class="btn big" data-fact="save"><i class="ti ti-device-floppy"></i>حفظ الحساب</button>
                             <button type="button" class="btn big ghost" data-fact="new"><i class="ti ti-eraser"></i>معاملة جديدة</button>
@@ -433,7 +439,7 @@
                         <button type="button" class="btn primary" data-fact="new"><i class="ti ti-plus"></i>معاملة جديدة</button>
                     </div>
                     <div class="card">
-                        <label class="field" style="margin-bottom:8px"><span><i class="ti ti-search"></i> بحث بالاسم أو رقم المعاملة أو الإضبارة أو العضوية</span><input id="feeSearch" placeholder="اكتب للبحث…"></label>
+                        <label class="field" style="margin-bottom:8px"><span><i class="ti ti-search"></i> بحث بالاسم أو رقم المعاملة أو الإضبارة أو العضوية</span><input id="feeSearch" placeholder="الاسم، الإضبارة، العضوية، الإيصال أو رقم المعاملة"></label>
                         <div id="feeCasesList"></div>
                     </div>
                 </section>
@@ -656,14 +662,14 @@
 
     <script src="js/calc.js"></script>
     <script src="js/letterhead.js"></script>
-    <script src="js/report.js"></script>
-    <script src="js/fees.js?v=fees-4"></script>
+    <script src="js/report.js?v=fees-5"></script>
+    <script src="js/fees.js?v=fees-5"></script>
     <script src="js/xlsx-io.js"></script>
     <script src="js/fees-learn.js"></script>
     <script src="js/app.js"></script>
-    <script src="js/fees-ui.js?v=fees-4"></script>
-    <script src="js/fees-settings.js?v=fees-4"></script>
-    <script src="js/help.js?v=fees-4"></script>
+    <script src="js/fees-ui.js?v=fees-5"></script>
+    <script src="js/fees-settings.js?v=fees-5"></script>
+    <script src="js/help.js?v=fees-5"></script>
 </body>
 
 </html>

@@ -26,7 +26,7 @@ def check_report(browser, url):
         form.locator("label.type").filter(has=page.locator(f"[value={kind}]")).click()
     form.locator("[name=annFrom]").fill("2026")
     form.locator("[name=annTo]").fill("2026")
-    form.locator("[type=submit]").click()
+    form.locator("[name=name]").press("Control+Enter")
 
     report = page.locator("#feeReport")
     page.uncheck("#feeReportDue")
@@ -49,6 +49,12 @@ def check_report(browser, url):
 
     page.evaluate("go('fcalc')")
     form.locator("label.type").filter(has=page.locator("[value=new]")).click()
+    form.locator("[name=name]").fill("")
+    form.locator("#findLawyer").fill("معدلة")
+    form.locator("#lawyerMatches button").click()
+    assert form.locator("[name=name]").input_value() == "معاملة معدلة"
+    form.locator("[name=joinDate] + .date-shortcuts button").first.click()
+    assert form.locator("[name=joinDate]").input_value() == page.evaluate("new Date().toLocaleDateString('sv-SE')")
     form.locator("[name=birthDate]").fill("1985-01-01")
     form.locator("[name=joinDate]").fill("2018-01-01")
     form.locator("[name=annFrom]").fill("2018")
@@ -84,6 +90,12 @@ def check_report(browser, url):
     assert form.locator("[data-ys=c2021]").input_value() == "paid"
     assert form.locator("[data-ys=c2022]").input_value() == "due"
     assert form.locator("[data-ys=b2026]").input_value() == "exempt"
+    form.locator("[data-undo-fees]").click()
+    assert form.locator("[data-ys=c2020]").input_value() == "due"
+    assert form.locator("[data-ys=c2019]").input_value() == "cancel"
+    for width in (320, 390, 768, 1280):
+        page.set_viewport_size({"width": width, "height": 850})
+        assert form.locator("#feeRemaining").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
     page.evaluate("window.print = () => window.dispatchEvent(new Event('beforeprint'))")
     form.locator("[data-fact=quickPrint]").click()
     assert page.locator("#printArea").inner_html() == report.inner_html()
