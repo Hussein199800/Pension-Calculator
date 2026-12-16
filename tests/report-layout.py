@@ -4,6 +4,7 @@ from itertools import product
 from shutil import which
 from urllib.parse import urlparse
 import sys
+from subprocess import check_output
 from playwright.sync_api import sync_playwright
 
 root = Path(__file__).resolve().parents[1]
@@ -70,16 +71,24 @@ with sync_playwright() as pw:
                  empty=dict(settings={'lhOn':False,'fontSize':'s'},name='',branch='',fatherName='',fileNo=''),
                  large=dict(settings={'lhLogo':'none','fontSize':'l'}, name='اسم طويل للاختبار '*6,notes='ملاحظة للاختبار ومراجعة المستندات. '*40,brFee={'traineeToMaster':'1234567890123'}),
                  receipt=dict(receiptNo='2997',receiptDate='2026-06-22'))
+    cases['statement']=dict(short=True,due=True,name='سامي أحمد العلي',fatherName='وليد',fileNo='2348',
+        notes='يرجى إرفاق نسخة من الإيصال بإضبارة المحامي.',
+        exempt={k:dict(branch=True,reason='قرار الفرع') for k in ['new','traineeToMaster']})
+    cases['extended']=dict(cases['statement'],name='عبد الرحمن محمد عبد الله الحسن اليوسف',notes=cases['statement']['notes']*4,
+        memberNo='321456',receiptNo='45678',receiptDate='2026-06-22')
+    cases['statement_large_font']=dict(cases['statement'],settings={'fontSize':'l'})
     doc = browser.new_page(offline=True)
     for name,cfg in cases.items():
         print(name,flush=True)
         html = page.evaluate("async cfg=>PensionReport.portable(sample(cfg),'اختبار')",cfg)
-        assert html.count('data:font/woff;base64,') == 2
+        statement = cfg.get('short') and cfg.get('due')
+        assert html.count('data:font/woff;base64,') == (4 if statement else 2)
         doc.set_content(html)
         doc.evaluate('document.fonts.ready')
-        assert doc.evaluate('document.fonts.check(\'16px "Cairo Report"\')')
-        assert doc.evaluate("""() => getComputedStyle(document.querySelector('.rpt h1')).fontFamily.includes("Noto Arabic Report") &&
-            getComputedStyle(document.querySelector('.rpt .v')).fontFamily.includes("Cairo Report")""")
+        fonts = ['IBM Plex Sans Arabic']*2 if statement else ['Noto Arabic Report','Cairo Report']
+        for selector,font in zip(['.rpt h1','.rpt .v'],fonts):
+            assert doc.locator(selector).first.evaluate('(el,font)=>getComputedStyle(el).fontFamily.includes(font)',font)
+            assert doc.evaluate('font=>document.fonts.check(`16px "${font}"`)',font)
         assert doc.evaluate("""() => {
           const nodes = ['.tc','.tb','.waivers','.general-note'].map(s=>document.querySelector(s)).filter(Boolean);
           return nodes.every((n,i)=>!i || (nodes[i-1].compareDocumentPosition(n)&4));
@@ -90,5 +99,11 @@ with sync_playwright() as pw:
                el.clientWidth && !(el.closest('thead') && getComputedStyle(el.closest('thead')).clipPath !== 'none') && el.scrollWidth>el.clientWidth+2).map(el=>el.tagName+'.'+el.className)""")
             assert not issues,(name,width,issues)
         doc.pdf(path=out/(name+'.pdf'),format='A4',print_background=True)
+        if statement:
+            info = check_output(['pdfinfo',out/(name+'.pdf')],text=True)
+            assert any(line.split()==['Pages:', '1'] for line in info.splitlines()),name
+            if name == 'statement':
+                assert doc.locator('.balance td:last-child').all_text_contents()==['10,000','3,000','13,000 ل.س']
+                assert doc.locator('.waivers .waiver-row').count()==2
     assert not errors, errors
     browser.close()

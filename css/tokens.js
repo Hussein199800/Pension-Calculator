@@ -2,6 +2,13 @@
 (function (root) {
   const tokens = `
 :root {
+  --brief-font:"IBM Plex Sans Arabic","SF Arabic",Calibri,sans-serif;
+  --brief-ink:#1e293b; --brief-gold:#c5a059; --brief-cream:#faf6ec; --brief-edge:#dfc99b;
+  --brief-soft:#f4f6f9; --brief-line:#cbd5e1; --brief-rule:#e2e8f0; --brief-id:#f8fafc;
+  --brief-head:#f1f5f9; --brief-mid:#94a3b8; --brief-branch:#28554f;
+  --bf-body:9.5pt; --bf-small:9pt; --bf-large:10.5pt;
+  --bf-org:1.37em; --bf-title:1.68em; --bf-meta:.95em; --bf-sum:1.58em;
+  --bf-section:1.16em; --bf-total:1.055em;
   color-scheme: light;
   --stage-1:#103e32;
   --stage-ink-1:#ffda91;
