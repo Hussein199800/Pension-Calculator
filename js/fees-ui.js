@@ -217,7 +217,10 @@
         let h = R.warnings.map(w => '<div class="field-warn">' + esc(w) + '</div>').join("");
         const parties = ["central", "branch"].filter(fund => R.scope === "both" || R.scope === fund);
         const fundName = {central:"النقابة المركزية", branch:"الفرع"};
-        h += '<div class="ledger-head"><div><strong>' + esc(c.name || "تفاصيل الرسوم") + '</strong><span>' + esc(R.kindName) + '</span></div>' +
+        const initials = (c.name || "").split(/\s+/).slice(0,2).map(part => part[0]).join(" ");
+        h += '<div class="ledger-head"><div class="client-id"><div class="monogram" aria-hidden="true">' + esc(initials || "§") +
+            '</div><div><small>اسم المحامي' + (c.fileNo ? " · إضبارة " + esc(c.fileNo) : "") + '</small><strong>' + esc(c.name || "لم يُدخل الاسم بعد") +
+            '</strong><div class="operation-tags">' + R.ops.map(op => '<span>' + esc(op.name) + '</span>').join("") + '</div></div></div>' +
             '<div class="ledger-links">' + parties.map(fund => '<button type="button" data-jump="fees-' + fund + '" class="jump-' + fund + '">' +
                 fundName[fund] + ' <b>' + fmt(R.summary[fund].due) + '</b></button>').join("") +
             '<button type="button" data-jump="feeRemaining">المتبقي <b>' + fmt(R.total) + '</b></button></div></div>';
@@ -280,8 +283,12 @@
             h += '</section>';
         });
         h += '<details class="how fee-breakdown"' + (howOpen ? " open" : "") + '><summary>كيف حُسب؟</summary><ol>' + R.steps.map(s => "<li>" + esc(s) + "</li>").join("") + "</ol></details>";
-        h += '<section id="feeRemaining">' + remainingFeesTable(R) + '</section>';
-        h += '<div class="res-final"><span>المتبقي للدفع</span><b>' + fmt(R.total) + ' ل.س</b></div>';
+        h += '<section id="feeRemaining" aria-label="مراجعة المتبقي"><div class="due-banner"><div>المتبقي للدفع' +
+            (c.name ? '<small>' + esc(c.name) + '</small>' : '') + '</div><strong>' + fmt(R.total) +
+            ' <small>ل.س</small></strong></div><div class="due-funds">' +
+            parties.map(fund => '<div>' + fundName[fund] + ' <b>' + fmt(R.summary[fund].due) + '</b></div>').join("") +
+            '</div>' + (c.notes ? '<aside class="memo"><b>ملاحظة التقرير</b>' + esc(c.notes) + '</aside>' : "") +
+            remainingFeesTable(R) + '</section>';
         clearTimeout(fform._t);
         const focused = document.activeElement;
         const attr = ["data-ys", "data-dup", "data-is", "data-opp"].find(name => focused && focused.hasAttribute(name));
@@ -306,6 +313,7 @@
         if (e.target.closest("[data-undo-fees]") && rollback) {
             ({paidC, paidB, paidDates, itemState, yearState, opPaid, excludeDup} = JSON.parse(rollback));
             rollback = null;
+            View.notice("تم التراجع عن التعديل");
             renderLive();
             fsaveDraft();
             return;
@@ -363,6 +371,7 @@
             excludeDup = excludeDup.filter(k => k !== dup);
             if (!e.target.checked) excludeDup.push(dup);
         }
+        if (is || ys) View.notice("حالة الرسم " + (ys ? ys.slice(1) + " · " : "") + e.target.selectedOptions[0].textContent);
         if (is || opp || ys || dup) renderLive();
         fsaveDraft();
     });
@@ -374,6 +383,7 @@
         if (e.target.name === "scope") updateHints();
         if (e.target.name === "scope" || e.target.name === "kinds") renderExempt();
         frefresh(); fsaveDraft();
+        if (e.target.name === "kinds") View.notice((e.target.checked ? "أُضيفت عملية " : "أُزيلت عملية ") + F.KINDS[e.target.value] + " · " + kinds().length);
     });
     fform.addEventListener("input", function (e) {
         if (e.target.closest("#feeLive")) return;
@@ -446,6 +456,7 @@
     }
     function showErrs(list) {
         const box = $("#feeErrors");
+        Access.errors(box,list);
         if (!list.length) { box.classList.add("hidden"); return; }
         box.innerHTML = "<b>يرجى استكمال ما يلي:</b><ul style=\"margin:6px 20px 0 0\">" + list.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
         box.classList.remove("hidden"); box.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -520,7 +531,7 @@
         const h = [];
         h.push('<div class="rpt rpt-official' + (compact ? ' is-short' : '') + Rp.sizeClass(fs.fontSize) + '">');
         if (window.Letterhead) h.push(Letterhead.html(fs));
-        h.push('<div class="doc-title"><h1>بيان رسوم' + (compact ? " مختصر" : "") + (dueOnly ? " — المتبقي فقط" : "") + '</h1><div class="sub">' + esc(R.kindName) + "</div>" +
+        h.push('<div class="doc-title"><h1>بيان رسوم' + (compact ? " مختصر" : "") + (dueOnly ? " — المتبقي فقط" : "") + '</h1>' +
             '<div class="meta">التاريخ: ' + now.getDate() + "/" + (now.getMonth() + 1) + "/" + now.getFullYear() +
             (c.fileNo ? " · رقم الإضبارة: " + esc(c.fileNo) : "") + (c.memberNo ? " · رقم العضوية: " + esc(c.memberNo) : "") + " · " + esc(R.scopeName) + "</div></div>");
         if (fs.org) h.push('<p class="brief" style="text-align:center"><b>' + esc(fs.org) + "</b></p>");
@@ -528,7 +539,8 @@
         /* بيانات المحامي: سطران بأربعة أعمدة، ووضع القيد مميز */
         const age = R.age ? R.age.raw + " سنة" + (R.age.direct ? "" : " (" + esc(F.fmtYMD(R.age.ymd)) + ")") + (R.age.row !== R.age.raw ? " ← سطر " + R.age.row : "") : "";
         h.push('<div class="lawyer-line"><span>اسم المحامي</span><strong>' + esc(c.name) + '</strong>' +
-            (c.branch ? '<span>فرع ' + esc(c.branch) + '</span>' : '') + '</div>');
+            (c.branch ? '<span>فرع ' + esc(c.branch) + '</span>' : '') +
+            '<div class="report-ops">' + R.ops.map(op => '<span>' + esc(op.name) + '</span>').join("") + '</div></div>');
         if (compact && c.batch && has("new")) h.push('<p class="brief">تاريخ الانتساب ' + d(c.joinDate) + ' · العمر ' + age + '</p>');
         const pairs = compact ? [] : [
             ["اسم الأب", esc(c.fatherName)],
@@ -639,10 +651,11 @@
         };
         if (!dueOnly) h.push('<h2 class="sec-t">الإجمالي</h2><table class="tt"><thead><tr><th>البيان</th>' + sf.map(function (f) { return '<th class="n">' + (f === "central" ? "النقابة المركزية" : "الفرع") + "</th>"; }).join("") + (sf.length > 1 ? '<th class="n">المجموع</th>' : "") + "</tr></thead><tbody>" +
             (line("original", "مجموع الرسوم") + line("paid", "المدفوع سابقاً", true) + line("cancelled", "المُلغى", true) + line("exempt", "المعفى منه", true)) + line("due", receipted ? "صافي الرسوم بعد الحسم" : "المطلوب دفعه", false, "total") + "</tbody></table>");
-        h.push('<div class="final"><div class="l">' + (receipted ? "صافي الرسوم بعد الحسم" : "المبلغ المطلوب دفعه") + '</div><div class="v">' + fmt(R.total) + ' ل.س</div>' +
+        h.push('<div class="payment-block"><div class="final"><div class="l">' + (receipted ? "صافي الرسوم بعد الحسم" : "المبلغ المطلوب دفعه") + '</div><div class="v">' + fmt(R.total) + ' ل.س</div>' +
             (sf.length > 1 ? '<div class="w">النقابة المركزية ' + fmt(R.centralTotal) + " · الفرع " + fmt(R.branchTotal) + "</div>" : "") + "</div>");
         if (R.warnings.length) h.push('<div class="note"><b>تنبيه:</b> ' + R.warnings.map(esc).join("<br>") + "</div>");
         if (c.notes) h.push('<div class="note general-note"><strong>ملاحظة</strong><br>' + esc(c.notes) + "</div>");
+        h.push("</div>");
         if (showSigns) h.push(Rp.signBlock(fs.signs || FEES_SIGNS, c));
         if (!compact || fs.footer) h.push('<div class="foot">' + (fs.footer ? esc(fs.footer).replace(/\n/g, "<br>") : "أُعدّ هذا البيان وفق جداول الرسوم المعتمدة في النقابة المركزية والفروع (المبالغ بالعملة الجديدة)، ويُعتمد بعد تدقيق الإيصالات في إضبارة المحامي.") + "</div>");
         h.push("</div>");
@@ -650,6 +663,7 @@
     }
     function renderReportMode() {
         $("#feeReport").innerHTML = buildReport(fLastInput, fLastResult, $("#feeReportMode").value === "compact", $("#feeReportDue").checked, $("#feeReportSigns").checked);
+        View.format("feeReport");
     }
     ["#feeReportMode", "#feeReportDue", "#feeReportSigns"].forEach(function (id) {
         $(id).addEventListener("change", renderReportMode);
@@ -673,7 +687,7 @@
     });
 
     /* ---------- الحفظ (إضافي: لا يُحذف شيء إلا بطلب صريح) ---------- */
-    function fsaveDraft() { store(KEY_FDRAFT, fcollect()); }
+    function fsaveDraft() { View.draft(KEY_FDRAFT, fcollect()); }
     function fsave() {
         const c = fcollect();
         if (!c.name) { toast("أدخل اسم المحامي قبل الحفظ.", "bad"); return; }
@@ -696,8 +710,8 @@
             if (fLastInput) fLastInput.id = c.id;
             $("#feeBadge").textContent = "حساب محفوظ: " + c.name;
             fsaveDraft(); checkSame();
-            toast("حُفظ حساب الرسوم: " + esc(c.name), "ok");
-        } else toast("تعذر الحفظ في هذا المتصفح؛ حمّل نسخة احتياطية.", "bad");
+            toast("محفوظ ✓ · المعاملة · " + esc(c.name), "ok");
+        } else toast("تعذر الحفظ في هذا المتصفح. حمّل نسخة احتياطية.", "bad", 0, true);
     }
     function fileName(ext) { const c = fLastInput || fcollect(); return ("تقرير رسوم" + ($("#feeReportMode").value === "compact" ? " مختصر" : "") + ($("#feeReportDue").checked ? " - المتبقي" : "") + " - " + (c.name || "بدون اسم") + (c.fileNo ? " - " + c.fileNo : "")).replace(/[\\/:*?"<>|]/g, "-") + "." + ext; }
     document.addEventListener("click", async function (e) {
@@ -714,7 +728,7 @@
         }
         if (a === "save") fsave();
         if (a === "print" && fLastInput) { $("#printArea").innerHTML = $("#feeReport").innerHTML; window.print(); }
-        if (a === "download" && fLastInput) download(fileName("html"), Rp.standalone($("#feeReport").innerHTML, "تقرير رسوم - " + (fLastInput.name || "")), "text/html");
+        if (a === "download" && fLastInput) download(fileName("html"), await Rp.portable($("#feeReport").innerHTML, "تقرير رسوم - " + (fLastInput.name || "")), "text/html");
         if (a === "new") {
             if (!await confirmBox("حساب رسوم جديد", "ستُفرَّغ حاسبة الرسوم. الحسابات المحفوظة لا تتأثر.", "بدء حساب جديد")) return;
             ffill({ kinds: ["new"], scope: "both", status: "active" });
@@ -882,7 +896,7 @@
             }
             if (sec === "fcases") renderList();
             if (sec === "fcalc") { updateHints(); renderLive(); }
-            if (sec === "fsettings" && window.FeeSettingsUI) window.FeeSettingsUI.fill();
+            if (sec === "fsettings" && window.FeeSettingsUI) openSettings(sec, window.FeeSettingsUI.fill);
             if (sec === "help" && window.HelpUI) window.HelpUI.render();
         },
         settings: feeSettings,

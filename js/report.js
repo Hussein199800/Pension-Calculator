@@ -3,128 +3,90 @@
   'use strict';
   var C = root.PensionCalc;
 
-  var REPORT_CSS = [
-    '.rpt{background:#fff;color:#111;font-family:"Readex Pro","IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;font-size:14.5px;line-height:1.75;max-width:900px;margin:0 auto;padding:28px 34px;border:1px solid #ddd;direction:rtl;text-align:right}',
-    '.rpt *{box-sizing:border-box}',
-    '.rpt-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:3px double #1f2318;padding-bottom:12px;margin-bottom:16px}',
-    '.rpt-head .org{font-weight:700;color:#1f2318;font-size:15px}',
-    '.rpt-head h1{margin:6px 0 2px;font-size:22px;color:#1f2318;font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif}',
-    '.rpt-head .meta{font-size:13px;color:#444;text-align:left;white-space:nowrap}',
-    '.rpt h2{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;font-size:16.5px;color:#fff;background:#1f2318;padding:5px 12px;border-radius:6px;margin:22px 0 10px;break-after:avoid}',
-    '.rpt h3{font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;font-size:15px;color:#1f2318;margin:14px 0 6px}',
-    '.rpt table{width:100%;border-collapse:collapse;margin:6px 0 10px;break-inside:auto}',
-    '.rpt th,.rpt td{white-space:normal;color:#111;background:#fff;border:1px solid #bbb;padding:5px 8px;vertical-align:top;text-align:right}',
-    '.rpt th{background:#eef1df;color:#1f2318;font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif;font-size:13px}',
-    '.rpt tr{break-inside:avoid}',
-    '.rpt tbody tr:nth-child(even) td{background:#fff}.rpt h1,.rpt h2,.rpt h3{line-height:1.5}',
-    '.rpt td.n,.rpt th.n{text-align:left;direction:ltr;white-space:nowrap;font-variant-numeric:tabular-nums}',
-    '.rpt .rkv td:first-child{width:32%;background:#f5f3e9;font-weight:700}',
-    '.rpt .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:8px 0}',
-    '.rpt .box{border:2px solid #1f2318;border-radius:10px;padding:10px 12px;break-inside:avoid}',
-    '.rpt .box .l{font-size:13px;color:#333;font-weight:700}',
-    '.rpt .box .v{font-size:22px;font-weight:800;color:#1f2318;font-family:"Readex Pro","IBM Plex Sans Arabic",sans-serif}',
-    '.rpt .box .w{font-size:12.5px;color:#444}',
-    '.rpt .box.gold{border-color:#ad7012}.rpt .box.gold .v{color:#865409}',
-    '.rpt ol.steps{margin:4px 0 8px;padding-right:22px}.rpt ol.steps li{margin:3px 0}',
-    '.rpt .formula{background:#f5f3e9;border-right:4px solid #ad7012;padding:8px 12px;margin:8px 0;border-radius:4px}',
-    '.rpt .note{background:#fff7e0;border:1px solid #e8d49a;padding:8px 12px;border-radius:6px;margin:6px 0}',
-    '.rpt .warn{background:#fdecea;border:1px solid #f0b8b3;padding:8px 12px;border-radius:6px;margin:6px 0}',
-    '.rpt .yes{color:#1d7a46;font-weight:700}.rpt .no{color:#b3261e;font-weight:700}',
-    '.rpt .total td{font-weight:800;background:#eef1df}',
-    '.rpt .sign{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:30px;text-align:center;break-inside:avoid}',
-    '.rpt .sign div{border-top:1px solid #333;padding-top:6px;min-height:70px}',
-    '.rpt .foot{margin-top:20px;font-size:12px;color:#555;border-top:1px solid #ccc;padding-top:8px}',
-    '.rpt dl.gl{margin:0}.rpt dl.gl dt{font-weight:700;color:#1f2318}.rpt dl.gl dd{margin:0 0 6px 0;padding-right:14px}',
-    '.rpt.fs-s{font-size:13px}.rpt.fs-l{font-size:16.5px}',
-    /* الترويسة الرسمية */
-    '.rpt .lh{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:3px double #1f2318;padding-bottom:10px;margin-bottom:14px}',
-    '.rpt .lh-text{display:grid;gap:2px;text-align:center;min-width:200px}',
-    '.rpt .lh-text b{font-size:16px;font-weight:800;color:#1f2318;line-height:1.6}',
-    '.rpt .lh-text b:first-child{font-size:17px}',
-    '.rpt .lh-logo{width:92px;height:auto;max-height:100px;object-fit:contain}',
-    /* بيان الرسوم الرسمي */
-    '.rpt .doc-title{text-align:center;margin:4px 0 12px}',
-    '.rpt .doc-title h1{margin:0;font-size:21px;color:#1f2318;letter-spacing:0}',
-    '.rpt .doc-title .sub{font-weight:700;color:#4b5438}',
-    '.rpt .doc-title .meta{font-size:12.5px;color:#444;text-align:center;white-space:normal}',
-    '.rpt .info td{width:25%}.rpt .info td.k{background:#f5f3e9;font-weight:700;color:#1f2318}',
-    '.rpt .reg-badge{display:inline-block;padding:1px 12px;border:2px solid #865409;border-radius:4px;font-weight:800;color:#865409;background:#fdf6e3}',
-    '.rpt h2.sec-c{background:#2f3524}.rpt h2.sec-b{background:#865409}.rpt h2.sec-y{background:#4b5438}.rpt h2.sec-t{background:#82311f}',
-    '.rpt .tc th{background:#eef1df}.rpt .tb th{background:#fbf0d9;color:#5a3a05}.rpt .ty th{background:#ecefe4}.rpt .tt th{background:#f7e4de;color:#5e2214}',
-    '.rpt .brief{margin:2px 0 6px;color:#333;font-size:13px}',
-    '.rpt .ex-note{margin:4px 0;padding:6px 10px;border-right:4px solid #1d7a46;background:#eef7f0;font-size:13px}',
-    '.rpt td.st{font-size:12.5px;color:#444}.rpt tr.off td{color:#777}.rpt tr.grp td{background:#f5f3e9;font-weight:700}',
-    '.rpt .final{margin:10px 0;padding:12px;border:3px double #82311f;text-align:center;break-inside:avoid}',
-    '.rpt .final .l{font-weight:800;color:#5e2214}.rpt .final .v{font-size:26px;font-weight:900;color:#82311f}',
-    '.rpt .final .w{font-size:12.5px;color:#444}',
-    '.rpt.lh-only{border:0;padding:8px;max-width:none}',
-    /* بيان الرسوم مضغوط ليقع في صفحتين تقريباً */
-    '.rpt.rpt-official th,.rpt.rpt-official td{padding:3px 8px}.rpt.rpt-official h2{margin:14px 0 6px;padding:4px 12px;font-size:15.5px}.rpt.rpt-official table{margin:4px 0 6px}',
-    '@media print{.rpt.rpt-official{font-size:12px}.rpt.rpt-official th,.rpt.rpt-official td{padding:2px 6px}.rpt.rpt-official .lh-logo{width:80px}.rpt.rpt-official .sign div{min-height:46px}}',
-    '@media (max-width:640px){.rpt{padding:16px 12px}.rpt-head{flex-direction:column}.rpt-head .meta{text-align:right}.rpt .sign{grid-template-columns:1fr}}',
-    '@media print{@page{size:A4;margin:12mm 11mm}.rpt{border:0;padding:0;max-width:none;font-size:13px}.rpt h2{break-after:avoid}.rpt table{break-inside:auto}.rpt .lh,.rpt .final,.rpt .sign{break-inside:avoid}.rpt h2.sec-c,.rpt h2.sec-b,.rpt h2.sec-y,.rpt h2.sec-t,.rpt .tb th,.rpt .tt th,.rpt .ty th,.rpt .reg-badge{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rpt.fs-s{font-size:11.5px}.rpt.fs-l{font-size:15px}.rpt h2{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rpt th,.rpt .box,.rpt .formula,.rpt .note,.rpt .warn,.rpt .rkv td:first-child,.rpt .total td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}',
-    `
-    .rpt-official { background:white; color:#192f44; overflow-wrap:anywhere; }
-    .rpt-official .doc-title h1 { color:#1c3f60 !important; font-size:1.5em; }
-    .rpt-official .doc-title .sub { color:#09665b; font-size:1.14em; margin:3px 0; }
-    .rpt-official .lawyer-line {
-        display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin:10px 0;
-        color:#344d65; background:#eaf1f8; padding:8px 14px; border-right:4px solid #214461;
-        break-inside:avoid;
-    }
-    .rpt-official .lawyer-line strong { font-size:1.3em; color:#133451; flex:1 1 auto; }
-    .rpt-official h2, .rpt-official h2.sec-c { background:#1c4266 !important; color:#fff; border-inline-start:4px solid #dbad70; }
-    .rpt-official h2.sec-b { background:#08685f !important; }
-    .rpt-official h2.sec-y { background:#425878 !important; }
-    .rpt-official h2.sec-t { background:#293543 !important; }
-    .rpt-official .tc th, .rpt-official .due-list th, .rpt-official .tt th { background:#eaf1f8 !important; color:#173552 !important; }
-    .rpt-official .tb th { background:#e4f5f1 !important; color:#095950 !important; }
-    .rpt-official tr.grp td { background:#f3ecdf; color:#77420b; }
-    .rpt-official .ex-note, .rpt-official .status-exempt .st { color:#5e3087; background:#f5effc; }
-    .rpt-official .ex-note { border-right-color:#7542a4; padding:7px 12px; margin:9px 0; break-inside:avoid; }
-    .rpt-official .ex-note ul { padding-inline-start:20px; margin:3px 0; }
-    .rpt-official .status-paid .st { color:#09665b; }
-    .rpt-official .status-cancel .st { color:#7f3232; }
-    .rpt-official .final { border:2px solid #1c4266; border-radius:6px; background:#f3f7fa; padding:8px; }
-    .rpt-official .final .l, .rpt-official .final .w { color:#1c4266; }
-    .rpt-official .final .v { font-size:1.85em; color:#124e48; }
-    .rpt-official .note.general-note { border:1px solid #bf8d46 !important; border-right:4px solid #a66a18 !important; background:#fff6e4 !important; white-space:pre-wrap; break-inside:avoid; }
-    .rpt-official .general-note strong { color:#78400e; }
-    .due-list .to-central, .due-list .to-branch { font-size:.92em; font-weight:600; padding:1px 6px; border-radius:5px; white-space:nowrap; display:inline-block; }
-    .due-list .to-central { background:#e7f0fb; color:#193e67; }
-    .due-list .to-branch { background:#def3ee; color:#095d55; }
-    .rpt-official .due-list td, .rpt-official .due-list th { border-color:#cad4df; }
-    .rpt-official .due-list .n { font-weight:650; }
-    .rpt-official .due-list .operation-row td { background:#eaf1f8; color:#173552; font-weight:650; border-right:3px solid #cc9453; }
-    .rpt-official .operation-row { break-after:avoid; }
-    .rpt-official .due-list td:nth-child(2) { width:20%; }
-    @media screen and (max-width:640px) {
-        .rpt.rpt-official { padding:12px 8px; }
-        .rpt.rpt-official .lh { gap:5px; }
-        .rpt.rpt-official .lh-text { min-width:0; }
-        .rpt.rpt-official .lh-text b { font-size:14px; }
-        .rpt.rpt-official .lh-logo { width:62px; }
-        .rpt.rpt-official th, .rpt.rpt-official td { font-size:.9em; padding:5px 3px; }
-        .rpt.rpt-official th.n { white-space:normal; direction:rtl; }
-        .rpt.rpt-official .info tr { display:grid; grid-template-columns:35% 65%; }
-        .rpt.rpt-official .info td { width:auto; }
-        .rpt.rpt-official .info td:empty { display:none; }
-        .rpt.rpt-official .info tbody { display:block; }
-        .rpt-official .lawyer-line { gap:4px 8px; padding:8px; }
-    }
-    @media print {
-        .rpt-official { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
-        .rpt.rpt-official.is-short { line-height:1.47; }
-        .rpt.rpt-official.is-short .sign { margin-top:17px; }
-        .rpt.rpt-official.is-short .lh, .rpt.rpt-official.is-short .doc-title { margin-bottom:6px; }
-        .rpt-official thead { display:table-header-group; }
-        .rpt-official tr:has(+ .total), .rpt-official .grp, .rpt-official .brief { break-after:avoid; }
-        .rpt-official .total { break-before:avoid; }
-        .rpt-official .sign { grid-template-columns:repeat(3,1fr); }
-    }
-    `
-  ].join('\n');
-
+  var REPORT_CSS = `
+.rpt {
+ --ink:var(--print-text); --muted:var(--print-text); --bar:var(--print-central); --sheet:var(--paper);
+ --shade:var(--print-shade); --rule:var(--print-line);
+ color-scheme:light;direction:rtl;background:var(--sheet);color:var(--ink);text-align:right;
+ font:var(--paper-size)/1.65 var(--font);font-variant-numeric:tabular-nums;
+ overflow-wrap:anywhere;max-width:58rem;padding:var(--s6);margin:auto
+}
+.rpt.fs-s {font-size:var(--paper-small)}
+.rpt.fs-l {font-size:var(--paper-large)}
+.rpt small {font-size:var(--print-label);color:inherit}
+.rpt * {box-sizing:border-box;min-width:0}
+.rpt :is(h1,h2,h3,p,dl,ol,ul) {margin:0}
+.rpt h1,.rpt .v {font-size:var(--print-value);font-weight:700}
+.rpt h2,.rpt h3 {font-size:var(--print-heading);line-height:1.5;margin:var(--s4) 0 var(--s2);break-after:avoid}
+.rpt h2 {border-block:1px solid var(--bar);border-inline-start:4px solid var(--bar);padding:var(--s1) var(--s2);color:var(--bar);background:var(--shade)}
+.rpt .sec-b,.rpt .tb,.rpt .due-list {--bar:var(--print-branch)}
+.rpt .sec-t {--bar:var(--ink)}
+.rpt :is(.doc-title,.sign,.final) {text-align:center}
+.rpt .lh,.rpt .rpt-head,.rpt .lawyer-line {display:flex;align-items:center;justify-content:space-between;gap:var(--s2);border-bottom:3px double var(--bar);padding:var(--s2);margin-bottom:var(--s2);break-inside:avoid}
+.rpt .lh-text {display:grid;text-align:center;font-size:var(--print-heading)}
+.rpt .lh-logo {width:5rem;object-fit:contain}
+.rpt .lawyer-line {border:0;border-inline-start:4px solid var(--bar);margin-top:var(--s2);background:var(--print-identity);flex-wrap:wrap;gap:var(--s1) var(--s3)}
+.rpt .lawyer-line strong {flex:auto;font-size:var(--print-heading)}
+.rpt .report-ops {flex-basis:100%;font-weight:650;color:var(--bar)}
+.rpt .report-ops span+span::before {content:" + "}
+.rpt .due-list td:nth-child(2) {white-space:nowrap}
+.rpt table {width:100%;border-collapse:collapse;margin:var(--s1) 0 var(--s2);font-size:inherit;text-align:right}
+.rpt tr {break-inside:avoid}
+.rpt th,.rpt td {border:1px solid var(--rule);padding:var(--s1) var(--s2);vertical-align:top;text-align:right;background:var(--sheet);color:var(--ink)}
+.rpt :is(th,.grp td,.operation-row td,.total td,.k,.rkv td:first-child) {background:var(--shade);font-weight:650;color:var(--bar)}
+.rpt :is(.n,.v) {text-align:left;font-family:var(--digits);direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+.rpt :is(th.n,.v) {direction:rtl;font-family:var(--font)}
+.rpt .v {color:var(--bar);text-align:center}
+.rpt .sum,.rpt .sign {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:var(--s2);margin-top:var(--s4)}
+.rpt :is(.formula,.warn,.box,.note,.ex-note,.final) {border:1px solid var(--rule);padding:var(--s2);background:var(--shade);border-radius:var(--s2);margin-block:var(--s2);break-inside:avoid}
+.rpt .box {text-align:center}
+.rpt .ex-note,.rpt .status-exempt .st {color:var(--print-exempt);background:var(--print-ex-soft)}
+.rpt .status-paid .st,.rpt .yes,.rpt .to-branch {color:var(--print-paid);font-weight:600}
+.rpt .status-cancel .st,.rpt .no,.rpt .warn {color:var(--print-danger)}
+.rpt .to-central {color:var(--print-central);font-weight:600}
+.rpt .to-central,.rpt .to-branch,.rpt .reg-badge {background:inherit;font-size:inherit;padding:0}
+.rpt :is(.brief,.foot,.meta,.w) {font-size:var(--print-label)}
+.rpt .final {--bar:var(--print-branch);background:var(--print-due);border:2px solid var(--bar);font-weight:650}
+.rpt .general-note {white-space:pre-wrap;color:var(--print-note);background:var(--print-memo);border-inline-start:4px solid var(--print-note)}
+.rpt :is(ol,ul) {padding-inline-start:var(--s6)}
+.rpt dt {font-weight:650}
+.rpt dd {margin:0 0 var(--s2)}
+.rpt .sign {grid-template-columns:repeat(3,1fr);break-inside:avoid;text-align:center;margin-top:var(--s6)}
+.rpt .sign>div {border-top:1px solid var(--ink);min-height:3rem;padding-top:var(--s1)}
+.rpt .foot {border-top:1px solid var(--rule);padding-top:var(--s2);margin-top:var(--s2)}
+.rpt.economy,.rpt.economy * {--bar:var(--ink);--shade:var(--sheet);--print-identity:var(--sheet);--print-ex-soft:var(--sheet);--print-memo:var(--sheet);--print-due:var(--sheet);color:var(--ink)}
+.rpt.economy .lh-logo {filter:grayscale(1)}
+.rpt.economy :is(th,.total td) {border-block-width:2px}
+@media screen and (max-width:48rem) {
+ .rpt {padding:var(--s3);font-size:var(--md)}
+ .rpt .lh-logo {width:4rem}
+ .rpt .rpt-head {display:block}
+ .rpt :is(td,th) {padding:var(--s1)}
+ .rpt .info tr {display:grid;grid-template-columns:35% 65%}
+ .rpt .info :empty {display:none}
+ .rpt .info tbody {display:block}
+ .rpt .schedule {overflow:auto}
+ .rpt .schedule table {min-width:44rem}
+ .rpt .schedule :is(td,th):first-child {position:sticky;inset-inline-start:0}
+}
+@media print {
+ @page {size:A4;margin:12mm 11mm}
+ .rpt {--print-label:var(--paper-label);padding:0;max-width:none;font-size:var(--print-size);line-height:1.5;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .rpt.fs-s {font-size:var(--print-small)}
+ .rpt.fs-l {font-size:var(--print-large)}
+ .rpt thead {display:table-header-group}
+ .rpt td,.rpt th {padding:1px var(--s1)}
+ .rpt :is(.grp,.operation-row,.lawyer-line,.brief) {break-after:avoid}
+ .rpt .payment-block {break-inside:avoid}
+ .rpt :is(.total,.sign) {break-before:avoid}
+ .rpt .lh {padding:0 0 var(--s1)}
+ .rpt .lh-logo {width:4.5rem}
+ .rpt .schedule {overflow:visible}
+ .rpt .schedule table {table-layout:fixed}
+ .rpt .schedule th {vertical-align:middle}
+ .rpt.is-short h2 {margin:var(--s2) 0}
+}
+`;
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var f = C.fmt, d = C.fmtDate;
   function money(n) { return '<span dir="ltr">' + f(n) + '</span> ل.س'; }
@@ -262,7 +224,7 @@
         st += '<tr><td>' + d(p.from) + '</td><td>' + d(p.to) + '</td><td>' + (p.partial ? p.days + ' يوماً (شهر جزئي)' : monthsTxt(p.months)) + '</td><td class="n">' + f(p.P) + '</td><td class="n">' + f(p.monthly) + '</td><td>' + how + '</td><td class="n">' + f(p.total) + '</td></tr>';
       });
       st += '<tr class="total"><td colspan="6">المجموع الكلي للمستحقات</td><td class="n">' + f(R.schedule.total) + '</td></tr>';
-      h.push('<div style="overflow-x:auto"><table>' + st + '</table></div>');
+      h.push('<div class="schedule"><table>' + st + '</table></div>');
       h.push('<p>المجموع كتابةً: <b>' + esc(C.amountWords(R.schedule.total)) + ' فقط لا غير</b>.</p>');
       if (c.type === 'heirs' && heirIdx.length) {
         var pt = '<tr><th>الوارث</th><th>الصلة</th><th class="n">الحصة الشهرية الحالية</th><th class="n">مجموع مستحقاته</th></tr>', gt = 0;
@@ -347,11 +309,23 @@
   }
   function sizeClass(sz) { return sz === 's' ? ' fs-s' : sz === 'l' ? ' fs-l' : ''; }
 
-  function standalone(html, title) {
+  function standalone(html, title, font) {
     return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(title) + '</title>' +
-      '<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap" rel="stylesheet">' +
-      '<style>body{margin:0;background:#fff;padding:16px}' + REPORT_CSS + '</style></head><body>' + html + '</body></html>';
+      '<style>' + root.DesignTokens + (font || '') + 'body{margin:0;background:var(--paper)}'  + REPORT_CSS + '</style></head><body>' + html + '</body></html>';
   }
 
-  root.PensionReport = { render: render, standalone: standalone, CSS: REPORT_CSS, esc: esc, signBlock: signBlock, sizeClass: sizeClass, PENSION_SIGNS: PENSION_SIGNS };
+  async function portable(html, title) {
+    let font = "";
+    try {
+      const response = await fetch("fonts/readex-pro.woff");
+      if (response.ok) {
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const encoded = btoa(Array.from(bytes, x => String.fromCharCode(x)).join(""));
+        font = '@font-face{font-family:"Readex Pro";font-weight:160 700;src:url(data:font/woff;base64,' + encoded + ') format("woff")}';
+      }
+    } catch (_) { /* عند الفتح المحلي من ملف، يُستخدم خط الجهاز إن مُنع تحميل الخط. */ }
+    return standalone(html, title, font);
+  }
+
+  root.PensionReport = { portable: portable, render: render, standalone: standalone, CSS: REPORT_CSS, esc: esc, signBlock: signBlock, sizeClass: sizeClass, PENSION_SIGNS: PENSION_SIGNS };
 })(typeof self !== 'undefined' ? self : this);

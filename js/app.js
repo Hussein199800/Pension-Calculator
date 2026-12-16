@@ -10,7 +10,7 @@
 "use strict";
 
 const C = window.PensionCalc, Rp = window.PensionReport;
-const APP_VERSION = "3.0.0";
+const APP_VERSION = "4.0.0";
 const KEY_CASES = "pc.cases.v1", KEY_SET = "pc.settings.v1", KEY_DRAFT = "pc.draft.v1", KEY_USERS = "pc.users.v1", KEY_SESSION = "pc_session", KEY_THEME = "pc_theme";
 /* مفاتيح قسم الرسوم (جديدة، منفصلة عن حالات التقاعد) */
 const KEY_FEES = "pc.fees.v1", KEY_FDRAFT = "pc.feesDraft.v1", KEY_FSET = "pc.feeSettings.v1";
@@ -71,14 +71,21 @@ function passHash(userId, password) { return sha256("pc:" + userId + ":" + passw
 /* =========================================================
    الرسائل والنوافذ (بدل alert/confirm)
    ========================================================= */
-function toast(html, kind, ms) {
+function toast(html, kind, ms, persistent = false) {
+    $("#toasts .feedback")?.remove();
+    if (kind === "ok") $("#toasts .ok")?.remove();
     const el = document.createElement("div");
     el.className = "toast " + (kind || "");
     const icon = { ok: "circle-check", bad: "alert-circle", warn: "alert-triangle" }[kind] || "info-circle";
     el.innerHTML = '<i class="ti ti-' + icon + ' toast-icon" aria-hidden="true"></i><div>' + html + "</div>";
     el.addEventListener("click", function () { el.style.display = "none"; });
     $("#toasts").appendChild(el);
-    setTimeout(function () { el.remove(); }, ms || 4500);
+    if (persistent) {
+        const close = document.createElement("button");
+        close.type = "button"; close.textContent = "إغلاق";
+        close.className = "btn sm";
+        el.append(close);
+    } else setTimeout(function () { el.remove(); }, ms || 3200);
 }
 function modal(html, opts) {
     opts = opts || {};
@@ -88,8 +95,11 @@ function modal(html, opts) {
         back.innerHTML = '<div class="modal ' + (opts.wide ? "wide" : "") + '" role="dialog" aria-modal="true">' + html + "</div>";
         $("#modalRoot").appendChild(back);
         const box = back.firstChild;
-        function done(v) { back.remove(); document.removeEventListener("keydown", onKey); resolve(v); }
-        function onKey(e) { if (e.key === "Escape") done(null); }
+        const previous = document.activeElement;
+        const heading = box.querySelector("h3");
+        if (heading) { heading.id = "dialog-title"; box.setAttribute("aria-labelledby",heading.id); }
+        function done(v) { back.remove(); previous?.focus({preventScroll:true}); document.removeEventListener("keydown", onKey); resolve(v); }
+        function onKey(e) { Access.trap(e,box); if (e.key === "Escape") done(null); }
         document.addEventListener("keydown", onKey);
         back.addEventListener("click", function (e) { if (e.target === back) done(null); });
         box.addEventListener("click", function (e) {
@@ -101,7 +111,7 @@ function modal(html, opts) {
             else done(v);
         });
         const f = box.querySelector("[autofocus], input, select, textarea, button.primary");
-        if (f) setTimeout(function () { f.focus(); }, 30);
+        if (f) f.focus();
     });
 }
 function confirmBox(title, body, okText, danger) {
@@ -130,8 +140,9 @@ $$("svg.seal[data-seal]").forEach(function (old) {
 });
 function toggleTheme() {
     const t = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", t);
+    Access.theme(t);
     lsSet(KEY_THEME, t);
+    View.notice(t === "dark" ? "الوضع الليلي" : "الوضع النهاري");
 }
 const rptStyle = document.createElement("style"); rptStyle.textContent = Rp.CSS; document.head.appendChild(rptStyle);
 
@@ -172,7 +183,9 @@ function enterApp() {
     $("#loginScreen").classList.add("hidden");
     $("#app").classList.remove("hidden");
     renderSideUser();
-    go(location.hash.replace("#", "") || "calc");
+    settingsSources.clear();
+    View.init();
+    go(location.hash.replace("#", "") || View.start(), true);
 }
 async function changePassword() {
     const res = await modal('<h3>تغيير بيانات الدخول</h3>' +
@@ -215,7 +228,19 @@ const PAGES = {
     help: { title: "الشرح", group: "عام" }, backup: { title: "النسخ الاحتياطي", group: "عام" }
 };
 let current = "calc";
-function go(sec) {
+// أبقِ حقول الإعدادات في الصفحة حتى الحفظ، وأعد قراءتها إن تغيرت النسخة المخزنة.
+const settingsSources = new Map();
+function settingsSource(section) {
+    return section === "fsettings" ? lsGet(KEY_FSET) : JSON.stringify([lsGet(KEY_SET), lsGet(KEY_PPRINT)]);
+}
+function rememberSettings(section) {
+    settingsSources.set(section, settingsSource(section));
+}
+function openSettings(section, render) {
+    if (settingsSources.get(section) !== settingsSource(section)) render();
+}
+function go(sec, quiet) {
+    const previous = current;
     if (sec === "more") sec = "settings"; /* رابط قديم لصفحة «المزيد» */
     if (!PAGES[sec]) sec = "calc";
     current = sec;
@@ -226,24 +251,27 @@ function go(sec) {
         b.classList.toggle("on", on);
         if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
-    $("#topTitle").textContent = p.title;
-    $("#topSub").textContent = "حاسبة المحامي · " + p.group;
+    $("#topTitle").textContent = "حاسبة المحامي";
+    $("#topSub").textContent = p.group;
     document.title = p.title + " · حاسبة المحامي";
     closeNav();
     if (sec === "cases") renderCases();
-    if (sec === "settings") fillSettings();
+    if (sec === "settings") openSettings(sec, fillSettings);
     if (sec === "backup") renderBackupInfo();
     if (window.FeesUI) window.FeesUI.onPage(sec);
     if (location.hash !== "#" + sec) history.replaceState(null, "", "#" + sec);
     window.scrollTo(0, 0);
+    if (!quiet && previous !== sec) View.notice("انتقلت إلى " + p.title);
 }
 /* القائمة الجانبية: ظاهرة على الشاشة الكبيرة، وتُفتح بزر ☰ على الهاتف والآيباد */
-function openNav() { document.body.classList.add("nav-open"); $("#menuBtn").setAttribute("aria-expanded", "true"); }
-function closeNav() { document.body.classList.remove("nav-open"); $("#menuBtn").setAttribute("aria-expanded", "false"); }
+function openNav() { $("#app .app-main").inert = true; document.body.classList.add("nav-open"); $("#menuBtn").setAttribute("aria-expanded", "true"); $("#sideClose").focus(); }
+function closeNav() { $("#app .app-main").inert = false; if (document.body.classList.contains("nav-open")) $("#menuBtn").focus(); document.body.classList.remove("nav-open"); $("#menuBtn").setAttribute("aria-expanded", "false"); }
+matchMedia("(max-width:1023px), (orientation:portrait)").addEventListener("change", closeNav);
 $("#menuBtn").addEventListener("click", function () { if (document.body.classList.contains("nav-open")) closeNav(); else openNav(); });
 $("#sideClose").addEventListener("click", closeNav);
 $("#navOverlay").addEventListener("click", closeNav);
 document.addEventListener("keydown", function (e) {
+    if (document.body.classList.contains("nav-open") && !$("#modalRoot").children.length) Access.trap(e,$("#sidebar"));
     if (e.key === "Escape" && document.body.classList.contains("nav-open") && !$("#modalRoot").children.length) closeNav();
 });
 $("#sideNav").addEventListener("click", function (e) { const b = e.target.closest("[data-sec]"); if (b) go(b.dataset.sec); });
@@ -290,10 +318,10 @@ function signEditor(box, list) {
         tb.appendChild(tr);
     }
     (list || []).forEach(row);
-    box.onclick = function (e) {
+    box.onclick = async function (e) {
         if (e.target.closest("[data-sign-add]")) row();
         const tr = e.target.closest("tr");
-        if (tr && e.target.closest("[data-sign-del]")) tr.remove();
+        if (tr && e.target.closest("[data-sign-del]") && await confirmBox("حذف توقيع","إزالة هذا التوقيع؟","حذف",true)) tr.remove();
         if (tr && e.target.closest("[data-sign-up]") && tr.previousElementSibling) tr.parentNode.insertBefore(tr, tr.previousElementSibling);
     };
 }
@@ -310,7 +338,7 @@ function effSettings() { const s = getSettings(), o = {}; for (const k in s) if 
 function addValRow(id, r) {
     const tr = $("#valRow").content.firstElementChild.cloneNode(true);
     if (r) { $("[data-k=from]", tr).value = r.from || ""; $("[data-k=value]", tr).value = r.value; $("[data-k=note]", tr).value = r.note || ""; }
-    $(".x", tr).onclick = function () { tr.remove(); };
+    $(".x", tr).onclick = async function () { if (!await confirmBox("حذف صف","هل تريد حذف هذا الصف؟","حذف",true)) return; tr.remove(); };
     $("#" + id + " tbody").appendChild(tr);
 }
 function readValTable(id) {
@@ -318,6 +346,7 @@ function readValTable(id) {
         .filter(function (r) { return r.from && isFinite(r.value) && r.value > 0; });
 }
 function fillSettings() {
+    rememberSettings("settings");
     const s = C.settingsWith(effSettings()), raw = getSettings();
     $("#setOrg").value = raw.org || "";
     const pp = pensionPrint();
@@ -342,7 +371,10 @@ $("#saveSettings").onclick = function () {
     if (!s.pensionTable.length || !s.aidTable.length) { toast("يجب إدخال قيمة واحدة على الأقل للمعاش وللمعونة.", "bad"); return; }
     if (!(Number.isInteger(s.trainingMaxYears) && s.trainingMaxYears >= 0)) { toast("أقصى مدة تمرين يجب أن تكون عدداً صحيحاً من السنوات (0 أو أكثر).", "bad"); $("#setTraining").focus(); return; }
     const pp = Object.assign({ fontSize: $("#pFont").value, footer: $("#pFooter").value.trim(), signs: readSigns($("#pSigns")) }, Letterhead.read($("#pLh")));
-    if (store(KEY_SET, s) && store(KEY_PPRINT, pp)) toast("حُفظت إعدادات التقاعد", "ok"); else toast("تعذر الحفظ في هذا المتصفح.", "bad");
+    if (store(KEY_SET, s) && store(KEY_PPRINT, pp)) {
+        rememberSettings("settings");
+        toast("محفوظ ✓ · إعدادات التقاعد", "ok");
+    } else toast("تعذر الحفظ في هذا المتصفح.", "bad");
     /* الزيادات تُطبَّق من أول الشهر (قرار المالك): تنبيه إن كُتب تاريخ نفاذ في منتصف الشهر */
     const mid = s.pensionTable.concat(s.aidTable).filter(function (r) { return r.from && !/-01$/.test(r.from) && r.from > "1900-01-01"; });
     if (mid.length) toast("تنبيه: الزيادات تُطبَّق من أول الشهر، وهذه التواريخ ليست أول شهر: " + mid.map(function (r) { return r.from.split("-").reverse().join("/"); }).join("، ") + ". صحّحها إلى اليوم الأول من الشهر حتى تطابق الخلاصة جدول الأشهر.", "warn", 9000);
@@ -350,7 +382,8 @@ $("#saveSettings").onclick = function () {
 };
 $("#resetSettings").onclick = async function () {
     if (!await confirmBox("استعادة القيم الافتراضية", "ستعود جداول القيم وقواعد الحساب إلى ما ورد في التعاميم. اسم الجهة وإعدادات الطباعة تبقى كما هي.", "استعادة")) return;
-    store(KEY_SET, { org: getSettings().org || "" }); fillSettings(); toast("استُعيدت القيم الافتراضية", "ok");
+    if (!store(KEY_SET, { org: getSettings().org || "" })) return toast("تعذر الحفظ في هذا المتصفح.", "bad");
+    fillSettings(); toast("استُعيدت القيم الافتراضية", "ok");
 };
 
 /* =========================================================
@@ -362,7 +395,7 @@ let currentId = null, lastCase = null, lastResult = null, legacyPaymentStart = "
 function addEx(r) {
     const tr = $("#exRow").content.firstElementChild.cloneNode(true);
     if (r) { $("[data-k=reason]", tr).value = r.reason || "أخرى"; $("[data-k=from]", tr).value = r.from || ""; $("[data-k=to]", tr).value = r.to || ""; }
-    $(".x", tr).onclick = function () { tr.remove(); liveService(); saveDraft(); };
+    $(".x", tr).onclick = async function () { if (!await confirmBox("حذف صف","هل تريد حذف هذا الصف؟","حذف",true)) return; tr.remove(); liveService(); saveDraft(); };
     $("#exTable tbody").appendChild(tr);
 }
 function addHeir(r) {
@@ -371,11 +404,11 @@ function addHeir(r) {
     const sel = $("[data-k=relation]", tr);
     function upd() { $$("[data-rel]", tr).forEach(function (l) { l.hidden = l.getAttribute("data-rel").split(" ").indexOf(sel.value) < 0; }); }
     sel.onchange = upd; upd();
-    $(".x", tr).onclick = function () { tr.remove(); saveDraft(); };
+    $(".x", tr).onclick = async function () { if (!await confirmBox("حذف صف","هل تريد حذف هذا الصف؟","حذف",true)) return; tr.remove(); saveDraft(); };
     $("#heirTable tbody").appendChild(tr);
 }
-$("#addEx").onclick = function () { addEx(); };
-$("#addHeir").onclick = function () { addHeir(); };
+$("#addEx").onclick = function () { addEx(); View.notice("أُضيفت مدة مستبعدة · " + $$("#exTable tbody tr").length); };
+$("#addHeir").onclick = function () { addHeir(); View.notice("أُضيف فرد · " + $$("#heirTable tbody tr").length); };
 
 function val(n) { const el = form.elements[n]; if (!el) return ""; if (el.type === "checkbox") return el.checked; return (el.value || "").trim(); }
 function radio(n) { const el = form.querySelector("input[name=" + n + "]:checked"); return el ? el.value : ""; }
@@ -436,6 +469,7 @@ function validate(c) {
 }
 function showErrors(list) {
     const box = $("#errors");
+    Access.errors(box,list);
     if (!list.length) { box.classList.add("hidden"); return; }
     box.innerHTML = "<b>يرجى استكمال ما يلي:</b><ul style=\"margin:6px 20px 0 0\">" + list.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
     box.classList.remove("hidden"); box.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -450,7 +484,7 @@ function compute(c) {
 function rerender() {
     if (!lastCase) return;
     const out = compute(lastCase);
-    if (out.R) { lastResult = out.R; $("#report").innerHTML = Rp.render(lastCase, out.R, rptMeta()); }
+    if (out.R) { lastResult = out.R; $("#report").innerHTML = Rp.render(lastCase, out.R, rptMeta()); View.format("report"); }
 }
 form.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -458,7 +492,7 @@ form.addEventListener("submit", function (e) {
     if (out.errors) { showErrors(out.errors); return; }
     showErrors([]);
     lastCase = c; lastResult = out.R;
-    $("#report").innerHTML = Rp.render(c, out.R, rptMeta());
+    $("#report").innerHTML = Rp.render(c, out.R, rptMeta()); View.format("report");
     $("#reportEmpty").hidden = true; $("#reportBox").hidden = false;
     go("report");
     toast("أُنشئ التقرير", "ok", 2500);
@@ -490,12 +524,15 @@ $("#serviceSeg").addEventListener("click", function (e) {
 });
 function liveService() {
     const c = collect(), out = $("#serviceLive");
-    if (c.service.mode === "dates" && (!c.service.start || !c.service.end)) { out.textContent = ""; return; }
+    const summary = $("#pensionSummary");
+    summary.innerHTML = "<strong>" + esc(c.name || "حالة جديدة") + "</strong><b>" + esc(TYPE_NAME[c.type]) + "</b><p></p>";
+    function serviceText(text) { out.textContent = text; summary.querySelector("p").textContent = text || "أكمل بيانات مدة الممارسة"; }
+    if (c.service.mode === "dates" && (!c.service.start || !c.service.end)) { serviceText(""); return; }
     const st = C.settingsWith(effSettings());
     const svcIn = Object.assign({}, c.service, { trainingMaxYears: st.trainingMaxYears });
     const s = C.computeService(svcIn);
-    if (s.error) { out.textContent = s.error; return; }
-    out.textContent = "مدة الممارسة الصافية: " + C.fmtYMD(s.net) + (c.type === "ordinary" ? " ← " + C.adoptYears(s.net, st.pensionYearMode).text : "");
+    if (s.error) { serviceText(s.error); return; }
+    serviceText("مدة الممارسة الصافية: " + C.fmtYMD(s.net) + (c.type === "ordinary" ? " ← " + C.adoptYears(s.net, st.pensionYearMode).text : ""));
 }
 form.addEventListener("change", function (e) {
     /* خيارا قبض المعونة متنافيان: تحديد أحدهما يلغي الآخر */
@@ -538,7 +575,7 @@ function fill(c) {
 /* =========================================================
    حفظ الحالات (إضافي دائماً: لا يُحذف شيء إلا بطلب صريح)
    ========================================================= */
-function saveDraft() { store(KEY_DRAFT, collect()); }
+function saveDraft() { View.draft(KEY_DRAFT, collect()); }
 function saveCase() {
     const c = current === "report" && lastCase ? lastCase : collect();
     if (!c.name) { toast("أدخل اسم المحامي قبل الحفظ.", "bad"); return; }
@@ -551,8 +588,8 @@ function saveCase() {
         currentId = c.id; if (lastCase) lastCase.id = c.id;
         $("#caseBadge").textContent = "حالة محفوظة: " + c.name;
         saveDraft();
-        toast("حُفظت حالة: " + esc(c.name), "ok");
-    } else toast("تعذر الحفظ في هذا المتصفح؛ حمّل نسخة احتياطية من «المزيد».", "bad");
+        toast("محفوظ ✓ · " + esc(c.name), "ok");
+    } else toast("تعذر الحفظ في هذا المتصفح. حمّل نسخة احتياطية.", "bad", 0, true);
 }
 document.addEventListener("click", async function (e) {
     const b = e.target.closest("[data-act]");
@@ -595,7 +632,7 @@ $("#casesList").addEventListener("click", async function (e) {
         const out = compute(collect());
         if (out.errors) { go("calc"); showErrors(out.errors); return; }
         lastCase = collect(); lastResult = out.R;
-        $("#report").innerHTML = Rp.render(lastCase, out.R, rptMeta());
+        $("#report").innerHTML = Rp.render(lastCase, out.R, rptMeta()); View.format("report");
         $("#reportEmpty").hidden = true; $("#reportBox").hidden = false; go("report");
     }
     if (d) {
@@ -627,9 +664,9 @@ window.addEventListener("beforeprint", function () {
     if (report) $("#printArea").innerHTML = report.innerHTML;
 });
 window.addEventListener("afterprint", function () { $("#printArea").innerHTML = ""; });
-function downloadReport() {
+async function downloadReport() {
     if (!lastCase) return;
-    download(fileName("تقرير", "html"), Rp.standalone($("#report").innerHTML, "تقرير تقاعد - " + (lastCase.name || "")), "text/html");
+    download(fileName("تقرير", "html"), await Rp.portable($("#report").innerHTML, "تقرير تقاعد - " + (lastCase.name || "")), "text/html");
 }
 
 /* =========================================================
