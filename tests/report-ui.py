@@ -462,6 +462,52 @@ def check_personal_view(browser, url):
     page.close()
 
 
+def check_home(browser, url):
+    page = browser.new_page(viewport={"width":320,"height":720}, reduced_motion="reduce")
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.set_default_timeout(6000)
+    page.route("https://**/*",lambda r:r.abort())
+    page.add_init_script("""localStorage.setItem('pc.cases.v1',JSON.stringify([{name:'أحمد',fileNo:'123',type:'ordinary',id:'p1',phone:'777',savedAt:'2025-04-11'}]));
+    localStorage.setItem('pc.fees.v1',JSON.stringify([{name:'أحمد',fileNo:'456',kinds:['new'],scope:'both',id:'f1',motherName:'ليلى',savedAt:'2025-06-20'}]));
+    localStorage.setItem('pc.draft.v1',JSON.stringify({name:'مسودة',type:'ordinary'}))""")
+    page.goto(url)
+    page.fill("#loginUser","admin")
+    page.fill("#loginPass","1234")
+    page.click("#loginForm [type=submit]")
+    page.wait_for_selector('#homeTitle')
+    assert "أحمد" not in page.inner_text("body")
+    page.click("#homeRecent summary")
+    page.wait_for_selector("#homeRecent button")
+    assert "الرسوم" in page.locator("#homeRecent .case-row").first.inner_text()
+    page.click("#homeRecent summary")
+    page.fill("#homeSearch","احمد")
+    assert page.locator("#homeMatches button").count()==2
+    page.fill("#homeSearch","١٢٣")
+    page.click("#homeMatches button")
+    page.click('[data-modal=cancel]')
+    assert page.input_value('#caseForm [name=name]')=="مسودة"
+    page.click("#homeMatches button")
+    page.click('[data-modal=ok]')
+    page.wait_for_selector('#caseForm')
+    assert page.input_value('#caseForm [name=name]')=="أحمد"
+    assert not page.is_visible('#caseForm [name=phone]')
+    page.click('#caseForm .more-info summary')
+    assert page.input_value('#caseForm [name=phone]')=='777'
+    page.click(".top-brand")
+    assert not page.input_value("#homeSearch")
+    page.fill("#homeSearch","456")
+    page.click("#homeMatches button")
+    page.click('[data-modal=ok]')
+    page.wait_for_selector('#feeForm')
+    assert page.input_value('#feeForm [name=name]')=="أحمد"
+    assert not page.is_visible('#moreInfo [name=motherName]')
+    page.click('#moreInfo summary')
+    assert page.input_value('#moreInfo [name=motherName]')=="ليلى"
+    assert not errors, errors
+    page.close()
+
+
 if __name__ == "__main__":
     handler = partial(SimpleHTTPRequestHandler, directory=ROOT)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -469,6 +515,7 @@ if __name__ == "__main__":
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(executable_path=which("chromium"))
+                check_home(browser, f"http://127.0.0.1:{server.server_port}")
                 check_inline_waivers(browser, f"http://127.0.0.1:{server.server_port}")
                 check_report(browser, f"http://127.0.0.1:{server.server_port}")
                 check_batch(browser, f"http://127.0.0.1:{server.server_port}")
