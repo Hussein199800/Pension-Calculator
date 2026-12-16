@@ -32,7 +32,8 @@ def check_inline_waivers(browser, url):
     assert page.locator('#operation-annualOnly #annualWaivers').count() == 1
     assert page.locator('#operation-annualOnly [name=annFrom]').is_visible()
     assert 'سنة القيد' in page.inner_text('#annualWaivers option[value="2023"]')
-    assert page.locator('#operation-annualOnly .op-number').inner_text() == "العملية 3"
+    assert page.locator('#operation-annualOnly .op-number bdi').inner_text() == "3"
+    assert page.locator('#operation-annualOnly .op-title').inner_text().startswith('رسوم سنوية')
     annual.uncheck()
     assert page.input_value('#operation-new [name=ageDirect]') == "30"
     assert page.input_value('#operation-traineeToMaster [name=masterDate]') == "2026-01-08"
@@ -47,6 +48,12 @@ def check_inline_waivers(browser, url):
     assert page.input_value('[data-reason=c2025]') == 'قرار سنوي'
     assert page.input_value('[data-ys=c2025]') == 'exempt'
     assert page.input_value('[data-ys=c2024]') == 'due'
+    assert page.inner_text('#statementAmount bdi') == page.inner_text('#feeRemaining .due-banner strong').split()[0]
+    page.click('#statementAmount')
+    assert page.locator('#feeRemaining').bounding_box()['y'] < 800
+    page.click('#sectionTabs [data-go=fcases]')
+    page.click('#sectionTabs [data-go=fcalc]')
+    assert page.input_value('[data-reason=c2025]') == 'قرار سنوي'
     page.select_option('[data-pick-year]', '2026')
     page.select_option('[data-ys=b2026]', 'paid')
     assert not page.locator('[data-waive-year=b2026]').count()
