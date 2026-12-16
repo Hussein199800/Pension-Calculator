@@ -8,20 +8,19 @@ Arabic (RTL) single-page web app with two SEPARATE sections: (1) lawyers' pensio
 
 ## Files
 - `index.html` — login, top bar (☰ menu button), sidebar `#sidebar` (groups: الراتب التقاعدي / الانتساب والرسوم / عام), pages (`[data-page]`: calc, report, cases, settings | fcalc, freport, fcases, fsettings | help, backup). Each section has its OWN settings page (user decision 2026-11-24): values, report header, signatures, font size, footer — nothing shared between the two sections. No bottom tab bar and no «المزيد» page since v3 (`#more` redirects to settings).
-- `css/style.css` — «الزيتون والعاج» identity (tokens at top, light + dark), calculator section, «الطبقة الثانية», then «الطبقة الثالثة» (sidebar, fees section, help).
+- `css/tokens.js`, `css/style.css` and `css/icons.css` — shared design values, responsive components and bundled icons. `js/access.js` manages accessibility and appearance. `js/view.js` manages display preferences, quick navigation and report viewing.
 - `js/calc.js` — pure pension engine (works in Node). `js/report.js` — pension report HTML + report CSS (`.rpt`, reused by the fees report). `js/app.js` — navigation, session, pension UI, saving, backup.
 - `js/fees.js` — pure fees engine + tables (`FeesCalc`, works in Node). `js/fees-ui.js` — fees form, live result, fees report, fee cases (uses `data-fact`, never the pension `data-act`). `js/fees-settings.js` — «إعدادات الرسوم» (editable central + branch annual fees, central / branch age tables incl. adding a new year, re-registration/transfer/أستذة fees central + branch, print). `js/help.js` — «الشرح» page (fee numbers read from the active data, so they follow the settings). `report.js` exports `signBlock` / `sizeClass`; with no print settings the pension report HTML is byte-identical to before.
 - `tests/calc.test.js` — every numeric example from the circulars. `tests/golden.test.js` + `golden.cases.js` + `golden.expected.json` — 30 pension cases whose results must stay identical (never regenerate without the owner's explicit request). `tests/fees.test.js` + `fees.source.json` (copied verbatim from fees_2026.xlsx). `tests/learn.test.js` (Excel import) + `tests/fixtures/fees_2026.xlsx`.
 
-## Design — «الزيتون والعاج» (user decision 2026-11-17)
-- The user asked for an identity distinct from Sarrafa («الجواهر») and Work_1 («التيتانيوم والنحاس»), "as if another programmer made it", **CSS only** (HTML/JS untouched). Colors were left to Claude.
-- Palette: ivory paper background with faint ledger lines on login, ONE olive accent for actions (`--accent` #5a6a1e, `--grad-primary`), dark ink-olive structure (`--panel`, page icons, report headings), saffron highlights and totals, brick for danger. No blue. Light + dark (`[data-theme]`).
-- Primitive names kept to avoid breakage: `--emerald-*` = olive, `--plum-*` = ink, `--gold-*` = saffron, `--wine-*` = brick. Use semantic tokens in new CSS.
-- Font Readex Pro (via `@import` in `style.css`), Tabler icons. Tighter radii (6/9/12/16), flat cards with a saffron title mark, linear indicator on the active bottom tab.
-- «الطبقة الثانية» at the end of `style.css` remaps the old hard-coded «الجواهر» colors and restyles the on-screen/printed report (`.rpt`) with `!important`. The downloaded standalone report HTML uses the embedded CSS in `report.js` (same olive/ink/saffron colors).
-- Layout (user decision 2026-11-24): vertical sidebar like Work_1's arrangement but in this site's own colors and code (ink-olive panel, saffron group labels, olive active item); always visible from 1100px, a ☰ drawer below. Account (name, change password, logout) at the sidebar foot.
-- Messages via `toast()` / `confirmBox()` / `modal()` — never `alert()` / `confirm()`.
-- Telegram backup upload and Firebase sync/Google sign-in are **UI only, disabled ("قريباً")** until the user decides to implement them.
+## Design — shared RTL system (4.0.0)
+
+- Load `css/tokens.js` before the stylesheet. Its two CSS blocks define light and dark semantic colors, typography, spacing, radii and shadows. The same text travels with standalone HTML. Keep literal colors and type sizes there, including print values. Use CSS variables and currentColor elsewhere.
+- Use the local Readex Pro and Tabler subset. Add glyphs to the subset when introducing icons. Use tabular Latin digits and isolate amounts. Preserve Arabic input handling.
+- Fees and central dues use blue, pensions and branch dues use green. Use warning for due, success for paid, exempt for waivers, cancel for cancelled and danger for destructive actions. Always include words or accessible names. Keep totals and notes separate.
+- Keep one set of controls for both sections. Minimum target 44 CSS pixels, field text 16 pixels, secondary screen text 14 pixels. Contrast minimum 4.5 for text and 3 for active boundaries and icons. Preserve keyboard focus, reduced motion, system theme and increased contrast.
+- Keep the actions in flow and the results inside their column. Wide edit grids scroll locally with pinned headers and first column. Test small screens, rotation and text enlargement. Use the print palette on paper in either theme.
+- Keep visual preferences in `pc.view.v1.<user id>` and appearance in the existing `pc_theme`. Never put preferences in calculation records. Run `npm test`, `python tests/report-ui.py` and `python tests/visual.py /tmp/screens` (Python Playwright and Chromium). Review the screenshots and the A4 samples.
 
 ## Domain decisions — union specialist's written answers (2026-11-19)
 Override the circulars' examples where they differ; all are covered by `tests/calc.test.js`.
