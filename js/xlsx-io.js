@@ -79,6 +79,7 @@
       sheets.push({ name: unescapeXml(nm ? nm[1] : ''), path: 'xl/' + (rid && relMap[rid[1]] ? relMap[rid[1]] : '') });
     });
     return {
+      date1904: /<workbookPr\b[^>]*\bdate1904=["'](?:1|true)["']/i.test(wb),
       sheets: sheets.map(function (sh) {
         const xml = get(sh.path), rows = [];
         xml.replace(/<row\b([^>]*)>([\s\S]*?)<\/row>/g, function (m, ra, body) {

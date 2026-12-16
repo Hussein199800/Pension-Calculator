@@ -38,7 +38,7 @@
             ks.map(function (k) {
                 const e = exempt[k] || {};
                 const fee = sc !== "central" && (k in BR) ? '<label class="ex-fee"><span>رسم الفرع</span><input data-ef="brfee" inputmode="numeric" class="num-in" placeholder="' + fmt(BR[k]) + '" value="' + esc(brFee[k] || "") + '"></label>' : "";
-                return '<div class="ex-row" data-ek="' + k + '"><b>' + esc(F.KINDS[k]) + "</b>" + fee +
+                return '<div class="ex-row" data-ek="' + k + '"><b>' + View.operation(k,F.KINDS[k]) + "</b>" + fee +
                     (sc !== "branch" ? '<label class="check"><input type="checkbox" data-ef="central"' + (e.central ? " checked" : "") + "> معفى من المركزية</label>" : "") +
                     (sc !== "central" ? '<label class="check"><input type="checkbox" data-ef="branch"' + (e.branch ? " checked" : "") + "> معفى من الفرع</label>" : "") +
                     '<input data-ef="reason" aria-label="سبب الإعفاء" placeholder="سبب الإعفاء (اختياري)" value="' + esc(e.reason || "") + '"' + (e.central || e.branch ? "" : " hidden") + "></div>";
@@ -121,7 +121,7 @@
         currentBatch = c.batch || null;
         renderExempt();
         $("#moreInfo").open = ["motherName", "nationalId", "memberNo", "branch", "fileNo", "phone"].some(function (n) { return !!c[n]; });
-        $("#rptInfo").open = !!(c.preparer || c.reviewer || c.notes || c.receiptNo || c.receiptDate);
+        $("#rptInfo").open = !!(c.preparer || c.reviewer || c.receiptNo || c.receiptDate);
         if (typeof checkSame === "function") setTimeout(checkSame, 0);
         $("#feeBadge").textContent = fCurrentId ? "حساب محفوظ: " + (c.name || "") : "حساب جديد";
         frefresh();
@@ -220,7 +220,7 @@
         const initials = (c.name || "").split(/\s+/).slice(0,2).map(part => part[0]).join(" ");
         h += '<div class="ledger-head"><div class="client-id"><div class="monogram" aria-hidden="true">' + esc(initials || "§") +
             '</div><div><small>اسم المحامي' + (c.fileNo ? " · إضبارة " + esc(c.fileNo) : "") + '</small><strong>' + esc(c.name || "لم يُدخل الاسم بعد") +
-            '</strong><div class="operation-tags">' + R.ops.map(op => '<span>' + esc(op.name) + '</span>').join("") + '</div></div></div>' +
+            '</strong><div class="operation-tags">' + R.ops.map(op => View.operation(op.kind,op.name)).join("") + '</div></div></div>' +
             '<div class="ledger-links">' + parties.map(fund => '<button type="button" data-jump="fees-' + fund + '" class="jump-' + fund + '">' +
                 fundName[fund] + ' <b>' + fmt(R.summary[fund].due) + '</b></button>').join("") +
             '<button type="button" data-jump="feeRemaining">المتبقي <b>' + fmt(R.total) + '</b></button></div></div>';
@@ -255,7 +255,7 @@
             R.ops.forEach(function (op) {
                 const items = op.items.filter(i => i.fund === fund);
                 if (!items.length) return;
-                h += '<div class="op-head"><b>' + esc(op.name) + '</b>';
+                h += '<div class="op-head">' + View.operation(op.kind,op.name);
                 if (items.some(i => !i.annualKey && (!i.excluded || i.individualExemption))) {
                     h += '<label class="op-paid"><input type="checkbox" data-opp="' + op.kind + '|' + fund + '"' +
                         ((opPaid[op.kind] || {})[fund] ? " checked" : "") + '> بنود العملية مدفوعة عدا السنوي</label>';
@@ -273,7 +273,7 @@
                     '<select aria-label="حالة السنوات" data-bulk-state><option value="paid">مدفوع سابقاً</option><option value="exempt">معفى</option></select>' +
                     '<input data-bulk-note placeholder="السبب (اختياري)"><button type="button" class="btn sm" data-bulk="' + fund[0] + '">تطبيق على المستحق فقط</button></div></details>';
             }
-            if (years.length) h += '<h4>الرسوم السنوية</h4>' + table(years);
+            if (years.length) h += '<h4>' + View.operation("annualOnly","الرسوم السنوية") + '</h4>' + table(years);
             const summary = R.summary[fund];
             if (summary.original !== summary.due) {
                 h += '<p class="fee-sub">أصل الرسوم ' + fmt(summary.original) +
@@ -288,7 +288,9 @@
             ' <small>ل.س</small></strong></div><div class="due-funds">' +
             parties.map(fund => '<div>' + fundName[fund] + ' <b>' + fmt(R.summary[fund].due) + '</b></div>').join("") +
             '</div>' + (c.notes ? '<aside class="memo"><b>ملاحظة التقرير</b>' + esc(c.notes) + '</aside>' : "") +
-            remainingFeesTable(R) + '</section>';
+            '<button type="button" class="note-link" data-jump="feeNotes"><i class="ti ti-edit"></i>' +
+            (c.notes ? "تعديل الملاحظة" : "إضافة ملاحظة للتقرير") + '</button>' +
+            remainingFeesTable(R, false, true) + '</section>';
         clearTimeout(fform._t);
         const focused = document.activeElement;
         const attr = ["data-ys", "data-dup", "data-is", "data-opp"].find(name => focused && focused.hasAttribute(name));
@@ -434,7 +436,12 @@
     });
     fform.addEventListener("click", function (e) {
         const jump = e.target.closest("[data-jump]");
-        if (jump) document.getElementById(jump.dataset.jump).scrollIntoView({block:"start"});
+        if (!jump) return;
+        const target = document.getElementById(jump.dataset.jump);
+        if (target === fform.elements.notes) {
+            target.focus({preventScroll:true});
+            target.scrollIntoView({block:"center"});
+        } else target.scrollIntoView({block:"start"});
     });
     fform.addEventListener("keydown", function (e) {
         if (e.isComposing) return;
@@ -463,7 +470,8 @@
     }
     /* ---------- بيان الرسوم الرسمي (قرار المالك 2026-11-27): مختصر، صفحتان تقريباً ----------
        الترويسة ← بيانات المحامي ووضع القيد ← أولاً المركزية ← ثانياً الفرع ← الرسوم السنوية ← الإجمالي ← التوقيع */
-    function remainingFeesTable(R, compact) {
+    function remainingFeesTable(R, compact, interactive) {
+        const heading = (kind, title) => interactive ? View.operation(kind, title) : esc(title);
         const rows = [];
         function row(label, fund, amount) {
             rows.push('<tr><td>' + esc(label) + '</td><td><span class="to-' + fund + '">' + esc(F.FUND[fund]) + '</span></td><td class="n">' + fmt(amount) + '</td></tr>');
@@ -473,7 +481,7 @@
             R.ops.forEach(function (op) {
                 const group = items.filter(i => i.op === op.kind);
                 if (!group.length) return;
-                if (R.ops.length > 1) rows.push('<tr class="operation-row"><td colspan="3">' + esc(op.name) + '</td></tr>');
+                if (R.ops.length > 1) rows.push('<tr class="operation-row"><td colspan="3">' + heading(op.kind,op.name) + '</td></tr>');
                 group.forEach(i => row(i.label, fund, i.amount));
             });
         });
@@ -483,7 +491,7 @@
                 ? !y.paidC && !y.exemptC && !y.cancelC
                 : !y.paidB && !y.exemptB && !y.cancelB));
             if (years.length && R.ops.length > 1 && !annualHeading) {
-                rows.push('<tr class="operation-row"><td colspan="3">الرسوم السنوية</td></tr>');
+                rows.push('<tr class="operation-row"><td colspan="3">' + heading("annualOnly","الرسوم السنوية") + '</td></tr>');
                 annualHeading = true;
             }
             if (compact && years.length > 1) {
@@ -747,12 +755,12 @@
         const box = $("#feeCasesList");
         if (!list.length) { box.innerHTML = '<p class="empty">' + (q || $("#feeSource").value ? "لا نتائج مطابقة." : "لا توجد حسابات رسوم محفوظة بعد.") + "</p>"; return; }
         box.innerHTML = list.map(function (c) {
-            return '<div class="case-row"><div><label>' + batches.checkBox(c) + "<b>" + esc(c.name) + '</b></label> <span class="case-source ' + (c.batch ? "group" : "single") + '">'  + (c.batch ? "جماعي" : "فردي") + "</span><small>" + esc((Array.isArray(c.kinds) && c.kinds.length ? c.kinds : [c.kind]).map(function (k) { return F.KINDS[k] || ""; }).join(" + ")) + " · " + esc(F.SCOPE[c.scope] || F.SCOPE.central) + (c.savedTotal != null ? " · " + fmt(c.savedTotal) + " ل.س" : "") +
+            return '<div class="case-row"><div><label>' + batches.checkBox(c) + "<b>" + esc(c.name) + '</b></label> <span class="case-source ' + (c.batch ? "group" : "single") + '">'  + (c.batch ? "جماعي" : "فردي") + "</span><small>" + (Array.isArray(c.kinds) && c.kinds.length ? c.kinds : [c.kind]).map(k => View.operation(k,F.KINDS[k] || "")).join(" ") + " · " + esc(F.SCOPE[c.scope] || F.SCOPE.central) + (c.savedTotal != null ? " · " + fmt(c.savedTotal) + " ل.س" : "") +
                 " · رقم المعاملة <bdi>" + esc(c.id) + "</bdi> · إضبارة " + esc(c.fileNo || "—") + (c.branch ? " · " + esc(c.branch) : "") +
                 " · حُفظ " + (c.savedAt ? new Date(c.savedAt).toLocaleString("ar-SY", { dateStyle: "medium", timeStyle: "short" }) : "") + "</small></div>" +
                 '<div class="row"><button class="btn sm primary" data-fopen="' + esc(c.id) + '"><i class="ti ti-folder-open"></i>فتح وتعديل</button>' +
                 '<button class="btn sm" data-frep="' + esc(c.id) + '"><i class="ti ti-file-invoice"></i>التقرير</button>' +
-                '<button class="btn sm danger" data-fdel="' + esc(c.id) + '" aria-label="حذف"><i class="ti ti-trash"></i></button></div></div>';
+                '<button class="btn sm danger" data-fdel="' + esc(c.id) + '" aria-label="حذف"><i class="ti ti-trash"></i>حذف</button></div></div>';
         }).join("");
     }
     $("#feeSearch").addEventListener("input", renderList);

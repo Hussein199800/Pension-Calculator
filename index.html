@@ -21,11 +21,10 @@
     <meta name="description" content="حساب الراتب التقاعدي ومعونات التقاعد والوفاة ورسوم الانتساب وإعادة القيد للمحامين مع تقارير مفصلة للإضبارة">
 
     <meta name="theme-color">
-    <script src="css/tokens.js?v=4.0.0"></script>
-    <link rel="stylesheet" href="css/icons.css?v=4.0.0">
+    <script src="css/tokens.js?v=4.0.1"></script>
+    <link rel="stylesheet" href="css/icons.css?v=4.0.1">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
-    <link rel="stylesheet" href="css/style.css?v=4.0.0">
+    <link rel="stylesheet" href="css/style.css?v=4.0.1">
 </head>
 
 <body>
@@ -296,13 +295,19 @@
                     </div>
 
                     <details class="card" id="batchPanel">
-                        <summary>عمليات جماعية من Excel</summary>
+                        <summary><i class="ti ti-users-group"></i>عمليات جماعية من Excel</summary>
                         <p>اختر عملية أو أكثر للجميع. لتغيير عمليات شخص واحد، اكتبها في عمود «العمليات» وافصل بينها بعلامة +. تُقرأ أول ورقة فقط.</p>
+                        <p class="roster-tip"><i class="ti ti-file-spreadsheet"></i><span><b>تاريخ كل محامٍ من ملف Excel</b>أدخل تاريخ الانتساب في صفّ كل شخص. اختيار التعرفة لا يغيّر تاريخ القيد.</span></p>
                         <div id="batchKinds" class="batch-options"></div>
                         <div class="row">
-                            <label class="field"><span>تاريخ الانتساب المشترك</span><input type="date" id="batchDate"></label>
                             <label class="field"><span>تعرفة القيد وسنويته</span><select id="batchRate"><option value="2026">2026 للقيد من 2026 فصاعداً</option><option value="">حسب جداول سنة الانتساب</option></select></label>
-                            <label class="field"><span>الجهة</span><select id="batchScope"><option value="both">المركزية والفرع</option><option value="central">المركزية</option><option value="branch">الفرع</option></select></label>
+                        </div>
+                        <div class="scope-row"><span class="scope-label">جهة التحصيل</span>
+                                <div class="seg fund-choice" id="batchScope" role="radiogroup" aria-label="نطاق الحساب">
+                                    <label data-fund="both"><input type="radio" name="batchFund" value="both" checked><i class="ti ti-category"></i><span>مركزية + فرع</span></label>
+                                    <label data-fund="central"><input type="radio" name="batchFund" value="central"><i class="ti ti-building"></i><span>مركزية فقط</span></label>
+                                    <label data-fund="branch"><input type="radio" name="batchFund" value="branch"><i class="ti ti-route"></i><span>فرع فقط</span></label>
+                                </div>
                         </div>
                         <div id="batchAnnual" class="row">
                             <label class="field"><span>السنوي من سنة</span><input id="batchFrom" placeholder="من قيد كل شخص" inputmode="numeric"></label>
@@ -310,9 +315,9 @@
                         </div>
                         <p id="batchHelp"></p>
                         <div class="row">
-                            <button class="btn" id="batchTemplate">نموذج العمليات المختارة</button>
-                            <button class="btn" id="batchAll">نموذج لكل العمليات</button>
-                            <label class="btn primary">اختيار ملف Excel<input type="file" id="batchFile" accept=".xlsx" hidden></label>
+                            <button class="btn" id="batchTemplate"><i class="ti ti-file-spreadsheet"></i>نموذج العمليات المختارة</button>
+                            <button class="btn" id="batchAll"><i class="ti ti-table"></i>نموذج لكل العمليات</button>
+                            <label class="btn primary"><i class="ti ti-upload"></i>اختيار ملف Excel<input type="file" id="batchFile" accept=".xlsx" hidden></label>
                         </div>
                         <p id="batchInfo" role="status"></p>
                         <div id="batchPreview" class="table-wrap"></div>
@@ -321,14 +326,17 @@
                     <form id="feeForm" autocomplete="off" novalidate>
                         <div class="form-fields">
                         <div class="card fee-step" id="fee-operations">
-                            <h3><span class="step-no">1</span>نوع العملية والنطاق</h3>
-                            <label class="check"><input id="quickFees" type="checkbox" checked> حساب سريع</label>
+                            <h3><i class="ti ti-category"></i>نوع العملية والنطاق<span class="step-no">1</span></h3>
+                            <div class="row fee-tools">
+                                <label class="check"><input id="quickFees" type="checkbox" checked> حساب سريع</label>
+                                <button type="button" class="note-link" data-jump="feeNotes"><i class="ti ti-edit"></i>ملاحظة التقرير</button>
+                            </div>
                             <div class="scope-row">
                                 <span class="scope-label">نطاق الحساب:</span>
-                                <div class="seg" id="feeScope" role="radiogroup" aria-label="نطاق الحساب">
-                                    <label><input type="radio" name="scope" value="both" checked><span>مركزية + فرع</span></label>
-                                    <label><input type="radio" name="scope" value="central"><span>مركزية فقط</span></label>
-                                    <label><input type="radio" name="scope" value="branch"><span>فرع فقط</span></label>
+                                <div class="seg fund-choice" id="feeScope" role="radiogroup" aria-label="نطاق الحساب">
+                                    <label data-fund="both"><input type="radio" name="scope" value="both" checked><i class="ti ti-category"></i><span>مركزية + فرع</span></label>
+                                    <label data-fund="central"><input type="radio" name="scope" value="central"><i class="ti ti-building"></i><span>مركزية فقط</span></label>
+                                    <label data-fund="branch"><input type="radio" name="scope" value="branch"><i class="ti ti-route"></i><span>فرع فقط</span></label>
                                 </div>
                             </div>
                             <p class="hint-line">يمكن اختيار أكثر من عملية. لإضافة سنوات محددة، اختر «رسوم سنوية» معها.</p>
@@ -347,9 +355,9 @@
                         </div>
 
                         <div class="card fee-step" id="fee-person">
-                            <h3><span class="step-no">2</span>بيانات المحامي</h3>
+                            <h3><i class="ti ti-user"></i>بيانات المحامي<span class="step-no">2</span></h3>
                             <div class="fee-lookup">
-                                <label for="findLawyer">تعبئة من حساب محفوظ</label>
+                                <label for="findLawyer"><i class="ti ti-user-search"></i> تعبئة من حساب محفوظ</label>
                                 <input id="findLawyer" type="search" placeholder="ابحث باسم المحامي أو رقم الإضبارة أو العضوية">
                                 <div id="lawyerMatches" hidden></div>
                             </div>
@@ -380,7 +388,7 @@
                         <div class="same-box hidden" id="samePerson" aria-live="polite"></div>
 
                         <div class="card fee-step" id="fee-dates">
-                            <h3><span class="step-no">3</span>التواريخ والوضع</h3>
+                            <h3><i class="ti ti-calendar-dollar"></i>التواريخ والوضع<span class="step-no">3</span></h3>
                             <div class="grid g3 form-g">
                                 <label class="field" data-fk="new secStruck cancelSelf omitted"><span><span data-fk="new">تاريخ الانتساب <b class="req">*</b></span><span data-fk="secStruck cancelSelf omitted">تاريخ الانتساب الأصلي</span></span><input type="date" name="joinDate"><small class="hint" data-fk="secStruck cancelSelf omitted">اختياري: مع تاريخ الميلاد يحدد إن كان انتسب فوق 45 (رسم سنوي أقل)</small></label>
                                 <label class="field" data-fk="new"><span>وضع المحامي الآن</span>
@@ -412,14 +420,18 @@
                             <div class="exempt-box" id="exemptBox"></div>
                         </div>
 
+                        <section class="card report-note" aria-labelledby="noteTitle">
+                            <h3 id="noteTitle"><i class="ti ti-edit"></i><label for="feeNotes">ملاحظة التقرير</label><small>اختياري</small></h3>
+                            <textarea id="feeNotes" name="notes" rows="3" aria-describedby="noteHelp" placeholder="اكتب الملاحظة التي تريد طباعتها هنا…"></textarea>
+                            <p id="noteHelp">تظهر بعد المجموع في التقرير المختصر والمفصّل.</p>
+                        </section>
                         <details class="card more-info rpt-info" id="rptInfo">
-                            <summary><i class="ti ti-file-text"></i>ملاحظة التقرير وإيصال التسديد والتواقيع (اختياري)</summary>
+                            <summary><i class="ti ti-receipt"></i>إيصال التسديد والتواقيع (اختياري)</summary>
                             <div class="grid g3 form-g">
                                 <label class="field"><span>رقم إيصال تسديد الرسوم</span><input name="receiptNo" type="text" dir="auto"></label>
                                 <label class="field"><span>تاريخ الإيصال</span><input name="receiptDate" type="date"></label>
                                 <label class="field"><span>اسم منظم التقرير</span><input name="preparer"></label>
                                 <label class="field"><span>اسم المدقق</span><input name="reviewer"></label>
-                                <label class="field" data-wide><span>ملاحظة تظهر في النسختين</span><textarea name="notes" rows="2"></textarea></label>
                             </div>
                         </details>
 
@@ -432,7 +444,7 @@
                             <button type="submit" title="Ctrl + Enter" class="btn primary big"><i class="ti ti-file-invoice"></i>احسب وأنشئ التقرير</button>
                             <button type="button" class="btn big" data-fact="quickPrint"><i class="ti ti-printer"></i>طباعة مباشرة</button>
                             <button type="button" class="btn big" data-fact="save"><i class="ti ti-device-floppy"></i>حفظ الحساب</button>
-                            <button type="button" class="btn big ghost" data-fact="new"><i class="ti ti-eraser"></i>معاملة جديدة</button>
+                            <button type="button" class="btn big ghost" data-fact="new"><i class="ti ti-plus"></i>معاملة جديدة</button>
                         </div>
                     </form>
                 </section>
@@ -473,7 +485,7 @@
                         <div class="row">
                             <label class="field"><span>مصدر المعاملة</span><select id="feeSource"><option value="">كل المعاملات</option><option value="single">فردي</option><option value="group">جماعي</option></select></label>
                             <label class="field"><span>الدفعة</span><select id="feeBatch"><option value="">كل الدفعات</option></select></label>
-                            <button class="btn" id="batchExport" disabled>تنزيل كشف الدفعة Excel</button>
+                            <button class="btn" id="batchExport" disabled><i class="ti ti-download"></i>تنزيل كشف الدفعة Excel</button>
                         </div>
                         <p class="hint" id="exportHint">اختر دفعة لتنزيل كشف بالاسم والعمر وتاريخ الانتساب والمتبقي فقط. يراعي الكشف البحث الحالي.</p>
                         <div class="row fee-selection">
@@ -591,7 +603,7 @@
                                         <div class="card settings-pane" id="fs-pane-3" hidden>
                         <h3><i class="ti ti-table"></i>جداول الانتساب حسب العمر</h3>
                         <p class="hint-line">الانتساب يأخذ جدول سنته، وإن لم يوجد فالجدول الذي بعدها. معونة الوفاة لا تُحسب فوق 45.</p>
-                        <div class="seg" id="fsFund"><button type="button" class="on" data-fund="central">الجداول المركزية</button><button type="button" data-fund="branch">جداول الفروع</button></div>
+                        <div class="seg" id="fsFund"><button type="button" class="on" data-fund="central"><i class="ti ti-building"></i>الجداول المركزية</button><button type="button" data-fund="branch"><i class="ti ti-route"></i>جداول الفروع</button></div>
                         <div class="row">
                             <div class="seg" id="fsYears"></div>
                             <button type="button" class="btn sm" id="fsAddTable"><i class="ti ti-plus"></i>جدول سنة جديدة</button>
@@ -726,19 +738,19 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
     <div id="printArea" class="print-area"></div>
 
-    <script src="js/calc.js?v=4.0.0"></script>
-    <script src="js/letterhead.js?v=4.0.0"></script>
-    <script src="js/report.js?v=4.0.0"></script>
-    <script src="js/fees.js?v=4.0.0"></script>
-    <script src="js/xlsx-io.js?v=4.0.0"></script>
-    <script src="js/fees-learn.js?v=4.0.0"></script>
-    <script src="js/app.js?v=4.0.0"></script>
-    <script src="js/access.js?v=4.0.0"></script>
-    <script src="js/view.js?v=4.0.0"></script>
-    <script src="js/fee-batch.js?v=4.0.0"></script>
-    <script src="js/fees-ui.js?v=4.0.0"></script>
-    <script src="js/fees-settings.js?v=4.0.0"></script>
-    <script src="js/help.js?v=4.0.0"></script>
+    <script src="js/calc.js?v=4.0.1"></script>
+    <script src="js/letterhead.js?v=4.0.1"></script>
+    <script src="js/report.js?v=4.0.1"></script>
+    <script src="js/fees.js?v=4.0.1"></script>
+    <script src="js/xlsx-io.js?v=4.0.1"></script>
+    <script src="js/fees-learn.js?v=4.0.1"></script>
+    <script src="js/app.js?v=4.0.1"></script>
+    <script src="js/access.js?v=4.0.1"></script>
+    <script src="js/view.js?v=4.0.1"></script>
+    <script src="js/fee-batch.js?v=4.0.1"></script>
+    <script src="js/fees-ui.js?v=4.0.1"></script>
+    <script src="js/fees-settings.js?v=4.0.1"></script>
+    <script src="js/help.js?v=4.0.1"></script>
 </body>
 
 </html>

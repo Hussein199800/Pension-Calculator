@@ -118,7 +118,60 @@ details[open]>summary {margin-bottom:var(--s3)}
 .types,.batch-options {gap:var(--s2);align-items:stretch}
 .type,.batch-options label {border:1px solid var(--line);padding:var(--s3);border-radius:var(--round);cursor:pointer}
 .type small,.item-note,.case-row small,.fee-sub small {display:block;font-weight:400}
-.type:has(:checked),.batch-options label:has(:checked) {background:var(--tint);color:var(--section);border-color:var(--section);box-shadow:inset 0 0 0 1px var(--section)}
+/* دلالات العمليات والإجراءات في الحاسبتين */
+.tone-success {--tone:var(--success);--wash:var(--success-soft)}
+.tone-danger {--tone:var(--danger);--wash:var(--danger-soft)}
+.tone-warning {--tone:var(--warning);--wash:var(--warning-soft)}
+.tone-accent {--tone:var(--accent);--wash:var(--accent-soft)}
+.tone-cancel {--tone:var(--cancel);--wash:var(--cancel-soft)}
+.tone-exempt {--tone:var(--exempt);--wash:var(--exempt-soft)}
+.tone-central,[data-fund=central] {--tone:var(--central);--wash:var(--central-soft)}
+.tone-branch,[data-fund=branch] {--tone:var(--branch);--wash:var(--branch-soft)}
+.tone-renew,[data-fund=both] {--tone:var(--renew);--wash:var(--renew-soft)}
+.tone-annual {--tone:var(--annual);--wash:var(--annual-soft)}
+.op-chip {
+ display:inline-flex;align-items:center;gap:var(--s1);padding:var(--s1) var(--s2);
+ font-size:var(--sm);font-weight:600;border-radius:var(--round);color:var(--tone);background:var(--wash)
+}
+.op-chip .ti {font-size:var(--lg)}
+:is(.types,.batch-options) label.operation-choice {
+ display:grid;grid-template-columns:auto 1fr auto;gap:var(--s2);align-items:center;
+ border-inline-start:4px solid var(--tone);color:var(--tone);background:var(--surface);text-align:start
+}
+.operation-choice>input {grid-column:3;justify-self:end;grid-row:1;accent-color:var(--tone)}
+.operation-choice>.ti {
+ display:grid;place-items:center;width:2.25rem;height:2.25rem;border-radius:var(--round);background:var(--wash)
+}
+.operation-choice b {font-size:var(--md)}
+.operation-choice small {margin-top:var(--s1)}
+:is(.types,.batch-options) label.operation-choice:has(:checked) {
+ background:var(--wash);border-color:var(--tone);color:var(--tone);box-shadow:inset 0 0 0 1px var(--tone)
+}
+.operation-choice:has(:checked)>.ti {background:var(--tone);color:var(--surface)}
+.operation-choice:not(.is-off):hover {border-color:var(--tone)}
+.operation-choice.is-off {border-style:dashed;color:var(--muted)}
+#batchPanel {border-inline-start:4px solid var(--branch)}
+#batchPanel>summary {
+ background:var(--branch);color:var(--surface);border-color:var(--branch);
+ font-size:var(--md);padding:var(--s3) var(--s4)
+}
+.scope-row .scope-label {font-weight:600;color:var(--text)}
+.fund-choice {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));flex:auto;align-items:stretch}
+.seg [data-fund] {color:var(--tone);background:var(--wash);border-color:var(--tone);padding:var(--s2)}
+.seg [data-fund]:is(.on,:has(:checked)) {background:var(--tone);color:var(--surface);border-color:var(--tone)}
+.seg [data-fund]:is(.on,:has(:checked)) .ti::before {content:"✓";font-family:var(--font)}
+.seg [data-fund]:hover {text-decoration:underline}
+.fund-choice label {flex-direction:column;gap:var(--s1)}
+.btn:is([data-act=new],[data-fact=new]):not(:disabled) {border-color:var(--renew);color:var(--surface);background:var(--renew)}
+.btn:is([data-addrow],[data-sign-add],#addEx,#addHeir,#fsAddTable,#fsAddYear):not(:disabled) {border-color:var(--success);color:var(--success);background:var(--success-soft)}
+.btn:is([data-act=save],[data-fact=save],#saveSettings,#fsSave,#batchSave):not(:disabled) {border-color:var(--branch);color:var(--surface);background:var(--branch)}
+.btn:is([data-act=print],[data-fact=print],[data-fact=quickPrint],[data-rep],[data-frep]):not(:disabled) {border-color:var(--annual);color:var(--annual);background:var(--annual-soft)}
+.btn:is([data-act=download],[data-fact=download],[data-act=backupDownload],#batchTemplate,#batchAll,#batchExport):not(:disabled) {border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.btn:is(#resetSettings,#fsReset):not(:disabled) {border-color:var(--warning);color:var(--warning);background:var(--warning-soft)}
+.btn:has(input[type=file]):not(:disabled) {border-color:var(--branch);color:var(--surface);background:var(--branch)}
+.btn:is(.danger,[data-del],[data-fdel]):not(:disabled) {border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}
+.btn:not(:disabled):hover {text-decoration:underline;text-underline-offset:var(--s1)}
+
 .quick-fees .ftypes small,.quick-fees .reg-row .hint {display:none}
 .sticky-actions,.print-options,.fs-actions {padding:var(--s3)}
 .sticky-actions .btn {flex:auto}
@@ -206,6 +259,62 @@ details[open]>summary {margin-bottom:var(--s3)}
 .ex-fee {width:100%}
 .ex-row:has(:checked),.ex-row:has(:checked) label,.waiver-line {background:var(--exempt-soft);color:var(--exempt)}
 .date-shortcuts>* {flex:auto;padding-inline:var(--s1)}
+/* مراحل المعاملة وحقل الملاحظة الذي يظهر في الطباعة */
+#fee-person {--section:var(--central);--tint:var(--central-soft)}
+#fee-dates {--section:var(--branch);--tint:var(--branch-soft)}
+.fee-step>h3 {
+ margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+ padding:var(--s3) var(--pad);
+ background:var(--tint);border:0;border-radius:var(--radius) var(--radius) 0 0
+}
+.fee-step>h3 .ti,.report-note h3 .ti {display:grid;place-items:center;width:2.25rem;height:2.25rem;border-radius:var(--round);background:var(--surface)}
+.fee-step>h3 .step-no {margin-inline-start:auto;border-radius:var(--pill);border:1px solid currentColor}
+#fee-person>h3 {background:var(--identity);color:var(--identity-text)}
+#fee-person>h3 .ti,#fee-person>h3 .step-no {background:var(--central-soft);color:var(--central);border:0}
+#fee-person .fee-lookup {background:var(--central-soft);color:var(--central)}
+.fee-lookup label,.roster-tip,.branch-box>.fee-sub,.exempt-box>.fee-sub {display:flex;align-items:center;gap:var(--s2);font-weight:600}
+.fee-tools {justify-content:space-between}
+.note-link,.report-note {--section:var(--accent);color:var(--accent);background:var(--accent-soft);border-color:var(--accent)}
+.report-note {border-inline-start:5px solid var(--accent)}
+.report-note h3 {border:0;padding:0}
+.report-note small {color:inherit;font-weight:400;margin-inline-start:auto}
+.report-note p {font-size:var(--sm)}
+#feeNotes {border-color:var(--accent)}
+#feeRemaining .note-link {margin:var(--s3);max-width:calc(100% - 2 * var(--s3))}
+#feeRemaining .memo+.note-link {margin-top:0}
+#fee-dates .date-shortcuts button {background:var(--branch-soft);color:var(--branch);border-color:var(--branch)}
+#fee-dates .date-confirm:not(:empty) {color:var(--branch);font-weight:600}
+.branch-box {background:var(--branch-soft)}
+.branch-box>.fee-sub,.roster-tip {color:var(--branch)}
+.exempt-box:empty {display:none}
+.exempt-box>.fee-sub {flex-wrap:wrap;color:var(--exempt)}
+.exempt-box>.fee-sub small {flex-basis:100%;font-weight:400}
+.exempt-box .ex-row {background:var(--surface);border:1px solid var(--divider);border-radius:var(--round);margin-top:var(--s2);padding:var(--s3)}
+.exempt-box .ex-row:has(:checked) {border-inline-start:4px solid var(--exempt);background:var(--exempt-soft)}
+.ex-row:has(:checked) input[type=checkbox] {accent-color:var(--exempt)}
+.roster-tip {border-radius:var(--round);padding:var(--s3);background:var(--branch-soft);font-weight:400;font-size:var(--sm)}
+.roster-tip b {display:block;font-size:var(--md)}
+.roster-tip .ti {font-size:var(--xl)}
+#batchPreview table {min-width:56rem;table-layout:fixed}
+#batchPreview :is(th,td) {padding:var(--s2)}
+#batchPreview :is(th,td):first-child {width:min(34vw,9rem)}
+#batchPreview :is(th,td):nth-child(2) {width:7.25rem;color:var(--central);background:var(--central-soft)}
+#batchPreview small {display:block}
+#batchPreview {container-type:inline-size}
+@container (max-width:42rem) {
+ #batchPreview table,#batchPreview tbody {display:block;min-width:0}
+ #batchPreview thead {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #batchPreview tr {display:grid;grid-template-columns:1fr 1fr;border-bottom:4px solid var(--divider)}
+ #batchPreview tbody tr td:nth-child(n) {width:auto;position:static;max-width:none;box-shadow:none}
+ #batchPreview td:first-child {font-size:var(--md)}
+ #batchPreview td.n {color:var(--branch);background:var(--branch-soft);font-weight:650;text-align:start}
+ #batchPreview td:nth-child(5) {grid-column:1/-1}
+ #batchPreview td[data-title]::before {
+  content:attr(data-title);display:block;text-align:right;direction:rtl;
+  font:var(--sm)/1.5 var(--font);margin-bottom:var(--s1)
+ }
+ #batchPreview td .op-chip {margin-block:var(--s1)}
+}
 .ledger-head,.client-id,.operation-tags,.ledger-links,.due-funds,.due-banner,.fee-party h3 {display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center}
 .ledger-head,.client-id {gap:var(--s4)}
 .ledger-head {background:var(--identity);color:var(--identity-text);border:none}
@@ -213,7 +322,7 @@ details[open]>summary {margin-bottom:var(--s3)}
 .client-id small {color:inherit}
 .client-id strong {display:block;font-size:var(--xl);margin:var(--s1) 0 var(--s2)}
 .monogram {display:grid;place-items:center;background:var(--fees-soft);color:var(--fees);border-radius:var(--radius);font-weight:650;width:3.5rem;height:3.5rem;flex:none}
-.operation-tags span {background:var(--fees-soft);color:var(--fees)}
+
 .ledger-links {width:100%}
 .ledger-links button {flex:1 1 5rem;flex-direction:column;padding:var(--s2);gap:var(--s1);border:none}
 .ledger-links b,.fee-party h3 b,.due-funds b,.due-banner strong {font-size:var(--lg);font-family:var(--digits);font-variant-numeric:tabular-nums}
@@ -309,7 +418,13 @@ details[open]>summary {margin-bottom:var(--s3)}
  .topbar .sync-pill,.top-brand .seal,.top-text>span {display:none}
  .top-text b {font-size:var(--sm)}
  .ftypes {grid-template-columns:repeat(2,minmax(0,1fr))}
- .ftypes .type {padding:var(--s2);align-items:flex-start}
+ :is(.ftypes,.batch-options) label.operation-choice {padding:var(--s2);align-content:start;grid-template-columns:1fr auto}
+ .batch-options {grid-template-columns:repeat(2,minmax(0,1fr))}
+ :is(.ftypes,.batch-options) .operation-choice>input {grid-column:2}
+ :is(.ftypes,.batch-options) .operation-choice>:is(span,b) {grid-column:1/-1}
+ :is(.ftypes,.batch-options) .operation-choice b {font-size:var(--sm)}
+ .fund-choice {width:100%;gap:var(--s1)}
+ .fund-choice label[data-fund] {padding-inline:var(--s1)}
  .date-shortcuts button {padding-inline:var(--s1)}
  .sticky-actions>* {flex:auto}
  .fs-actions {gap:var(--s1);padding:var(--s1)}

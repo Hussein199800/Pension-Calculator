@@ -73,6 +73,9 @@ with sync_playwright() as pw:
    snap('login')
    p.fill('#loginUser','admin');p.fill('#loginPass','1234');p.click('#loginForm [type=submit]')
    snap('fcalc')
+   snap('choices',"document.querySelector('.ftypes').scrollIntoView({block:'start'})")
+   snap('actions',"document.querySelector('#feeForm .sticky-actions').scrollIntoView({block:'end'})")
+   p.evaluate("window.scrollTo(0,0)")
    snap('menu',"if(document.querySelector('#menuBtn').offsetWidth)openNav()")
    p.evaluate('closeNav()')
    for sec in ['freport','fcases','cases','report','help','backup','settings','fsettings']:
@@ -92,9 +95,13 @@ with sync_playwright() as pw:
    snap('saved',"go('cases')")
    for k in ['health','heirs']:
     snap(k,"""() => {go('calc');document.querySelector('#caseForm [value=%s]').click()}"""%k)
+   snap('pension-types',"document.querySelector('#caseForm .types').scrollIntoView({block:'start'})")
    snap('heir-row',"() => {document.querySelector('#addHeir').click(); document.querySelector('#heirTable').scrollIntoView({block:'center'})}")
    snap('batch',"() => {go('fcalc');document.querySelector('#batchPanel').open=true}")
+   snap('batch-kinds',"document.querySelector('#batchKinds').scrollIntoView({block:'start'})")
    p.evaluate("document.querySelector('#batchPanel').open=false")
+   for name in ['fee-person','fee-dates','exemptBox','noteTitle']:
+    snap(name,"document.getElementById('"+name+"').scrollIntoView({block:'start'})")
    snap('identity',"document.querySelector('.ledger-head').scrollIntoView({block:'center'})")
    snap('due',"document.querySelector('#feeRemaining').scrollIntoView({block:'start'})")
    snap('balance',"document.querySelector('#feeRemaining').scrollIntoView({block:'center'})")
@@ -109,6 +116,7 @@ with sync_playwright() as pw:
    snap('economy',"document.querySelector('#feeReport .final').scrollIntoView({block:'center'})")
    print_sample('economy')
    snap('records',"go('fcases')")
+   snap('case-actions',"document.querySelector('#feeCasesList').scrollIntoView({block:'center'})")
    snap('dialog',"() => {document.querySelector('[data-fdel]').click()}")
    p.keyboard.press('Escape')
    snap('preferences',"document.querySelector('#viewBtn').click()");p.keyboard.press("Escape")
@@ -119,10 +127,9 @@ with sync_playwright() as pw:
    snap('import')
    p.click('[data-modal=cancel]')
    p.evaluate("go('fcalc');document.querySelector('#batchPanel').open=true")
-   p.fill("#batchDate","2027-01-20")
    p.evaluate("""async () => {
      const dt=new DataTransfer();
-     dt.items.add(new File(XLSXIO.build([{name:'دفعة',rows:[['الاسم','العمر'],['سامي أحمد',30],['أحمد عمر',40]]}]),'example.xlsx'));
+     dt.items.add(new File(XLSXIO.build([{name:'دفعة',rows:[['الاسم','العمر','تاريخ الانتساب'],['سامي أحمد',30,'2023-05-28'],['أحمد عمر',40,'2027-01-20']]}]),'example.xlsx'));
      const file=document.querySelector('#batchFile');
      file.files=dt.files;
      await file.onchange()

@@ -10,7 +10,7 @@
 "use strict";
 
 const C = window.PensionCalc, Rp = window.PensionReport;
-const APP_VERSION = "4.0.0";
+const APP_VERSION = "4.0.1";
 const KEY_CASES = "pc.cases.v1", KEY_SET = "pc.settings.v1", KEY_DRAFT = "pc.draft.v1", KEY_USERS = "pc.users.v1", KEY_SESSION = "pc_session", KEY_THEME = "pc_theme";
 /* مفاتيح قسم الرسوم (جديدة، منفصلة عن حالات التقاعد) */
 const KEY_FEES = "pc.fees.v1", KEY_FDRAFT = "pc.feesDraft.v1", KEY_FSET = "pc.feeSettings.v1";
@@ -525,7 +525,7 @@ $("#serviceSeg").addEventListener("click", function (e) {
 function liveService() {
     const c = collect(), out = $("#serviceLive");
     const summary = $("#pensionSummary");
-    summary.innerHTML = "<strong>" + esc(c.name || "حالة جديدة") + "</strong><b>" + esc(TYPE_NAME[c.type]) + "</b><p></p>";
+    summary.innerHTML = "<strong>" + esc(c.name || "حالة جديدة") + "</strong><b>" + View.operation(c.type, TYPE_NAME[c.type]) + "</b><p></p>";
     function serviceText(text) { out.textContent = text; summary.querySelector("p").textContent = text || "أكمل بيانات مدة الممارسة"; }
     if (c.service.mode === "dates" && (!c.service.start || !c.service.end)) { serviceText(""); return; }
     const st = C.settingsWith(effSettings());
@@ -614,11 +614,11 @@ function renderCases() {
     const box = $("#casesList");
     if (!list.length) { box.innerHTML = '<p class="empty">' + (q ? "لا نتائج مطابقة." : "لا توجد حالات محفوظة بعد.") + "</p>"; return; }
     box.innerHTML = list.map(function (c) {
-        return '<div class="case-row"><div><b>' + esc(c.name) + "</b><small>" + esc(TYPE_NAME[c.type] || "") + " · إضبارة " + esc(c.fileNo || "—") + (c.branch ? " · " + esc(c.branch) : "") +
+        return '<div class="case-row"><div><b>' + esc(c.name) + "</b><small>" + View.operation(c.type, TYPE_NAME[c.type] || "") + " · إضبارة " + esc(c.fileNo || "—") + (c.branch ? " · " + esc(c.branch) : "") +
             " · حُفظت " + (c.savedAt ? new Date(c.savedAt).toLocaleString("ar-SY", { dateStyle: "medium", timeStyle: "short" }) : "") + "</small></div>" +
             '<div class="row"><button class="btn sm primary" data-open="' + esc(c.id) + '"><i class="ti ti-folder-open"></i>فتح</button>' +
             '<button class="btn sm" data-rep="' + esc(c.id) + '"><i class="ti ti-file-text"></i>التقرير</button>' +
-            '<button class="btn sm danger" data-del="' + esc(c.id) + '" aria-label="حذف"><i class="ti ti-trash"></i></button></div></div>';
+            '<button class="btn sm danger" data-del="' + esc(c.id) + '" aria-label="حذف"><i class="ti ti-trash"></i>حذف</button></div></div>';
     }).join("");
 }
 $("#caseSearch").addEventListener("input", renderCases);
