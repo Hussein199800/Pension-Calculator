@@ -247,8 +247,10 @@
             const dup = i.dup ? '<label class="dup-chk"><input type="checkbox" data-dup="' + key + '"' + (i.excluded && !i.exempt ? "" : " checked") + '> احتساب المكرر</label>' : "";
             return '<tr class="fee-state-' + state + '"><td>' + esc(i.label) + (i.note ? '<small class="item-note">' + esc(i.note) + '</small>' : "") + dup + '</td><td>' + control + '</td><td class="n">' + (off ? "<s>" + fmt(i.amount) + "</s>" : fmt(i.amount)) + '</td></tr>';
         }
-        function table(items) {
-            return '<div class="table-wrap"><table class="fee-tbl"><thead><tr><th>الرسم</th><th>الحالة</th><th>ل.س</th></tr></thead><tbody>' + items.map(feeRow).join("") + '</tbody></table></div>';
+        function table(items, name, ref) {
+            const total = '<div class="op-total"><div>مجموع المستحق · ' + esc(name) +
+                (ref ? '<small>' + esc(ref) + '</small>' : '') + '</div><b><bdi>' + fmt(subtotal(items)) + '</bdi> ل.س</b></div>';
+            return '<div class="table-wrap"><table class="fee-tbl"><thead><tr><th>الرسم</th><th>الحالة</th><th>ل.س</th></tr></thead><tbody>' + items.map(feeRow).join("") + '</tbody></table></div>' + total;
         }
         parties.forEach(function (fund) {
             h += '<section class="fee-party" id="fees-' + fund + '"><h3><span>' + fundName[fund] + '</span><b>' + fmt(R.summary[fund].due) + ' ل.س</b></h3>';
@@ -263,7 +265,7 @@
                 h += '</div>';
                 const ex = R.exempt[op.kind];
                 if (ex && ex[fund]) h += '<p class="waiver-line">إعفاء من بنود العملية' + (ex.reason ? " · " + esc(ex.reason) : "") + '</p>';
-                h += table(items);
+                h += table(items, op.name, op.kind === "new" ? registrationRef(R,fund) : "");
             });
             const years = R.years.filter(y => y[fund]).map(y => annualRow(y, fund, c));
             if (years.length > 1) {
@@ -273,7 +275,7 @@
                     '<select aria-label="حالة السنوات" data-bulk-state><option value="paid">مدفوع سابقاً</option><option value="exempt">معفى</option></select>' +
                     '<input data-bulk-note placeholder="السبب (اختياري)"><button type="button" class="btn sm" data-bulk="' + fund[0] + '">تطبيق على المستحق فقط</button></div></details>';
             }
-            if (years.length) h += '<h4>' + View.operation("annualOnly","الرسوم السنوية") + '</h4>' + table(years);
+            if (years.length) h += '<h4>' + View.operation("annualOnly","الرسوم السنوية") + '</h4>' + table(years, "الرسوم السنوية");
             const summary = R.summary[fund];
             if (summary.original !== summary.due) {
                 h += '<p class="fee-sub">أصل الرسوم ' + fmt(summary.original) +
@@ -470,36 +472,62 @@
     }
     /* ---------- بيان الرسوم الرسمي (قرار المالك 2026-11-27): مختصر، صفحتان تقريباً ----------
        الترويسة ← بيانات المحامي ووضع القيد ← أولاً المركزية ← ثانياً الفرع ← الرسوم السنوية ← الإجمالي ← التوقيع */
+    // التلخيص للعرض فقط بعد نقل سنوية القيد إلى بنود الانتساب.
+    function dueItems(items) {
+        return items.filter(i => !i.excluded && !i.exempt && i.state === "due" && i.amount > 0);
+    }
+    function subtotal(items) {
+        return dueItems(items).reduce((sum,i) => sum + i.amount, 0);
+    }
+    function feeGroups(R) {
+        const groups = R.ops.filter(op => op.items.length).map(op => ({
+            kind:op.kind, name:op.name, items:dueItems(op.items)
+        }));
+        // نستعمل السنوات المتبقية بعد فصل سنة القيد. لا نجمعها لكل عملية تطلب السنوي.
+        const years = [];
+        for (const fund of ["central","branch"]) {
+            const suffix = fund === "central" ? "C" : "B";
+            for (const y of R.years) {
+                if (!y[fund] || y["paid"+suffix] || y["exempt"+suffix] || y["cancel"+suffix]) continue;
+                years.push({fund, year:y.year, label:"الرسم السنوي " + y.year, amount:y[fund], state:"due"});
+            }
+        }
+        if (R.years.length) groups.push({kind:"annualOnly", name:"الرسوم السنوية", items:years});
+        return groups;
+    }
+    function registrationRef(R, fund) {
+        const table = fund === "central" ? R.table : R.branchTable;
+        return table && R.age ? "جدول " + table + " · سطر العمر " + R.age.row : "";
+    }
     function remainingFeesTable(R, compact, interactive) {
-        const heading = (kind, title) => interactive ? View.operation(kind, title) : esc(title);
         const rows = [];
         function row(label, fund, amount) {
             rows.push('<tr><td>' + esc(label) + '</td><td><span class="to-' + fund + '">' + esc(F.FUND[fund]) + '</span></td><td class="n">' + fmt(amount) + '</td></tr>');
         }
-        ["central", "branch"].forEach(function (fund) {
-            const items = R.items.filter(i => i.fund === fund && !i.excluded && i.state === "due" && i.amount > 0);
-            R.ops.forEach(function (op) {
-                const group = items.filter(i => i.op === op.kind);
-                if (!group.length) return;
-                if (R.ops.length > 1) rows.push('<tr class="operation-row"><td colspan="3">' + heading(op.kind,op.name) + '</td></tr>');
-                group.forEach(i => row(i.label, fund, i.amount));
-            });
-        });
-        let annualHeading = false;
-        ["central", "branch"].forEach(function (fund) {
-            const years = R.years.filter(y => y[fund] && (fund === "central"
-                ? !y.paidC && !y.exemptC && !y.cancelC
-                : !y.paidB && !y.exemptB && !y.cancelB));
-            if (years.length && R.ops.length > 1 && !annualHeading) {
-                rows.push('<tr class="operation-row"><td colspan="3">' + heading("annualOnly","الرسوم السنوية") + '</td></tr>');
-                annualHeading = true;
+        for (const group of feeGroups(R)) {
+            if (!group.items.length) continue;
+            const title = interactive ? View.operation(group.kind,group.name) : esc(group.name);
+            const tables = [];
+            if (group.kind === "new") {
+                const funds = [...new Set(group.items.map(i => i.fund))];
+                for (const fund of funds) {
+                    const ref = registrationRef(R, fund);
+                    if (ref) tables.push((funds.length > 1 ? F.FUND[fund] + " " : "") + ref);
+                }
             }
-            if (compact && years.length > 1) {
-                row("الرسم السنوي " + years.map(y => y.year).join("، "), fund, years.reduce((sum, y) => sum + y[fund], 0));
-            } else {
-                years.forEach(y => row("الرسم السنوي " + y.year, fund, y[fund]));
+            rows.push('<tr class="operation-row"><td colspan="3">' + title +
+                (tables.length ? " · " + esc(tables.join(" / ")) : "") + "</td></tr>");
+            for (const fund of ["central","branch"]) {
+                const items = group.items.filter(i => i.fund === fund);
+                if (compact && group.kind === "annualOnly" && items.length > 1) {
+                    row("الرسم السنوي " + items.map(i => i.year).join("، "), fund, subtotal(items));
+                } else {
+                    items.forEach(i => row(i.label, fund, i.amount));
+                }
             }
-        });
+            rows.push('<tr class="op-total"><td colspan="2">مجموع ' + esc(group.name) +
+                '</td><td class="n">' + fmt(subtotal(group.items)) + '</td></tr>');
+        }
         if (!rows.length) return '<p class="brief">لا توجد رسوم متبقية في الحساب.</p>';
         return '<h2>تفصيل المتبقي</h2><table class="fee-tbl due-list"><thead><tr><th>الرسم</th><th>الجهة</th><th class="n">المبلغ (ل.س)</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>";
     }
@@ -605,11 +633,14 @@
                     sum += i.amount;
                     body += "<tr" + (off ? ' class="off status-' + (i.exempt ? "exempt" : i.state) + '"' : "") + "><td>" + esc(i.label) + '</td><td class="n">' + (off ? "<s>" + fmt(i.amount) + "</s>" : fmt(i.amount)) + '</td><td class="st">' + esc(st) + "</td></tr>";
                 });
+                const part = op.items.filter(i => i.fund === f);
+                body += '<tr class="op-total"><td>المستحق · ' + esc(op.name) + '</td><td class="n">' +
+                    fmt(subtotal(part)) + '</td><td>' + (op.kind === "new" ? esc(registrationRef(R,f)) : "") + '</td></tr>';
                 const e = R.exempt && R.exempt[op.kind];
                 if (e && e[f] && op.items.some(i => i.fund === f && !i.annualKey)) exNotes.push((many ? op.name + ": " : "") + "معفى من " + (f === "central" ? "رسوم النقابة المركزية" : "رسوم الفرع") + (e.reason ? " — السبب: " + e.reason : ""));
             });
             t += '<table class="t' + cls + '"><thead><tr><th>البند</th><th class="n">المبلغ (ل.س)</th><th>ملاحظة</th></tr></thead><tbody>' + body +
-                '<tr class="total"><td>مجموع ' + (f === "central" ? "رسوم المركزية" : "رسوم الفرع") + '</td><td class="n">' + fmt(sum) + "</td><td></td></tr></tbody></table>";
+                '<tr class="total"><td>أصل ' + (f === "central" ? "رسوم المركزية" : "رسوم الفرع") + '</td><td class="n">' + fmt(sum) + "</td><td></td></tr></tbody></table>";
             if (exNotes.length) t += exNotes.map(function (x) { return '<div class="ex-note">' + esc(x) + "</div>"; }).join("");
             return t;
         };
@@ -648,6 +679,11 @@
         }
 
         if (dueOnly) h.push(remainingFeesTable(R, compact));
+        else if (compact) {
+            h.push('<h2>المستحق حسب العملية</h2><table class="op-summary"><tbody>' +
+                feeGroups(R).map(g => '<tr class="op-total"><td>' + esc(g.name) + '</td><td class="n">' +
+                    fmt(subtotal(g.items)) + ' ل.س</td></tr>').join("") + '</tbody></table>');
+        }
         if (dueOnly || compact) h.push(exemptionSummary(R));
 
         /* الإجمالي: الرسوم، المحسوم بأنواعه، المطلوب */
@@ -670,7 +706,7 @@
         return h.join("");
     }
     function renderReportMode() {
-        $("#feeReport").innerHTML = buildReport(fLastInput, fLastResult, $("#feeReportMode").value === "compact", $("#feeReportDue").checked, $("#feeReportSigns").checked);
+        $("#feeReport").innerHTML = buildReport(fLastInput, fLastResult, $("#feeReportMode input:checked").value === "compact", $("#feeReportDue").checked, $("#feeReportSigns").checked);
         View.format("feeReport");
     }
     ["#feeReportMode", "#feeReportDue", "#feeReportSigns"].forEach(function (id) {
@@ -678,7 +714,7 @@
     });
     function showReport(c, R) {
         const fs = feeSettings();
-        $("#feeReportMode").value = fs.reportMode === "full" ? "full" : "compact";
+        $("#feeReportMode input[value=" + (fs.reportMode === "full" ? "full" : "compact") + "]").checked = true;
         $("#feeReportDue").checked = fs.reportDue !== false;
         $("#feeReportSigns").checked = fs.reportSigns !== false;
         fLastInput = c; fLastResult = R;
@@ -721,7 +757,7 @@
             toast("محفوظ ✓ · المعاملة · " + esc(c.name), "ok");
         } else toast("تعذر الحفظ في هذا المتصفح. حمّل نسخة احتياطية.", "bad", 0, true);
     }
-    function fileName(ext) { const c = fLastInput || fcollect(); return ("تقرير رسوم" + ($("#feeReportMode").value === "compact" ? " مختصر" : "") + ($("#feeReportDue").checked ? " - المتبقي" : "") + " - " + (c.name || "بدون اسم") + (c.fileNo ? " - " + c.fileNo : "")).replace(/[\\/:*?"<>|]/g, "-") + "." + ext; }
+    function fileName(ext) { const c = fLastInput || fcollect(); return ("تقرير رسوم" + ($("#feeReportMode input:checked").value === "compact" ? " مختصر" : "") + ($("#feeReportDue").checked ? " - المتبقي" : "") + " - " + (c.name || "بدون اسم") + (c.fileNo ? " - " + c.fileNo : "")).replace(/[\\/:*?"<>|]/g, "-") + "." + ext; }
     document.addEventListener("click", async function (e) {
         const b = e.target.closest("[data-fact]"); if (!b) return;
         const a = b.dataset.fact;

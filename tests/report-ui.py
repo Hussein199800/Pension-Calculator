@@ -31,7 +31,7 @@ def check_report(browser, url):
     report = page.locator("#feeReport")
     page.uncheck("#feeReportDue")
     for mode in ("full", "compact"):
-        page.select_option("#feeReportMode", mode)
+        page.check(f'#feeReportMode [value={mode}]')
         assert report.locator(".ty").count() == int(mode == "full")
         page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
         assert page.locator("#printArea").inner_html() == report.inner_html()
@@ -73,7 +73,7 @@ def check_report(browser, url):
     assert "قرار خاص" in report.inner_text() and "قرار الفرع" in report.inner_text()
     assert "ملاحظة عامة" in report.locator(".final ~ .note").last.inner_text()
     assert "سنوية سنة القيد 2018" not in report.inner_text()
-    page.select_option("#feeReportMode", "full")
+    page.check('#feeReportMode [value=full]')
     page.uncheck("#feeReportDue")
     assert report.inner_text().count("سنوية سنة القيد 2018") == 1
     assert report.inner_text().count("إضبارة أخرى") == 1
@@ -228,7 +228,7 @@ def check_batch(browser, url):
     page.locator("[data-frep]").first.click()
     assert "2018" in page.inner_text("#feeReport")
     for mode in ("full", "compact"):
-        page.select_option("#feeReportMode",mode)
+        page.check(f'#feeReportMode [value={mode}]')
         html = page.inner_html("#feeReport")
         assert all(word not in html for word in ["جماعي","فردي","دفعة","data-share-case", current[0][0]["batch"]["id"]])
     page.evaluate("go('fcases')")
@@ -326,7 +326,7 @@ def check_personal_view(browser, url):
     assert page.inner_text("#feeReport .final .v") == amount
     page.select_option('[data-format=feeReport] select', "l")
     page.check('[data-format=feeReport] input')
-    page.select_option("#feeReportMode","full")
+    page.check('#feeReportMode [value=full]')
     assert page.locator("#feeReport .rpt.fs-l.economy").count() == 1
     page.click("[data-format=feeReport] button")
     page.keyboard.press("Escape")

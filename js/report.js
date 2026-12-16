@@ -29,7 +29,13 @@
 .rpt .lawyer-line strong {flex:auto;font-size:var(--print-heading)}
 .rpt .report-ops {flex-basis:100%;font-weight:650;color:var(--bar)}
 .rpt .report-ops span+span::before {content:" + "}
-.rpt .due-list td:nth-child(2) {white-space:nowrap}
+.rpt .due-list td:nth-child(2):not(.n) {white-space:nowrap}
+.rpt .op-total td {background:var(--print-due);color:var(--print-branch);font-weight:700;border-top:2px solid var(--print-branch)}
+.rpt .op-total td.n {font-size:var(--print-heading)}
+.rpt .operation-row td,.rpt .grp td {border-inline-start:4px solid var(--print-central);color:var(--print-central);background:var(--print-identity)}
+.rpt.economy {--print-central:var(--ink);--print-branch:var(--ink)}
+.rpt .op-total {break-before:avoid}
+.rpt .op-summary td:last-child {width:35%}
 .rpt table {width:100%;border-collapse:collapse;margin:var(--s1) 0 var(--s2);font-size:inherit;text-align:right}
 .rpt tr {break-inside:avoid}
 .rpt th,.rpt td {border:1px solid var(--rule);padding:var(--s1) var(--s2);vertical-align:top;text-align:right;background:var(--sheet);color:var(--ink)}

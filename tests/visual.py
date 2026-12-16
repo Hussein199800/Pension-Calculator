@@ -103,12 +103,24 @@ with sync_playwright() as pw:
    for name in ['fee-person','fee-dates','exemptBox','noteTitle']:
     snap(name,"document.getElementById('"+name+"').scrollIntoView({block:'start'})")
    snap('identity',"document.querySelector('.ledger-head').scrollIntoView({block:'center'})")
+   expected = ["2,550", "950", "9,500"]
+   assert p.locator("#feeRemaining .op-total td.n").all_inner_texts() == expected
+   assert p.locator("#fees-central .op-total bdi").all_inner_texts() == ["2,550","950","6,500"]
+   assert "جدول 2023" in p.locator("#fees-central .op-total").first.inner_text()
+   snap('subtotal',"document.querySelector('#fees-central .op-total').scrollIntoView({block:'center'})")
    snap('due',"document.querySelector('#feeRemaining').scrollIntoView({block:'start'})")
    snap('balance',"document.querySelector('#feeRemaining').scrollIntoView({block:'center'})")
    p.evaluate("document.querySelector('#feeForm [data-fact=save]').click()")
    snap('short',"document.querySelector('#feeForm').requestSubmit()")
+   assert p.locator("#feeReport .op-total td.n").all_inner_texts() == expected
+   assert "13,000" in p.inner_text("#feeReport .final .v")
    print_sample('short')
-   p.select_option("#feeReportMode","full");p.uncheck("#feeReportDue")
+   p.uncheck("#feeReportDue")
+   assert [v.split()[0] for v in p.locator("#feeReport .op-summary td.n").all_inner_texts()] == expected
+   p.check("#feeReportDue")
+   p.check("#feeReportMode [value=full]");p.uncheck("#feeReportDue")
+   assert p.locator('#feeReport .tc .op-total td.n').all_inner_texts()==expected[:2]
+   assert p.locator('#feeReport .tb .op-total td.n').all_inner_texts()==['0','0']
    snap('full')
    print_sample('full')
    snap('paper',"document.querySelector('#feeReport').scrollIntoView({block:'start'})")

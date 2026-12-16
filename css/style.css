@@ -366,11 +366,34 @@ details[open]>summary {margin-bottom:var(--s3)}
 .memo {margin:var(--s3);white-space:pre-wrap;border-inline-start:4px solid var(--warning)}
 #feeRemaining h2,#feeRemaining .brief {font-size:var(--lg);padding:var(--s3)}
 #feeRemaining table {--section:var(--branch);--tint:var(--branch-soft)}
-#feeRemaining td:nth-child(2) {white-space:nowrap}
+#feeRemaining td:nth-child(2):not(.n) {white-space:nowrap}
 #feeRemaining th.n {direction:rtl;font-family:var(--font)}
 #feeRemaining :is(th,td) {padding:var(--s2)}
 .operation-row td {font-weight:600;color:var(--branch);background:var(--branch-soft);border-inline-start:4px solid var(--branch)}
 #feeRemaining td.n {font-weight:650;color:var(--branch)}
+/* مجاميع فرعية منفصلة عن المبلغ النهائي */
+.fee-party .op-total,#feeRemaining .op-total td {
+ background:var(--tint);color:var(--section);font-weight:600;border-block-start:1px solid var(--section)
+}
+.fee-party .op-total {
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;
+ gap:var(--s2);margin-top:0;padding:var(--s3);border-radius:0 0 var(--round) var(--round);font-size:var(--sm)
+}
+.fee-party .op-total b {font-size:var(--md)}
+.fee-party .op-total small {display:block;font-weight:400;color:inherit}
+#feeRemaining .op-total td {background:var(--branch-soft);color:var(--branch);border-top-color:var(--branch)}
+.mode-picker,#feeReportMode {display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;flex:1 1 100%}
+.mode-picker label {
+ justify-content:center;padding:var(--s2);border:1px solid var(--line);border-radius:var(--round);
+ flex:1 1 auto;font-weight:600;color:var(--tone);background:var(--surface)
+}
+.mode-picker label:has(:checked) {border-color:var(--tone);background:var(--wash);color:var(--tone)}
+.mode-picker input:is([type=radio],[type=checkbox]) {accent-color:var(--tone)}
+#feeReportMode label:has(:checked) {background:var(--tone);color:var(--surface)}
+#feeReportMode input {accent-color:var(--surface)}
+#feeReportMode input:not(:checked) {accent-color:var(--tone)}
+.btn[data-fact=print],.btn[data-act=print] {flex-grow:2}
+.print-options .btn {background:var(--renew-soft);border-color:var(--renew);color:var(--renew)}
 /* Session, feedback, dialogs */
 .login-page {min-height:100dvh;display:grid;place-items:center;padding:var(--s4)}
 .login-shell {width:min(100%,27rem);text-align:center}

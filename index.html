@@ -456,14 +456,20 @@
                         <div class="page-text"><h2>تقرير الرسوم</h2><p>اختر تقريراً مفصّلاً أو مختصراً للطباعة والإضافة إلى إضبارة المحامي</p></div>
                     </div>
                     <div id="feeReportEmpty" class="card empty">
-                        <p>لم يُنشأ تقرير رسوم بعد. املأ البيانات في «حاسبة الرسوم» ثم اضغط «احسب وأنشئ التقرير». بعدها اختر «مختصرة» من قائمة «نسخة التقرير».</p>
+                        <p>لم يُنشأ تقرير رسوم بعد. املأ البيانات في «حاسبة الرسوم» ثم اضغط «احسب وأنشئ التقرير». بعدها اضغط «مختصرة» تحت «نسخة التقرير».</p>
                         <button type="button" class="btn primary" data-go="fcalc"><i class="ti ti-calculator"></i>إلى حاسبة الرسوم</button>
                     </div>
                     <div id="feeReportBox" hidden>
                         <div class="sticky-actions">
-                            <label>نسخة التقرير <select id="feeReportMode"><option value="full">عادية (مفصّلة)</option><option value="compact">مختصرة</option></select></label>
-                            <label class="check"><input type="checkbox" id="feeReportDue"> المتبقي فقط</label>
-                            <label class="check"><input type="checkbox" id="feeReportSigns" checked> إظهار التواقيع</label>
+                            <div class="mode-picker">
+                                <b>نسخة التقرير</b>
+                                <div id="feeReportMode" role="radiogroup" aria-label="نسخة التقرير">
+                                    <label class="tone-central"><input type="radio" name="reportLayout" value="full"><i class="ti ti-file-analytics"></i>مفصّلة</label>
+                                    <label class="tone-branch"><input type="radio" name="reportLayout" value="compact" checked><i class="ti ti-file-text"></i>مختصرة</label>
+                                </div>
+                                <label class="check tone-accent"><input type="checkbox" id="feeReportDue"> المتبقي فقط</label>
+                                <label class="check tone-renew"><input type="checkbox" id="feeReportSigns" checked> إظهار التواقيع</label>
+                            </div>
                             <button type="button" class="btn primary" data-fact="print"><i class="ti ti-printer"></i>طباعة / حفظ PDF</button>
                             <button type="button" class="btn" data-fact="download"><i class="ti ti-download"></i>تنزيل التقرير</button>
                             <button type="button" class="btn" data-fact="save"><i class="ti ti-device-floppy"></i>حفظ الحساب</button>
