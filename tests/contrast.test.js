@@ -31,6 +31,11 @@ for (const [,body] of blocks) {
     check(role,"surface");
   }
   for (let i=1;i<=9;i++) { check("c"+i,"c"+i+"-soft"); check("on-primary","c"+i); }
+  for (const role of ["central","branch"]) check("print-head-text","print-"+role);
+  check("print-year","print-y-row");
+  check("print-sub-ink","print-sub");
+  check("print-muted","print-card");
+  check("print-note","print-note-bg");
   check("print-head-text","print-head"); check("print-head-text","print-final");
   for (const bg of ["card","c-row","b-row","row","row-alt","sub","sum","op","note-bg"]) { check("print-text","print-"+bg); check("print-danger","print-"+bg); }
   for (const role of ["notice","balance","identity"]) check(role+"-text",role);

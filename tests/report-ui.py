@@ -101,7 +101,7 @@ def check_report(browser, url):
     for mode in ("full", "compact"):
         page.check(f'#feeReportMode [value={mode}]')
         assert "اسم الأب" not in report.inner_text()
-        assert report.locator(".ty").count() == int(mode == "full")
+        assert bool(report.locator(".ty").count()) == (mode == "full")
         page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
         assert page.locator("#printArea").inner_html() == report.inner_html()
         page.evaluate("window.dispatchEvent(new Event('afterprint'))")
@@ -143,7 +143,7 @@ def check_report(browser, url):
     form.locator("[type=submit]").click()
     assert "قرار خاص" in report.inner_text() and "قرار الفرع" in report.inner_text()
     for kind, text in [('new','قرار خاص'),('annualOnly','قرار الفرع')]:
-        line = report.locator(f'.op-total + .waiver-row [data-waiver="{kind}"]')
+        line = report.locator(f'.waivers .waiver-row [data-waiver="{kind}"]')
         assert text in line.inner_text()
         if kind == 'annualOnly': assert '2026' in line.inner_text() and 'الفرع' in line.inner_text()
     assert "ملاحظة عامة" in report.locator(".final ~ .note").last.inner_text()
@@ -152,10 +152,10 @@ def check_report(browser, url):
     page.uncheck("#feeReportDue")
     assert report.inner_text().count("سنوية سنة القيد 2018") == 1
     assert report.inner_text().count("إضبارة أخرى") == 1
-    assert report.locator(".ty tbody tr").first.inner_text().startswith("2019")
-    assert "2018" not in report.locator(".ty").inner_text()
-    assert 'قرار الفرع' in report.locator('.ty .total + .waiver-row').inner_text()
-    assert 'قرار خاص' in report.locator('.tc .op-total + .waiver-row').inner_text()
+    assert report.locator(".tc .year-title + tr").first.inner_text().startswith("2019")
+    assert not any("2018" in row for row in report.locator(".year-title ~ .item").all_inner_texts())
+    assert 'قرار الفرع' in report.locator('.waivers [data-waiver=annualOnly]').inner_text()
+    assert 'قرار خاص' in report.locator('.waivers [data-waiver=new]').inner_text()
 
     page.evaluate("go('fcalc')")
     form.locator(".fee-party details summary").first.click()
