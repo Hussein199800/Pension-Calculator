@@ -1,9 +1,9 @@
 {
   "name": "pension-calculator",
-  "version": "3.0.0",
+  "version": "4.0.0",
   "private": true,
   "description": "حاسبة المحامي: الراتب التقاعدي ومعونات التقاعد والوفاة، ورسوم الانتساب وإعادة القيد، مع تقارير مفصلة قابلة للطباعة",
   "scripts": {
-    "test": "node tests/calc.test.js && node tests/golden.test.js && node tests/fees.test.js && node tests/learn.test.js"
+    "test": "node tests/calc.test.js && node tests/golden.test.js && node tests/fees.test.js && node tests/learn.test.js && node tests/tokens.test.js && node tests/contrast.test.js"
   }
 }

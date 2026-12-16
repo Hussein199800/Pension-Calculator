@@ -272,6 +272,100 @@ def check_batch(browser, url):
     page.close()
 
 
+def check_personal_view(browser, url):
+    page = browser.new_page(viewport={"width":390,"height":844})
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.set_default_timeout(6000)
+    page.route("https://**/*", lambda route: route.abort())
+    page.goto(url + "/#fcalc")
+    page.fill("#loginUser", "admin")
+    page.fill("#loginPass", "1234")
+    page.click("#loginForm [type=submit]")
+    for k,v in {"name":"اسم تجريبي طويل للمراجعة", "joinDate":"2026-02-15", "birthDate":"1995-01-01"}.items():
+        page.fill(f'#feeForm [name="{k}"]',v)
+    page.click("#rptInfo summary")
+    page.fill("#feeForm [name=notes]", "ملاحظة أولى\nملاحظة ثانية")
+    page.wait_for_selector("#feeRemaining .memo")
+    page.wait_for_selector("#toasts .feedback")
+    assert "المسودة" in page.inner_text("#toasts")
+    amount = page.inner_text(".due-banner strong")
+    page.click("#feeForm [data-fact=save]")
+    assert "المعاملة" in page.inner_text("#toasts")
+    data = """() => ['pc.fees.v1','pc.cases.v1','pc.settings.v1','pc.feeSettings.v1'].map(k=>localStorage.getItem(k))"""
+    before = page.evaluate(data)
+    page.click("#viewBtn")
+    for field, value in [("scale","large"), ("density","tight"), ("start","fcases"), ("appearance","dark")]:
+        page.select_option("#"+field, value)
+    page.check("#still")
+    page.click("#viewPanel .primary")
+    assert page.inner_text(".due-banner strong") == amount
+    for w in [320,390,768,1280]:
+        page.set_viewport_size({"width":w,"height":850})
+        assert page.evaluate("document.documentElement.scrollWidth") <= w
+    page.click("#feeForm [type=submit]")
+    assert page.inner_text("#feeReport .final .v") == amount
+    page.select_option('[data-format=feeReport] select', "l")
+    page.check('[data-format=feeReport] input')
+    page.select_option("#feeReportMode","full")
+    assert page.locator("#feeReport .rpt.fs-l.economy").count() == 1
+    page.click("[data-format=feeReport] button")
+    page.keyboard.press("Escape")
+    assert not page.locator(".reading").count()
+    page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+    assert page.inner_html("#printArea") == page.inner_html("#feeReport")
+    assert page.evaluate(data) == before
+    with page.expect_download() as exported:
+        page.click('#feeReportBox [data-fact=download]')
+    offline = browser.new_page(viewport={"width":320,"height":720}, offline=True)
+    offline.set_content(exported.value.path().read_text())
+    offline.evaluate("document.fonts.ready")
+    assert offline.inner_text('.rpt .final .v') == amount
+    assert offline.evaluate("document.documentElement.scrollWidth") <= 320
+    assert "data:font/woff;base64," in offline.content()
+    offline.close()
+    for section, field in [('settings','#setOrg'),('fsettings','#fsOrg')]:
+        page.evaluate("s => go(s)",section)
+        page.fill(field,'مسودة إعدادات')
+        page.evaluate("go('help')")
+        page.evaluate("s => go(s)",section)
+        assert page.input_value(field) == 'مسودة إعدادات'
+    assert page.evaluate(data) == before
+    page.evaluate("history.replaceState(null,'','/')")
+    page.reload()
+    page.wait_for_selector('[data-page="fcases"]')
+    assert page.get_attribute("html","data-scale") == "large"
+    page.keyboard.press("Control+k")
+    page.fill("#jumpSearch","حاسبة الراتب")
+    page.press("#jumpSearch","Enter")
+    assert "انتقلت" in page.inner_text("#toasts")
+    for k,v in {"name":"اختبار التقاعد","joinDate":"1992-01-01","birthDate":"1960-01-01",
+                "retirementDate":"2026-01-01","serviceStart":"1992-01-01"}.items():
+        page.fill(f'#caseForm [name="{k}"]',v)
+    page.click("#caseForm [type=submit]")
+    page.select_option('[data-format=report] select', "s")
+    assert page.locator("#report .rpt.fs-s").count() == 1
+    assert page.evaluate(data) == before
+    page.click("#viewBtn")
+    page.uncheck("#notices")
+    page.click("#viewPanel .primary")
+    page.evaluate("go('fcalc')")
+    assert not page.locator("#toasts .feedback").count()
+    page.evaluate("""() => {
+        const set = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(k, v) {
+            if (k === 'pc.feesDraft.v1') throw new Error('quota');
+            return set.call(this, k, v);
+        };
+    }""")
+    page.fill("#feeForm [name=name]", "تعديل تجريبي")
+    page.wait_for_selector("#toasts .bad button")
+    assert "المسودة" in page.inner_text("#toasts .bad")
+    assert page.evaluate(data) == before
+    assert not errors, errors
+    page.close()
+
+
 if __name__ == "__main__":
     handler = partial(SimpleHTTPRequestHandler, directory=ROOT)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -281,6 +375,7 @@ if __name__ == "__main__":
                 browser = playwright.chromium.launch(executable_path=which("chromium"))
                 check_report(browser, f"http://127.0.0.1:{server.server_port}")
                 check_batch(browser, f"http://127.0.0.1:{server.server_port}")
+                check_personal_view(browser, f"http://127.0.0.1:{server.server_port}")
                 browser.close()
         finally:
             server.shutdown()
