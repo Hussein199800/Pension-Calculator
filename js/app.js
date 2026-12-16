@@ -10,7 +10,7 @@
 "use strict";
 
 const C = window.PensionCalc, Rp = window.PensionReport;
-const APP_VERSION = "4.1.0";
+const APP_VERSION = "4.2.0";
 const KEY_CASES = "pc.cases.v1", KEY_SET = "pc.settings.v1", KEY_DRAFT = "pc.draft.v1", KEY_USERS = "pc.users.v1", KEY_SESSION = "pc_session", KEY_THEME = "pc_theme";
 /* مفاتيح قسم الرسوم (جديدة، منفصلة عن حالات التقاعد) */
 const KEY_FEES = "pc.fees.v1", KEY_FDRAFT = "pc.feesDraft.v1", KEY_FSET = "pc.feeSettings.v1";
@@ -251,6 +251,14 @@ function go(sec, quiet) {
         b.classList.toggle("on", on);
         if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
+    const tabs = $("#sectionTabs");
+    tabs.hidden = sec === "help" || sec === "backup";
+    tabs.setAttribute("aria-label",p.group);
+    for (const tab of tabs.querySelectorAll("button")) {
+        tab.dataset.go = (sec.startsWith("f") ? "f" : "") + tab.dataset.go.replace(/^f/, "");
+        if (tab.dataset.go === sec) tab.setAttribute("aria-current","page");
+        else tab.removeAttribute("aria-current");
+    }
     $("#topTitle").textContent = "حاسبة المحامي";
     $("#topSub").textContent = p.group;
     document.title = p.title + " · حاسبة المحامي";

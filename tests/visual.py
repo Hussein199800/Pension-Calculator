@@ -9,7 +9,7 @@ out = Path(sys.argv[1])
 root = Path(sys.argv[2]) if len(sys.argv)>2 else Path(__file__).resolve().parents[1]
 out.mkdir(parents=True,exist_ok=True)
 problems=[]
-sizes=[(360,800),(768,1024),(1280,840),(320,720),(390,844),(844,390),(820,1180),(1366,900)]
+sizes=[(360,800),(768,1024),(1280,840),(320,720),(390,844),(844,390),(820,1180),(1366,900),(1024,768),(1920,1080)]
 if len(sys.argv)>3: sizes=[s for s in sizes if str(s[0]) in sys.argv[3:]]
 audit="""() => {
 const issues=[];
@@ -88,6 +88,10 @@ with sync_playwright() as pw:
     }"""%(i,i))
     if name=='age':
      snap('age-grid',"() => {const grid=document.querySelector('#fsGrid').parentElement;grid.scrollIntoView({block:'center'});grid.scrollLeft=-450;grid.scrollTop=120}")
+   p.evaluate("go('settings')")
+   for i in range(1,5):
+    snap('settings-'+str(i),f"document.querySelector('[aria-controls=pension-panel-{i}]').click()")
+    assert p.evaluate("document.activeElement.id")==f'pension-panel-{i}'
    snap('calc',"go('calc')")
    p.evaluate("document.querySelector('#caseForm [data-act=save]').click()")
    snap('pension',"document.querySelector('#caseForm').requestSubmit()")
@@ -102,9 +106,12 @@ with sync_playwright() as pw:
    p.evaluate("document.querySelector('#batchPanel').open=false")
    for name in ['fee-person','fee-dates','exemptBox','noteTitle']:
     snap(name,"document.getElementById('"+name+"').scrollIntoView({block:'start'})")
+   expected = ["2,550", "950", "9,500"]
+   assert p.inner_text('#statementAmount bdi') == '13,000'
+   assert p.locator('.desktop-breakdown bdi').all_text_contents() == expected
+   assert p.locator('#statementFunds bdi').all_text_contents() == ['10,000','3,000']
    snap('second-step',"document.querySelector('#operation-traineeToMaster').scrollIntoView({block:'start'})")
    snap('identity',"document.querySelector('.ledger-head').scrollIntoView({block:'center'})")
-   expected = ["2,550", "950", "9,500"]
    assert p.locator("#feeRemaining .op-total td.n").all_inner_texts() == expected
    assert p.locator("#fees-central .op-total bdi").all_inner_texts() == ["2,550","950","6,500"]
    assert "جدول 2023" in p.locator("#fees-central .op-total").first.inner_text()
@@ -171,13 +178,15 @@ with sync_playwright() as pw:
     snap('op-'+op,"document.querySelector('#feeLive').scrollIntoView({block:'start'})")
    # Stress the layout only. Never feed synthetic figures back to the calculator.
    p.evaluate("""() => {
-    for(const e of document.querySelectorAll('#feeRemaining td.n,.due-banner strong,.ledger-links b'))
+    for(const e of document.querySelectorAll('#feeRemaining td.n,.due-banner strong,.ledger-links b,#statementAmount bdi,#statementFunds bdi,.desktop-breakdown bdi'))
       e.textContent='123,456,789,012,345';
     document.documentElement.dataset.scale='large'
    }""")
    for problem in p.evaluate(audit):problems.append([key,'large',problem])
    assert p.evaluate("document.querySelector('#feeRemaining').scrollWidth <= document.querySelector('#feeRemaining').clientWidth+1")
+   assert p.evaluate("""() => [...document.querySelectorAll('.statement,.op-number,.operation-step,.op-title,.desktop-breakdown')].every(e=>e.scrollWidth<=e.clientWidth+1)"""), key
    p.set_viewport_size({'width':h,'height':w})
+   assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'), key
    assert p.input_value('#feeForm [name=name]').startswith('اختبار')
    p.close()
    (out/'issues.json').write_text(json.dumps(problems,ensure_ascii=False))

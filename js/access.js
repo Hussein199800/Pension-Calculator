@@ -12,6 +12,13 @@ const Access = (() => {
     media.addEventListener("change",autoTheme);
     autoTheme();
 
+    $(".pension-jumps").onclick = e => {
+        const button = e.target.closest("button[aria-controls]");
+        if (!button) return;
+        const panel = document.getElementById(button.getAttribute("aria-controls"));
+        panel.focus({preventScroll:true});
+        panel.scrollIntoView({block:"start"});
+    };
     function tab(id) {
         for (const button of $$("[data-fs-tab]")) {
             const active = button.dataset.fsTab === String(id);

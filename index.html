@@ -21,10 +21,10 @@
     <meta name="description" content="حساب الراتب التقاعدي ومعونات التقاعد والوفاة ورسوم الانتساب وإعادة القيد للمحامين مع تقارير مفصلة للإضبارة">
 
     <meta name="theme-color">
-    <script src="css/tokens.js?v=4.1.0"></script>
-    <link rel="stylesheet" href="css/icons.css?v=4.1.0">
+    <script src="css/tokens.js?v=4.2.0"></script>
+    <link rel="stylesheet" href="css/icons.css?v=4.2.0">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <link rel="stylesheet" href="css/style.css?v=4.1.0">
+    <link rel="stylesheet" href="css/style.css?v=4.2.0">
 </head>
 
 <body>
@@ -119,13 +119,19 @@
         </aside>
 
         <main class="app-main">
+            <nav id="sectionTabs" aria-label="صفحات القسم" hidden>
+                <button type="button" data-go="fcalc"><i class="ti ti-calculator"></i>الحاسبة</button>
+                <button type="button" data-go="fcases"><i class="ti ti-folders"></i>الحالات</button>
+                <button type="button" data-go="freport"><i class="ti ti-file-invoice"></i>التقرير</button>
+                <button type="button" data-go="fsettings"><i class="ti ti-adjustments"></i>الإعدادات</button>
+            </nav>
             <div class="main-content" id="main" tabindex="-1">
 
                 <!-- ============ الحاسبة ============ -->
                 <section data-page="calc">
                     <div class="page-title">
                         <span class="page-icon"><i class="ti ti-calculator"></i></span>
-                        <div class="page-text"><h2>حساب الراتب التقاعدي</h2><p>أدخل بيانات المحامي والتواريخ، والحساب علينا</p></div>
+                        <div class="page-text"><h2>حساب الراتب التقاعدي</h2><p>أدخل بيانات المحامي، ثم اختر نوع التقاعد وراجع ملخص الحالة.</p></div>
                         <span class="badge" id="caseBadge">حالة جديدة</span>
                     </div>
 
@@ -288,11 +294,27 @@
 
                 <!-- ============ الرسوم: الحاسبة ============ -->
                 <section data-page="fcalc" hidden>
-                    <div class="page-title">
-                        <span class="page-icon"><i class="ti ti-receipt"></i></span>
-                        <div class="page-text"><h2>حساب رسوم الانتساب وإعادة القيد</h2><p>اختر العملية، ثم أدخل بيانات المحامي لمراجعة الرسوم.</p></div>
-                        <span class="badge" id="feeBadge">حساب جديد</span>
-                    </div>
+                    <header class="statement" aria-labelledby="statementName">
+                        <svg class="court" aria-hidden="true" viewBox="0 0 180 154" fill="none" stroke="currentColor" stroke-linejoin="round">
+                            <defs>
+                                <g id="column"><path d="M-8 0h16v3H-8zM-6 5H6M-4 7l-1 50h10L4 7M-2 8v46M1 8v46M-7 59H7v3H-7z"/></g>
+                                <pattern id="engrave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4L4 0" opacity=".42"/></pattern>
+                            </defs>
+                            <g opacity=".38"><circle cx="80" cy="83" r="76"/><circle cx="80" cy="83" r="69" stroke-dasharray="1 3" stroke-width="4"/><circle cx="80" cy="83" r="63"/></g>
+                            <path d="M5 65L80 29l75 36Z" class="court-engraving"/>
+                            <path d="M16 64L80 34l64 30Z" class="court-inset"/>
+                            <path d="M1 65h158v5H1zM6 73h148M1 138h158v4H1zM-4 145h168v4H-4zM-10 152h180" stroke-width="1.5"/>
+                            <g transform="translate(0 75)"><use href="#column" x="18"/><use href="#column" x="42"/><use href="#column" x="66"/><use href="#column" x="94"/><use href="#column" x="118"/><use href="#column" x="142"/></g>
+                            <g stroke-width="1.6"><path d="M80 42v18m-6 0h12M65 48h30m-26 0-5 8h10l-5-8m22 0-5 8h10l-5-8"/><circle cx="80" cy="45" r="1.5"/></g>
+                        </svg>
+                        <div class="statement-text">
+                            <div class="statement-kicker">حاسبة الرسوم <span id="feeBadge">حساب جديد</span></div>
+                            <h2 id="statementName">الانتساب وإعادة القيد</h2>
+                            <button type="button" id="statementAmount" data-jump="feeRemaining" hidden></button>
+                            <p id="statementHint">اختر العملية وأكمل بياناتها لعرض المتبقي.</p>
+                        </div>
+                        <div id="statementFunds" hidden></div>
+                    </header>
 
                     <details class="card" id="batchPanel">
                         <summary><i class="ti ti-users-group"></i>عمليات جماعية من Excel</summary>
@@ -304,7 +326,7 @@
                         </div>
                         <div class="scope-row"><span class="scope-label">جهة التحصيل</span>
                                 <div class="seg fund-choice" id="batchScope" role="radiogroup" aria-label="نطاق الحساب">
-                                    <label data-fund="both"><input type="radio" name="batchFund" value="both" checked><i class="ti ti-category"></i><span>مركزية + فرع</span></label>
+                                    <label data-fund="both"><input type="radio" name="batchFund" value="both" checked><i class="ti ti-category"></i><span>الجهتان</span></label>
                                     <label data-fund="central"><input type="radio" name="batchFund" value="central"><i class="ti ti-building"></i><span>مركزية فقط</span></label>
                                     <label data-fund="branch"><input type="radio" name="batchFund" value="branch"><i class="ti ti-route"></i><span>فرع فقط</span></label>
                                 </div>
@@ -326,7 +348,7 @@
                     <form id="feeForm" autocomplete="off" novalidate>
                         <div class="form-fields">
                         <div class="card fee-step" id="fee-operations">
-                            <h3><i class="ti ti-category"></i>نوع العملية والنطاق<span class="step-no">1</span></h3>
+                            <h3><i class="ti ti-category"></i>نوع العملية والنطاق</h3>
                             <div class="row fee-tools">
                                 <label class="check"><input id="quickFees" type="checkbox" checked> حساب سريع</label>
                                 <button type="button" class="note-link" data-jump="feeNotes"><i class="ti ti-edit"></i>ملاحظة التقرير</button>
@@ -334,12 +356,12 @@
                             <div class="scope-row">
                                 <span class="scope-label">نطاق الحساب:</span>
                                 <div class="seg fund-choice" id="feeScope" role="radiogroup" aria-label="نطاق الحساب">
-                                    <label data-fund="both"><input type="radio" name="scope" value="both" checked><i class="ti ti-category"></i><span>مركزية + فرع</span></label>
+                                    <label data-fund="both"><input type="radio" name="scope" value="both" checked><i class="ti ti-category"></i><span>الجهتان</span></label>
                                     <label data-fund="central"><input type="radio" name="scope" value="central"><i class="ti ti-building"></i><span>مركزية فقط</span></label>
                                     <label data-fund="branch"><input type="radio" name="scope" value="branch"><i class="ti ti-route"></i><span>فرع فقط</span></label>
                                 </div>
                             </div>
-                            <p class="hint-line">يمكن اختيار أكثر من عملية. لإضافة سنوات محددة، اختر «رسوم سنوية» معها.</p>
+                            <p class="hint-line">اختر عملية أو أكثر، ثم انتقل إلى تفاصيلها.</p>
                             <div class="types ftypes" role="group" aria-label="نوع العملية">
                                 <label class="type"><input type="checkbox" name="kinds" value="new" checked><span><b>انتساب جديد</b><small>حسب العمر وجدول سنة الانتساب، مع الرسوم السنوية</small></span></label>
                                 <label class="type"><input type="checkbox" name="kinds" value="secStruck"><span><b>مشطوب أمني</b><small>الرسوم السنوية من 2011 حتى سنة القرار</small></span></label>
@@ -356,7 +378,7 @@
                         </div>
 
                         <div class="card fee-step" id="fee-person">
-                            <h3><i class="ti ti-user"></i>بيانات المحامي<span class="step-no">2</span></h3>
+                            <h3><i class="ti ti-user"></i>بيانات المحامي</h3>
                             <div class="fee-lookup">
                                 <label for="findLawyer"><i class="ti ti-user-search"></i> تعبئة من حساب محفوظ</label>
                                 <input id="findLawyer" type="search" placeholder="ابحث باسم المحامي أو رقم الإضبارة أو العضوية">
@@ -523,9 +545,14 @@
                 <section data-page="settings" hidden>
                     <div class="page-title">
                         <span class="page-icon"><i class="ti ti-adjustments"></i></span>
-                        <div class="page-text"><h2>إعدادات الراتب التقاعدي</h2><p>خاصة بقسم التقاعد فقط. عند صدور زيادة جديدة أضف سطراً بتاريخ نفاذها، وكل شهر يُحسب بالقيمة النافذة فيه</p></div>
+                        <div class="page-text"><h2>إعدادات الراتب التقاعدي</h2><p>أضف الزيادة بتاريخ نفاذها ليُحسب كل شهر بالقيمة السارية فيه.</p></div>
                     </div>
-                    <div class="card">
+                    <div class="fs-actions">
+                        <button type="button" class="btn primary big" id="saveSettings"><i class="ti ti-device-floppy"></i>حفظ الإعدادات</button>
+                        <button type="button" class="btn big" id="resetSettings"><i class="ti ti-restore"></i>استعادة الافتراضي</button>
+                    </div>
+                <nav class="pension-jumps" aria-label="انتقال إلى إعدادات التقاعد"><button type="button" aria-controls="pension-panel-1">الطباعة</button><button type="button" aria-controls="pension-panel-2">المعاش</button><button type="button" aria-controls="pension-panel-3">المعونة</button><button type="button" aria-controls="pension-panel-4">القواعد</button></nav>
+                    <div class="card" id="pension-panel-1" tabindex="-1">
                         <h3><i class="ti ti-printer"></i>التقرير والطباعة</h3>
                         <div class="grid g2 form-g">
                             <label class="field"><span>اسم الجهة (يظهر في رأس التقرير)</span><input id="setOrg" placeholder="مثال: نقابة المحامين – فرع ... – خزانة التقاعد"></label>
@@ -537,17 +564,17 @@
                         <p class="fee-sub">التوقيعات أسفل التقرير</p>
                         <div class="sign-editor" id="pSigns"></div>
                     </div>
-                    <div class="card">
+                    <div class="card" id="pension-panel-2" tabindex="-1">
                         <h3><i class="ti ti-cash"></i>قيمة المعاش التقاعدي الكامل (30 سنة)</h3>
                         <div class="table-wrap"><table class="edit" id="pensionTbl"><thead><tr><th>نافذ اعتباراً من</th><th>القيمة (ل.س)</th><th>ملاحظة</th><th></th></tr></thead><tbody></tbody></table></div>
                         <button type="button" class="btn sm" data-addrow="pensionTbl"><i class="ti ti-plus"></i>إضافة قيمة</button>
                     </div>
-                    <div class="card">
+                    <div class="card" id="pension-panel-3" tabindex="-1">
                         <h3><i class="ti ti-gift"></i>قيمة معونة التقاعد والوفاة الكاملة</h3>
                         <div class="table-wrap"><table class="edit" id="aidTbl"><thead><tr><th>نافذ اعتباراً من</th><th>القيمة (ل.س)</th><th>ملاحظة</th><th></th></tr></thead><tbody></tbody></table></div>
                         <button type="button" class="btn sm" data-addrow="aidTbl"><i class="ti ti-plus"></i>إضافة قيمة</button>
                     </div>
-                    <div class="card">
+                    <div class="card" id="pension-panel-4" tabindex="-1">
                         <h3><i class="ti ti-math-function"></i>قواعد الحساب</h3>
                         <div class="grid g2 form-g">
                             <label class="field"><span>تاريخ الفصل بين نظامي المعونة</span><input type="date" id="setCutoff"></label>
@@ -562,17 +589,13 @@
                             <p class="hint-line" data-wide><i class="ti ti-lock"></i> حصة واحدة لخزانة التقاعد في معاش الورثة ثابتة دائماً (رأي المختص) ولا تُعطَّل.</p>
                         </div>
                     </div>
-                    <div class="row">
-                        <button type="button" class="btn primary big" id="saveSettings"><i class="ti ti-device-floppy"></i>حفظ إعدادات التقاعد</button>
-                        <button type="button" class="btn big" id="resetSettings"><i class="ti ti-restore"></i>استعادة القيم الافتراضية</button>
-                    </div>
-                </section>
+                    </section>
 
                 <!-- ============ الرسوم: الإعدادات ============ -->
                 <section data-page="fsettings" hidden>
                     <div class="page-title">
                         <span class="page-icon"><i class="ti ti-adjustments"></i></span>
-                        <div class="page-text"><h2>إعدادات الرسوم</h2><p>خاصة بقسم الانتساب والرسوم فقط. القيم الحالية هي المعتمدة في النقابة، وأي تعديل يُطبَّق على الحسابات الجديدة</p></div>
+                        <div class="page-text"><h2>إعدادات الرسوم</h2><p>تُطبّق تعديلات الجداول على الحسابات الجديدة.</p></div>
                     </div>
                     <div class="fs-actions">
                         <button type="button" class="btn primary big" id="fsSave"><i class="ti ti-device-floppy"></i>حفظ الإعدادات</button>
@@ -715,7 +738,7 @@
         </tr>
     </template>
     <template id="valRow">
-        <tr><td><input type="date" data-k="from"></td><td><input type="number" min="0" data-k="value" class="num-in"></td><td><input data-k="note"></td><td><button type="button" class="x" aria-label="حذف"><i class="ti ti-trash"></i></button></td></tr>
+        <tr><td data-caption="نافذ اعتباراً من"><input aria-label="نافذ اعتباراً من" type="date" data-k="from"></td><td data-caption="القيمة (ل.س)"><input aria-label="القيمة (ل.س)" type="number" min="0" data-k="value" class="num-in"></td><td data-caption="ملاحظة"><input aria-label="ملاحظة" data-k="note"></td><td><button type="button" class="x" aria-label="حذف"><i class="ti ti-trash"></i></button></td></tr>
     </template>
 
     <dialog id="viewPanel" class="sheet" aria-labelledby="viewTitle">
@@ -746,19 +769,19 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
     <div id="printArea" class="print-area"></div>
 
-    <script src="js/calc.js?v=4.1.0"></script>
-    <script src="js/letterhead.js?v=4.1.0"></script>
-    <script src="js/report.js?v=4.1.0"></script>
-    <script src="js/fees.js?v=4.1.0"></script>
-    <script src="js/xlsx-io.js?v=4.1.0"></script>
-    <script src="js/fees-learn.js?v=4.1.0"></script>
-    <script src="js/app.js?v=4.1.0"></script>
-    <script src="js/access.js?v=4.1.0"></script>
-    <script src="js/view.js?v=4.1.0"></script>
-    <script src="js/fee-batch.js?v=4.1.0"></script>
-    <script src="js/fees-ui.js?v=4.1.0"></script>
-    <script src="js/fees-settings.js?v=4.1.0"></script>
-    <script src="js/help.js?v=4.1.0"></script>
+    <script src="js/calc.js?v=4.2.0"></script>
+    <script src="js/letterhead.js?v=4.2.0"></script>
+    <script src="js/report.js?v=4.2.0"></script>
+    <script src="js/fees.js?v=4.2.0"></script>
+    <script src="js/xlsx-io.js?v=4.2.0"></script>
+    <script src="js/fees-learn.js?v=4.2.0"></script>
+    <script src="js/app.js?v=4.2.0"></script>
+    <script src="js/access.js?v=4.2.0"></script>
+    <script src="js/view.js?v=4.2.0"></script>
+    <script src="js/fee-batch.js?v=4.2.0"></script>
+    <script src="js/fees-ui.js?v=4.2.0"></script>
+    <script src="js/fees-settings.js?v=4.2.0"></script>
+    <script src="js/help.js?v=4.2.0"></script>
 </body>
 
 </html>
