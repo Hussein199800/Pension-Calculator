@@ -135,16 +135,16 @@ with sync_playwright() as pw:
    for fund, amount in [('central','10,000'),('branch','3,000')]:
     assert p.locator('#feeReport .due-list .fund-'+fund).count()
     assert p.inner_text('#feeReport .fund-split .fund-'+fund+' bdi') == amount
-   assert p.locator('#feeReport .op-total + .waiver-row .waiver-line').evaluate_all('els=>els.map(e=>e.dataset.waiver)') == ['new','traineeToMaster']
+   assert p.locator('#feeReport .waivers .waiver-row .waiver-line').evaluate_all('els=>els.map(e=>e.dataset.waiver)') == ['new','traineeToMaster']
    assert p.inner_text('#feeReport .father-name strong') == 'وليد'
    print_sample('short')
    p.uncheck("#feeReportDue")
    assert [v.split()[0] for v in p.locator("#feeReport .op-summary td.n").all_inner_texts()] == expected
    p.check("#feeReportDue")
    p.check("#feeReportMode [value=full]");p.uncheck("#feeReportDue")
-   assert p.locator('#feeReport .tc .op-total td.n').all_inner_texts()==expected[:2]
-   assert p.locator('#feeReport .tb .op-total td.n').all_inner_texts()==['0','0']
-   assert p.locator('#feeReport .tb .op-total + .waiver-row').count()==2
+   assert p.locator('#feeReport .tc .op-total td.n').all_inner_texts()==expected[:2]+["6,500"]
+   assert p.locator('#feeReport .tb .op-total td.n').all_inner_texts()==['0','0','3,000']
+   assert p.locator('#feeReport .waivers .waiver-row').count()==2
    assert not p.locator('#feeReport .tc .waiver-row').count()
    snap('full')
    print_sample('full')
