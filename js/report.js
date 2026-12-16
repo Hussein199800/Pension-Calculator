@@ -8,7 +8,7 @@
  --ink:var(--print-text); --muted:var(--print-text); --bar:var(--print-central); --sheet:var(--paper);
  --shade:var(--print-shade); --rule:var(--print-line);
  color-scheme:light;direction:rtl;background:var(--sheet);color:var(--ink);text-align:right;
- font:var(--paper-size)/1.65 var(--font);font-variant-numeric:tabular-nums;
+ --font:var(--report-font);font:var(--paper-size)/1.65 var(--font);font-variant-numeric:tabular-nums;
  overflow-wrap:anywhere;max-width:58rem;padding:var(--s6);margin:auto
 }
 .rpt.fs-s {font-size:var(--paper-small)}
@@ -79,29 +79,21 @@
 .rpt.economy .lh-logo {filter:grayscale(1)}
 .rpt.economy :is(th,.total td) {border-block-width:2px}
 /* ألوان الأسطر: عادي، مجموع فرعي، مجموع، ملاحظة */
-.rpt.rpt.rpt th {background:var(--print-head);color:var(--print-head-text);border-bottom:0}
-.rpt.rpt tbody tr:where(:not(.waiver-row)) td {background:var(--print-row);font-weight:500}
-.rpt.rpt tbody tr:where(:not(.waiver-row)):nth-child(even) td {background:var(--print-row-alt)}
-.rpt.rpt tbody td.n {font-weight:700}
-.rpt.rpt tbody tr.operation-row td,.rpt.rpt tbody tr.grp td {background:var(--print-op);font-weight:700}
-.rpt.rpt tbody tr.op-total td {background:var(--print-sub);font-weight:700;border-block:2px solid var(--print-note)}
-.rpt.rpt tbody tr.total td {background:var(--print-sum);font-weight:800;border-block:2px solid var(--print-final);font-size:var(--print-heading)}
-.rpt.rpt .note.general-note,.rpt.rpt .ex-note {background:var(--print-note-bg);color:var(--print-danger);border:2px solid var(--print-danger)}
-.rpt.rpt .payment-block .final {background:var(--print-final);color:var(--print-head-text);border-color:var(--print-final)}
-.rpt.rpt .payment-block .final .v {color:var(--print-head-text)}
-.rpt.rpt .payment-block .final .fund-split>div {background:var(--sheet)}
-/* المركزية لون، والفرع لون، وبطاقة المحامي لون */
-.rpt.rpt tbody tr:has(.fund-central,.to-central) td,.rpt.rpt .sec-c+table tbody tr:not(.op-total,.total,.waiver-row) td,.rpt.rpt .sec-c+.brief+table tbody tr:not(.op-total,.total,.waiver-row) td {background:var(--print-c-row)}
-.rpt.rpt tbody tr:has(.fund-branch,.to-branch) td,.rpt.rpt .sec-b+table tbody tr:not(.op-total,.total,.waiver-row) td,.rpt.rpt .sec-b+.brief+table tbody tr:not(.op-total,.total,.waiver-row) td {background:var(--print-b-row)}
-.rpt.rpt h2.sec-c {background:var(--print-central);color:var(--print-head-text);padding:var(--s1) var(--s2)}
-.rpt.rpt h2.sec-b {background:var(--print-branch);color:var(--print-head-text);padding:var(--s1) var(--s2)}
-.rpt.rpt .lawyer-line.lawyer-line,.rpt.rpt .info tbody tr td {background:var(--print-card)}
-.rpt.rpt .lawyer-line.lawyer-line {border:2px solid var(--print-card-line)}
-.rpt.rpt .fund-split .fund-central {border:2px solid var(--print-central)}
-.rpt.rpt .fund-split .fund-branch {border:2px solid var(--print-branch)}
+.rpt table th:not(.fund-central,.fund-branch) {background:var(--print-head);color:var(--print-head-text)}
+.rpt tbody tr:nth-child(even):not(.operation-row,.grp,.total,.op-total,.waiver-row,.off) td:not(.k,.fund-central,.fund-branch) {background:var(--print-row-alt)}
+.rpt :is(td,th).fund-central {color:var(--print-central);background:var(--print-c-row)}
+.rpt :is(td,th).fund-branch {color:var(--print-branch);background:var(--print-b-row)}
+.rpt .lawyer-line {background:var(--print-card);border:0;border-inline-start:4px solid var(--print-card-line)}
+.rpt :is(.operation-row,.grp) td {background:var(--print-op);border-inline-start:3px solid var(--bar)}
+.rpt tr.op-total td {background:var(--print-sub);border-top:1px solid var(--bar)}
+.rpt tr.total td {background:var(--print-sum);border-block:2px solid var(--bar)}
+.rpt .payment-block .final {background:var(--print-final);color:var(--print-head-text);border-color:var(--print-final)}
+.rpt .payment-block .final .v {color:inherit}
+.rpt .payment-block .fund-split>div {background:var(--paper)}
+.rpt .general-note {background:var(--print-note-bg);border:0;border-inline-start:4px solid var(--print-note)}
 .rpt.economy {--print-c-row:var(--paper); --print-b-row:var(--paper); --print-row:var(--paper); --print-row-alt:var(--paper); --print-sub:var(--paper); --print-sum:var(--paper); --print-op:var(--paper); --print-note-bg:var(--paper); --print-card:var(--paper); --print-head:var(--paper); --print-final:var(--paper); --print-head-text:var(--print-text); --print-card-line:var(--print-text); --print-danger:var(--print-text)}
 .rpt.economy th {border-bottom:2px solid var(--ink)}
-.rpt.rpt.rpt.economy :is(h2.sec-c,h2.sec-b) {background:var(--paper);color:var(--print-text)}
+.rpt.economy :is(h2.sec-c,h2.sec-b) {background:var(--paper);color:var(--print-text)}
 @media screen and (max-width:48rem) {
  .rpt {padding:var(--s3);font-size:var(--md)}
  .rpt .lh-logo {width:4rem}

@@ -36,6 +36,17 @@
     const personalGrid = ageFields.parentElement;
 
     const annualKinds = ["annualOnly","new","secStruck","cancelSelf","omitted"];
+    const operationHints = {
+        new:"تاريخ القيد والعمر وخيارات الانتساب",
+        secStruck:"قرار إعادة القيد والسنوات المستحقة",
+        admStruck:"تاريخ الشطب ومدة الانقطاع",
+        cancelSelf:"تاريخ الترقين وآخر سنة مسدّدة",
+        reCancel:"تاريخ القرار ومدة الانقطاع",
+        omitted:"استعادة القيد والرسوم السابقة",
+        transfer:"براءة الذمة ورسوم النقل",
+        traineeToMaster:"تاريخ النقل ورسوم الأستذة",
+        annualOnly:"الفترة المطلوبة وإعفاء السنوات"
+    };
     function renderOperations() {
         const sc = scope(), ks = kinds();
         const cards = $("#exemptBox"), links = $("#operationLinks");
@@ -55,9 +66,12 @@
             card.className = "card operation-step";
             card.tabIndex = -1;
             card.setAttribute("aria-labelledby", card.id + "-title");
-            const heading = View.operation(k, F.KINDS[k]);
-            card.innerHTML = '<h3 id="' + card.id + '-title"><span class="op-number">العملية ' +
-                number + '</span>' + heading + '</h3><div class="grid g3 op-inputs"></div>';
+            const title = fform.querySelector('[name=kinds][value="' + k + '"]').closest("label");
+            const tone = Array.from(title.classList).find(c => c.startsWith("tone-"));
+            if (tone) card.classList.add(tone);
+            card.innerHTML = '<h3 id="' + card.id + '-title"><span class="op-number">العملية <bdi>' +
+                number + '</bdi></span><span class="op-title">' + esc(F.KINDS[k]) +
+                '<small>' + esc(operationHints[k]) + '</small></span></h3><div class="grid g3 op-inputs"></div>';
             cards.append(card);
             const grid = card.querySelector(".op-inputs");
             const shared = new Set();
@@ -212,7 +226,7 @@
         $("#moreInfo").open = ["motherName", "nationalId", "memberNo", "branch", "fileNo", "phone"].some(function (n) { return !!c[n]; });
         $("#rptInfo").open = !!(c.preparer || c.reviewer || c.receiptNo || c.receiptDate);
         if (typeof checkSame === "function") setTimeout(checkSame, 0);
-        $("#feeBadge").textContent = fCurrentId ? "حساب محفوظ: " + (c.name || "") : "حساب جديد";
+        $("#feeBadge").textContent = fCurrentId ? "من المحفوظات" : "حساب جديد";
         frefresh();
     }
 
@@ -301,8 +315,26 @@
         });
         const w = fform.elements.secBranchWaived; if (w) w.parentNode.lastChild.textContent = " إعفاء المشطوب الأمني من رسم إعادة القيد للفرع (" + n(X.brStruck) + ")";
     }
+    function statement(c, result) {
+        const ready = !result.errors.length;
+        $("#statementName").textContent = c.name || "الانتساب وإعادة القيد";
+        const amount = $("#statementAmount"), funds = $("#statementFunds");
+        amount.hidden = funds.hidden = !ready;
+        $("#statementHint").hidden = ready;
+        if (!ready) {
+            amount.textContent = funds.textContent = "";
+            return;
+        }
+        amount.innerHTML = '<span>المتبقي للدفع</span><strong><bdi>' + fmt(result.total) +
+            '</bdi> ل.س</strong><span>عرض التفاصيل ←</span>';
+        funds.innerHTML = ["central","branch"].filter(k => result.scope === "both" || k === result.scope)
+            .map(k => '<button type="button" data-jump="fees-' + k + '"><i aria-hidden="true" class="ti ti-' +
+                (k === "central" ? 'building' : 'route') + '"></i>' + (k === "central" ? "المركزية" : "الفرع") +
+                ' <bdi>' + fmt(result.summary[k].due) + '</bdi></button>').join("");
+    }
     function renderLive() {
         const c = fcollect(), R = compute(c), box = $("#feeLive");
+        statement(c,R);
         $("#feeJump").textContent = R.errors.length ? "عرض النتيجة" : "المتبقي " + fmt(R.total) + " ل.س";
         if (R.errors.length) {
             box.innerHTML = '<div class="res-head"><h3><i class="ti ti-calculator"></i>النتيجة</h3></div><p class="muted">' + R.errors.map(esc).join("<br>") + "</p>";
@@ -314,12 +346,15 @@
         const parties = ["central", "branch"].filter(fund => R.scope === "both" || R.scope === fund);
         const fundName = {central:"النقابة المركزية", branch:"الفرع"};
         const initials = (c.name || "").split(/\s+/).slice(0,2).map(part => part[0]).join(" ");
-        h += '<div class="ledger-head"><div class="client-id"><div class="monogram" aria-hidden="true">' + esc(initials || "§") +
+        const breakdown = '<div class="desktop-breakdown"><h3>المستحق حسب العملية</h3>' +
+            feeGroups(R).map(g => '<div>' + View.operation(g.kind,g.name) + '<span><bdi>' +
+                fmt(subtotal(g.items)) + '</bdi> ل.س</span></div>').join("") + '</div>';
+        h += '<div class="ledger-head">' + breakdown + '<div class="client-id"><div class="monogram" aria-hidden="true">' + esc(initials || "§") +
             '</div><div><small>اسم المحامي' + (c.fileNo ? " · إضبارة " + esc(c.fileNo) : "") + '</small><strong>' + esc(c.name || "لم يُدخل الاسم بعد") +
             '</strong><div class="operation-tags">' + R.ops.map(op => View.operation(op.kind,op.name)).join("") + '</div></div></div>' +
             '<div class="ledger-links">' + parties.map(fund => '<button type="button" data-jump="fees-' + fund + '" class="jump-' + fund + '">' +
                 fundName[fund] + ' <b>' + fmt(R.summary[fund].due) + '</b></button>').join("") +
-            '<button type="button" data-jump="feeRemaining">المتبقي <b>' + fmt(R.total) + '</b></button></div></div>';
+            '<button type="button" data-jump="feeRemaining">المتبقي للدفع <b><bdi>' + fmt(R.total) + '</bdi> ل.س</b></button></div></div>';
         if (rollback) h += '<button class="btn sm undo-fees" type="button" data-undo-fees>تراجع عن آخر تعديل لحالة الرسوم</button>';
         function feeRow(i) {
             const off = i.excluded || i.state !== "due";
@@ -562,10 +597,11 @@
         hint.className = "date-confirm";
         input.after(actions, hint);
     });
-    fform.addEventListener("click", function (e) {
+    fform.closest("[data-page]").addEventListener("click", function (e) {
         const jump = e.target.closest("[data-jump]");
         if (!jump) return;
         const target = document.getElementById(jump.dataset.jump);
+        if (!target) return;
         if (target === fform.elements.notes) {
             target.focus({preventScroll:true});
             target.scrollIntoView({block:"center"});
@@ -894,7 +930,7 @@
             /* التقرير يُفرَّغ عند فتح أي حساب آخر، فهو والنموذج للسجل نفسه دائماً */
             fCurrentId = c.id;
             if (fLastInput) fLastInput.id = c.id;
-            $("#feeBadge").textContent = "حساب محفوظ: " + c.name;
+            $("#feeBadge").textContent = "من المحفوظات";
             fsaveDraft(); checkSame();
             toast("محفوظ ✓ · المعاملة · " + esc(c.name), "ok");
         } else toast("تعذر الحفظ في هذا المتصفح. حمّل نسخة احتياطية.", "bad", 0, true);
