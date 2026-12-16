@@ -10,7 +10,7 @@
 "use strict";
 
 const C = window.PensionCalc, Rp = window.PensionReport;
-const APP_VERSION = "4.2.0";
+const APP_VERSION = "4.3.0";
 const KEY_CASES = "pc.cases.v1", KEY_SET = "pc.settings.v1", KEY_DRAFT = "pc.draft.v1", KEY_USERS = "pc.users.v1", KEY_SESSION = "pc_session", KEY_THEME = "pc_theme";
 /* مفاتيح قسم الرسوم (جديدة، منفصلة عن حالات التقاعد) */
 const KEY_FEES = "pc.fees.v1", KEY_FDRAFT = "pc.feesDraft.v1", KEY_FSET = "pc.feeSettings.v1";
@@ -221,6 +221,7 @@ async function changePassword() {
    التنقل
    ========================================================= */
 const PAGES = {
+    home: { title: "الرئيسية", group: "فرع إدلب" },
     calc: { title: "حاسبة الراتب التقاعدي", group: "الراتب التقاعدي" }, report: { title: "تقرير التقاعد", group: "الراتب التقاعدي" }, cases: { title: "حالات التقاعد", group: "الراتب التقاعدي" },
     settings: { title: "إعدادات التقاعد", group: "الراتب التقاعدي" },
     fcalc: { title: "حاسبة الرسوم", group: "الانتساب والرسوم" }, freport: { title: "تقرير الرسوم", group: "الانتساب والرسوم" }, fcases: { title: "حسابات الرسوم", group: "الانتساب والرسوم" },
@@ -252,7 +253,7 @@ function go(sec, quiet) {
         if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
     const tabs = $("#sectionTabs");
-    tabs.hidden = sec === "help" || sec === "backup";
+    tabs.hidden = sec === "home" || sec === "help" || sec === "backup";
     tabs.setAttribute("aria-label",p.group);
     for (const tab of tabs.querySelectorAll("button")) {
         tab.dataset.go = (sec.startsWith("f") ? "f" : "") + tab.dataset.go.replace(/^f/, "");
@@ -263,6 +264,7 @@ function go(sec, quiet) {
     $("#topSub").textContent = p.group;
     document.title = p.title + " · حاسبة المحامي";
     closeNav();
+    if (sec === "home") resetHome();
     if (sec === "cases") renderCases();
     if (sec === "settings") openSettings(sec, fillSettings);
     if (sec === "backup") renderBackupInfo();
@@ -553,6 +555,7 @@ function debounce(fn, ms) { let t; return function () { clearTimeout(t); t = set
 
 function fill(c) {
     form.reset();
+    $$("details", form).forEach(panel => panel.open = false);
     legacyPaymentStart = c.paymentStartDate || "";
     /* تاريخ قرار قيد مستقل من الإصدار الأول: يبقى محفوظاً ويُستعمل لشرط العمر كما كان */
     legacyRegDecision = c.registrationDecisionDate && c.registrationDecisionDate !== c.joinDate ? c.registrationDecisionDate : "";
@@ -616,6 +619,76 @@ document.addEventListener("click", async function (e) {
 });
 
 const TYPE_NAME = { ordinary: "تقاعد عادي", health: "تقاعد صحي", heirs: "معاش ورثة" };
+function openPensionCase(c) {
+    fill(c); saveDraft(); go("calc"); toast("فُتحت الحالة", "ok", 2000);
+}
+
+// The home page reads the existing records only on demand.
+function resetHome() {
+    $("#homeSearch").value = "";
+    $("#homeMatches").hidden = true;
+    $("#homeMatches").replaceChildren();
+    $("#homeRecent").open = false;
+    $("#homeRecent div").replaceChildren();
+    for (const [id, formId, key] of [["resumeFees","feeForm",KEY_FDRAFT],["resumePension","caseForm",KEY_DRAFT]]) {
+        const draft = load(key, {}) || {};
+        const active = document.getElementById(formId).elements.namedItem("name").value.trim() || draft.fileNo || draft.joinDate;
+        document.getElementById(id).textContent = active ? "متابعة المسودة ←" : "فتح الحاسبة ←";
+    }
+}
+function homeRecords(box, query) {
+    const norm = text => String(text ?? "").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
+        .replace(/[أإآ]/g,"ا").replace(/[ً-ْـ]/g,"").toLowerCase().trim();
+    const q = norm(query);
+    const records = [KEY_FEES,KEY_CASES].flatMap(key => load(key, []).map(c => ({key,c})))
+        .filter(({c}) => !q || [c.name,c.fileNo].some(v => norm(v).includes(q)))
+        .sort((a,b) => String(b.c.savedAt || "").localeCompare(String(a.c.savedAt || "")));
+    box.replaceChildren();
+    if (!records.length) box.textContent = q ? "لا توجد نتائج مطابقة." : "لا توجد معاملات محفوظة بعد.";
+    const limit = q ? 20 : 5;
+    for (const {key,c} of records.slice(0,limit)) {
+        const fees = key === KEY_FEES;
+        const row = document.createElement("div");
+        row.className = "case-row";
+        const info = document.createElement("div");
+        const title = document.createElement("b");
+        title.textContent = c.name || "بلا اسم";
+        const detail = document.createElement("small");
+        detail.textContent = [fees ? "الرسوم" : "التقاعد",c.fileNo && "إضبارة " + c.fileNo,
+            c.savedAt && new Date(c.savedAt).toLocaleDateString("ar-SY-u-nu-latn"),c.id].filter(Boolean).join(" · ");
+        info.append(title,detail);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn";
+        button.textContent = "فتح";
+        button.onclick = async () => {
+            if (!await confirmBox("فتح المعاملة", "ستحلّ هذه المعاملة محلّ المسودة الحالية في حاسبة " + (fees ? "الرسوم" : "التقاعد") + ".","فتح")) return;
+            const record = load(key, []).find(item => item.id === c.id);
+            if (!record) return toast("لم تعد المعاملة موجودة.", "bad");
+            if (fees) FeesUI.openCase(record);
+            else openPensionCase(record);
+        };
+        row.append(info,button);
+        box.append(row);
+    }
+    if (q && records.length>limit) box.append("تظهر أول 20 نتيجة. اكتب جزءاً أطول من الاسم أو رقم الإضبارة.");
+}
+$("#homeRecent").ontoggle = e => {
+    if (e.target.open) homeRecords($("#homeRecent div"), "");
+    else $("#homeRecent div").replaceChildren();
+};
+$("#homeSearch").oninput = e => {
+    const box = $("#homeMatches");
+    box.hidden = !e.target.value.trim();
+    box.replaceChildren();
+    if (!box.hidden) homeRecords(box, e.target.value);
+};
+$("#homeBatch").onclick = () => {
+    go("fcalc");
+    $("#batchPanel").open = true;
+    $("#batchPanel summary").focus();
+    $("#batchPanel").scrollIntoView({block:"center"});
+};
 function renderCases() {
     const q = ($("#caseSearch").value || "").trim().toLowerCase();
     const list = load(KEY_CASES, []).filter(function (c) { return !q || (c.name || "").toLowerCase().indexOf(q) >= 0 || (c.fileNo || "").toLowerCase().indexOf(q) >= 0 || (c.memberNo || "").toLowerCase().indexOf(q) >= 0; });
@@ -634,7 +707,7 @@ $("#casesList").addEventListener("click", async function (e) {
     const all = load(KEY_CASES, []);
     const find = function (id) { return all.find(function (x) { return x.id === id; }); };
     const o = e.target.closest("[data-open]"), r = e.target.closest("[data-rep]"), d = e.target.closest("[data-del]");
-    if (o) { fill(find(o.dataset.open)); saveDraft(); go("calc"); toast("فُتحت الحالة", "ok", 2000); }
+    if (o) openPensionCase(find(o.dataset.open));
     if (r) {
         const c = find(r.dataset.rep); fill(c); saveDraft();
         const out = compute(collect());

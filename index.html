@@ -21,10 +21,10 @@
     <meta name="description" content="حساب الراتب التقاعدي ومعونات التقاعد والوفاة ورسوم الانتساب وإعادة القيد للمحامين مع تقارير مفصلة للإضبارة">
 
     <meta name="theme-color">
-    <script src="css/tokens.js?v=4.2.0"></script>
-    <link rel="stylesheet" href="css/icons.css?v=4.2.0">
+    <script src="css/tokens.js?v=4.3.0"></script>
+    <link rel="stylesheet" href="css/icons.css?v=4.3.0">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <link rel="stylesheet" href="css/style.css?v=4.2.0">
+    <link rel="stylesheet" href="css/style.css?v=4.3.0">
 </head>
 
 <body>
@@ -67,13 +67,13 @@
 
         <header class="topbar">
             <button type="button" class="top-btn menu-btn" id="menuBtn" aria-label="فتح القائمة" aria-controls="sidebar" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-            <div class="top-brand">
+            <a class="top-brand" href="#home" data-go="home" aria-label="الصفحة الرئيسية">
                 <svg class="seal" data-seal viewBox="0 0 64 64" aria-hidden="true"></svg>
                 <div class="top-text">
                     <b id="topTitle">حاسبة المحامي</b>
                     <span id="topSub">فرع إدلب</span>
                 </div>
-            </div>
+            </a>
             <span class="sync-pill" title="المزامنة غير مفعّلة بعد"><i class="dot"></i><span>على هذا الجهاز</span></span>
             <button type="button" class="top-btn" id="jumpBtn" title="بحث في الأقسام (Ctrl K)" aria-label="بحث في الأقسام"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg></button>
             <button type="button" class="top-btn" id="viewBtn" title="تخصيص الواجهة" aria-label="تخصيص الواجهة"><svg viewBox="0 0 24 24"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
@@ -91,6 +91,7 @@
                 <button type="button" class="side-close" id="sideClose" aria-label="إغلاق القائمة"><i class="ti ti-x"></i></button>
             </div>
             <nav class="side-nav" id="sideNav">
+                <button type="button" data-sec="home"><i class="ti ti-category"></i><span class="nav-text"><b>الرئيسية</b><small>الحاسبتان وبحث المعاملات</small></span></button>
                 <p class="nav-group"><i class="ti ti-cash"></i>الراتب التقاعدي</p>
                 <button type="button" data-sec="calc"><i class="ti ti-calculator"></i><span class="nav-text"><b>حاسبة التقاعد</b><small>المعاش والمعونات</small></span></button>
                 <button type="button" data-sec="report"><i class="ti ti-file-text"></i><span class="nav-text"><b>تقرير التقاعد</b><small>تقرير التقاعد للإضبارة</small></span></button>
@@ -128,7 +129,37 @@
             <div class="main-content" id="main" tabindex="-1">
 
                 <!-- ============ الحاسبة ============ -->
-                <section data-page="calc">
+                <section data-page="home" hidden aria-labelledby="homeTitle">
+                    <header class="statement">
+                        <svg class="court" aria-hidden="true" viewBox="0 0 180 154" fill="none" stroke="currentColor" stroke-linejoin="round"><use href="#courtDrawing"/></svg>
+                        <div class="statement-text">
+                            <div class="statement-kicker">نقابة المحامين · فرع إدلب</div>
+                            <h2 id="homeTitle">حاسبة المحامي</h2>
+                            <p>اختر حاسبة أو ابحث عن معاملة محفوظة.</p>
+                        </div>
+                    </header>
+                    <div class="home-tools">
+                        <button class="card" type="button" data-go="fcalc">
+                            <i class="ti ti-file-invoice" aria-hidden="true"></i>
+                            <b>الانتساب والرسوم</b><small>القيد والنقل والرسوم السنوية</small>
+                            <span id="resumeFees">فتح الحاسبة ←</span>
+                        </button>
+                        <button class="card" type="button" data-go="calc">
+                            <i class="ti ti-calculator" aria-hidden="true"></i>
+                            <b>الراتب التقاعدي</b><small>العادي والصحي والورثة</small>
+                            <span id="resumePension">فتح الحاسبة ←</span>
+                        </button>
+                    </div>
+                    <button type="button" class="btn" id="homeBatch"><i class="ti ti-file-spreadsheet"></i>عمليات رسوم جماعية من Excel</button>
+                    <div class="card">
+                        <label class="field"><span><i class="ti ti-search"></i> بحث في الرسوم والتقاعد</span>
+                            <input type="search" autocomplete="off" id="homeSearch" placeholder="اسم المحامي أو رقم الإضبارة">
+                        </label>
+                        <div id="homeMatches" aria-live="polite" hidden></div>
+                        <details id="homeRecent"><summary>آخر المعاملات المحفوظة</summary><div></div></details>
+                    </div>
+                </section>
+                <section data-page="calc" hidden>
                     <div class="page-title">
                         <span class="page-icon"><i class="ti ti-calculator"></i></span>
                         <div class="page-text"><h2>حساب الراتب التقاعدي</h2><p>أدخل بيانات المحامي، ثم اختر نوع التقاعد وراجع ملخص الحالة.</p></div>
@@ -143,16 +174,21 @@
                             <div class="grid g3 form-g">
                                 <label class="field"><span>الاسم الكامل <b class="req">*</b></span><input name="name" placeholder="مثال: محمد أحمد العلي"></label>
                                 <label class="field"><span>اسم الأب</span><input name="fatherName"></label>
-                                <label class="field"><span>اسم الأم</span><input name="motherName"></label>
                                 <label class="field"><span>تاريخ الميلاد <b class="req">*</b></span><input type="date" name="birthDate"></label>
-                                <label class="field"><span>مكان الميلاد</span><input name="birthPlace"></label>
-                                <label class="field"><span>الرقم الوطني</span><input name="nationalId" inputmode="numeric" class="num-in"></label>
-                                <label class="field"><span>رقم العضوية في النقابة</span><input name="memberNo" class="num-in"></label>
-                                <label class="field"><span>الفرع</span><input name="branch" placeholder="مثال: فرع دمشق"></label>
                                 <label class="field"><span>رقم الإضبارة</span><input name="fileNo" class="num-in"></label>
-                                <label class="field"><span>رقم الهاتف</span><input name="phone" inputmode="tel" class="num-in"></label>
-                                <label class="field wide"><span>العنوان</span><input name="address"></label>
                             </div>
+                            <details class="more-info">
+                                <summary>تفاصيل إضافية للمحامي</summary>
+                                <div class="grid g3 form-g">
+                                    <label class="field"><span>اسم الأم</span><input name="motherName"></label>
+                                    <label class="field"><span>مكان الميلاد</span><input name="birthPlace"></label>
+                                    <label class="field"><span>الرقم الوطني</span><input name="nationalId" inputmode="numeric" class="num-in"></label>
+                                    <label class="field"><span>رقم العضوية في النقابة</span><input name="memberNo" class="num-in"></label>
+                                    <label class="field"><span>الفرع</span><input name="branch" placeholder="مثال: فرع دمشق"></label>
+                                    <label class="field"><span>رقم الهاتف</span><input name="phone" inputmode="tel" class="num-in"></label>
+                                    <label class="field wide"><span>العنوان</span><input name="address"></label>
+                                </div>
+                            </details>
                         </div>
 
                         <div class="card">
@@ -187,7 +223,7 @@
 
                         <div class="card">
                             <h3><i class="ti ti-hourglass"></i>مدة الممارسة</h3>
-                            <p class="hint-line">تبدأ المدة من تاريخ حلف اليمين، ولا يُحسب من التمرين أكثر من 3 سنوات. وتُستبعد: سنوات الشطب، سنوات ترقين القيد، مدة الاستبعاد لعدم دفع الرسوم (م21)، مدة المنع من مزاولة المهنة (م86/ج)، والسنوات غير المثبتة.</p>
+                            <details class="more-info"><summary>كيف تُحسب مدة الممارسة؟</summary><p class="hint-line">تبدأ المدة من تاريخ حلف اليمين، ولا يُحسب من التمرين أكثر من 3 سنوات. وتُستبعد: سنوات الشطب، سنوات ترقين القيد، مدة الاستبعاد لعدم دفع الرسوم (م21)، مدة المنع من مزاولة المهنة (م86/ج)، والسنوات غير المثبتة.</p></details>
                             <div class="seg" id="serviceSeg">
                                 <button type="button" data-mode-btn="dates" class="on">حساب من التواريخ</button>
                                 <button type="button" data-mode-btn="manual">إدخال المدة الصافية يدوياً</button>
@@ -219,7 +255,7 @@
 
                         <div class="card" data-types="heirs">
                             <h3><i class="ti ti-users-group"></i>الورثة وأفراد الأسرة</h3>
-                            <p class="hint-line">أدخل جميع أفراد الأسرة؛ يحدد البرنامج من يستحق المعاش ومن يستحق معونة الوفاة مع ذكر السبب.</p>
+                            <details class="more-info"><summary>كيف يُحدّد المستحقون؟</summary><p class="hint-line">أدخل جميع أفراد الأسرة؛ يحدد البرنامج من يستحق المعاش ومن يستحق معونة الوفاة مع ذكر السبب.</p></details>
                             <div class="table-wrap"><table class="edit" id="heirTable">
                                 <thead><tr><th>الاسم</th><th>الصلة</th><th>تاريخ الميلاد</th><th>حالات خاصة</th><th></th></tr></thead>
                                 <tbody></tbody>
@@ -300,12 +336,12 @@
                                 <g id="column"><path d="M-8 0h16v3H-8zM-6 5H6M-4 7l-1 50h10L4 7M-2 8v46M1 8v46M-7 59H7v3H-7z"/></g>
                                 <pattern id="engrave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 4L4 0" opacity=".42"/></pattern>
                             </defs>
-                            <g opacity=".38"><circle cx="80" cy="83" r="76"/><circle cx="80" cy="83" r="69" stroke-dasharray="1 3" stroke-width="4"/><circle cx="80" cy="83" r="63"/></g>
+                            <g id="courtDrawing"><g opacity=".38"><circle cx="80" cy="83" r="76"/><circle cx="80" cy="83" r="69" stroke-dasharray="1 3" stroke-width="4"/><circle cx="80" cy="83" r="63"/></g>
                             <path d="M5 65L80 29l75 36Z" class="court-engraving"/>
                             <path d="M16 64L80 34l64 30Z" class="court-inset"/>
                             <path d="M1 65h158v5H1zM6 73h148M1 138h158v4H1zM-4 145h168v4H-4zM-10 152h180" stroke-width="1.5"/>
                             <g transform="translate(0 75)"><use href="#column" x="18"/><use href="#column" x="42"/><use href="#column" x="66"/><use href="#column" x="94"/><use href="#column" x="118"/><use href="#column" x="142"/></g>
-                            <g stroke-width="1.6"><path d="M80 42v18m-6 0h12M65 48h30m-26 0-5 8h10l-5-8m22 0-5 8h10l-5-8"/><circle cx="80" cy="45" r="1.5"/></g>
+                            <g stroke-width="1.6"><path d="M80 42v18m-6 0h12M65 48h30m-26 0-5 8h10l-5-8m22 0-5 8h10l-5-8"/><circle cx="80" cy="45" r="1.5"/></g></g>
                         </svg>
                         <div class="statement-text">
                             <div class="statement-kicker">حاسبة الرسوم <span id="feeBadge">حساب جديد</span></div>
@@ -751,7 +787,7 @@
                 <label>المسافات<select id="density"><option value="regular">مريحة</option><option value="tight">مضغوطة</option></select></label>
             </div>
             <div class="view-group">
-                <label>صفحة البداية<select id="start"><option value="calc">حاسبة التقاعد</option><option value="fcalc">حاسبة الرسوم</option><option value="cases">حالات التقاعد</option><option value="fcases">حالات الرسوم</option></select></label>
+                <label>صفحة البداية<select id="start"><option value="home">الرئيسية</option><option value="calc">حاسبة التقاعد</option><option value="fcalc">حاسبة الرسوم</option><option value="cases">حالات التقاعد</option><option value="fcases">حالات الرسوم</option></select></label>
                 <label>إشعارات التنقّل والتعديل<input type="checkbox" role="switch" id="notices"></label>
                 <label>تقليل الحركة<input type="checkbox" role="switch" id="still"></label>
             </div>
@@ -769,19 +805,19 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
     <div id="printArea" class="print-area"></div>
 
-    <script src="js/calc.js?v=4.2.0"></script>
-    <script src="js/letterhead.js?v=4.2.0"></script>
-    <script src="js/report.js?v=4.2.0"></script>
-    <script src="js/fees.js?v=4.2.0"></script>
-    <script src="js/xlsx-io.js?v=4.2.0"></script>
-    <script src="js/fees-learn.js?v=4.2.0"></script>
-    <script src="js/app.js?v=4.2.0"></script>
-    <script src="js/access.js?v=4.2.0"></script>
-    <script src="js/view.js?v=4.2.0"></script>
-    <script src="js/fee-batch.js?v=4.2.0"></script>
-    <script src="js/fees-ui.js?v=4.2.0"></script>
-    <script src="js/fees-settings.js?v=4.2.0"></script>
-    <script src="js/help.js?v=4.2.0"></script>
+    <script src="js/calc.js?v=4.3.0"></script>
+    <script src="js/letterhead.js?v=4.3.0"></script>
+    <script src="js/report.js?v=4.3.0"></script>
+    <script src="js/fees.js?v=4.3.0"></script>
+    <script src="js/xlsx-io.js?v=4.3.0"></script>
+    <script src="js/fees-learn.js?v=4.3.0"></script>
+    <script src="js/app.js?v=4.3.0"></script>
+    <script src="js/access.js?v=4.3.0"></script>
+    <script src="js/view.js?v=4.3.0"></script>
+    <script src="js/fee-batch.js?v=4.3.0"></script>
+    <script src="js/fees-ui.js?v=4.3.0"></script>
+    <script src="js/fees-settings.js?v=4.3.0"></script>
+    <script src="js/help.js?v=4.3.0"></script>
 </body>
 
 </html>

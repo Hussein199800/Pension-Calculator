@@ -223,8 +223,7 @@
         fCurrentId = c.id || null;
         currentBatch = c.batch || null;
         renderOperations();
-        $("#moreInfo").open = ["motherName", "nationalId", "memberNo", "branch", "fileNo", "phone"].some(function (n) { return !!c[n]; });
-        $("#rptInfo").open = !!(c.preparer || c.reviewer || c.receiptNo || c.receiptDate);
+        $$("#moreInfo, #rptInfo, #feeLive details").forEach(panel => panel.open = false);
         if (typeof checkSame === "function") setTimeout(checkSame, 0);
         $("#feeBadge").textContent = fCurrentId ? "من المحفوظات" : "حساب جديد";
         frefresh();
@@ -987,7 +986,7 @@
         const all = load(KEY_FEES, []);
         const find = function (id) { return all.find(function (x) { return x.id === id; }); };
         const o = e.target.closest("[data-fopen]"), r = e.target.closest("[data-frep]"), d = e.target.closest("[data-fdel]");
-        if (o) { const c = find(o.dataset.fopen); ffill(c); fsaveDraft(); go("fcalc"); toast("فُتح الحساب", "ok", 2000); totalChanged(c); }
+        if (o) openCase(find(o.dataset.fopen));
         if (r) {
             const c = find(r.dataset.frep); ffill(c); fsaveDraft();
             const cc = fcollect(), errs = fvalidate(cc);
@@ -1101,7 +1100,11 @@
     ["name", "fatherName", "motherName", "fileNo"].forEach(function (n) { fform.elements[n].addEventListener("input", function () { clearTimeout(checkSame._t); checkSame._t = setTimeout(checkSame, 350); }); });
 
     /* ---------- الربط مع التنقل ---------- */
+    function openCase(c) {
+        ffill(c); fsaveDraft(); go("fcalc"); toast("فُتح الحساب", "ok", 2000); totalChanged(c);
+    }
     window.FeesUI = {
+        openCase,
         onPage: function (sec) {
             if (sec === "freport" && fLastInput) {
                 const c = fcollect();

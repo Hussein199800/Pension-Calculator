@@ -84,6 +84,22 @@ details[open]>summary {margin-bottom:var(--s3)}
 .bm-check {stroke:var(--accent)}
 .topbar,.side-head,.top-brand,.side-user,.side-actions,.side-warn,.nav-group,.sync-pill {display:flex;align-items:center;gap:var(--s2)}
 .topbar {padding:var(--s2) var(--s4);border-bottom:1px solid var(--divider);background:var(--surface);position:sticky;top:0;z-index:20}
+.top-brand {min-height:var(--hit);text-decoration:none;color:inherit}
+[data-page=home] {max-width:56rem;margin-inline:auto}
+.home-tools {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap)}
+.home-tools .card {display:grid;justify-content:stretch;justify-items:start;text-align:start;align-content:start;grid-template-rows:auto auto 1fr auto;gap:var(--s2);border-top:4px solid var(--primary)}
+.home-tools .card>* {margin:0}
+.home-tools .card:last-child {border-top-color:var(--central)}
+.home-tools .ti {font-size:var(--title);color:var(--primary)}
+.home-tools b {font-size:var(--lg)}
+.home-tools span {color:var(--primary)}
+.home-tools .card:last-child :is(span,i) {color:var(--central)}
+#homeBatch {color:var(--primary)}
+@media(max-width:23rem) {
+ .home-tools {grid-template-columns:1fr}
+ .home-tools .card {grid-template-columns:auto 1fr;grid-template-rows:auto auto auto}
+ .home-tools .ti {grid-row:1/4;align-self:center}
+}
 .top-brand,.side-brand,.side-user .nav-text {flex:1}
 .top-text,.side-brand,.nav-text {display:grid;text-align:start;line-height:1.45}
 .top-text>span,.sync-pill,.side-warn,.nav-group {font-size:var(--sm);color:var(--muted)}
@@ -129,9 +145,23 @@ details[open]>summary {margin-bottom:var(--s3)}
 .page-title {padding:var(--pad);background:var(--balance);color:var(--balance-text);border-radius:var(--radius);box-shadow:var(--shadow)}
 .page-title .btn.primary {background:var(--total);color:var(--balance);border-color:var(--total)}
 .page-title .badge {color:var(--total);background:var(--balance);border:1px solid var(--total)}
+/* Visible order keeps the same shade and number when the heirs step is skipped. */
+:is(#caseForm>.form-fields,[data-page=settings],[data-page=fsettings],#exemptBox)>.card:nth-child(1 of .card:not([hidden])) {--stage:var(--stage-1);--stage-ink:var(--stage-ink-1)}
+:is(#caseForm>.form-fields,[data-page=settings],[data-page=fsettings],#exemptBox)>.card:nth-child(2 of .card:not([hidden])) {--stage:var(--stage-2);--stage-ink:var(--stage-ink-2)}
+:is(#caseForm>.form-fields,[data-page=settings],[data-page=fsettings],#exemptBox)>.card:nth-child(3 of .card:not([hidden])) {--stage:var(--stage-3);--stage-ink:var(--stage-ink-3)}
+:is(#caseForm>.form-fields,[data-page=settings],[data-page=fsettings],#exemptBox)>.card:nth-child(4 of .card:not([hidden])) {--stage:var(--stage-4);--stage-ink:var(--stage-ink-4)}
+:is(#caseForm>.form-fields,[data-page=settings],[data-page=fsettings],#exemptBox)>.card:nth-child(5 of .card:not([hidden])) {--stage:var(--stage-5);--stage-ink:var(--stage-ink-5)}
+:is(#caseForm>.form-fields,[data-page=settings],[data-page=fsettings],#exemptBox)>.card:nth-child(n+6 of .card:not([hidden])) {--stage:var(--stage-6);--stage-ink:var(--stage-ink-6)}
+:is(#caseForm>.form-fields,[data-page=settings],[data-page=fsettings],#exemptBox)>.card>h3 {
+ margin:calc(-1 * var(--pad)) calc(-1 * var(--pad)) 0;
+ padding:var(--s3) var(--pad);
+ border-radius:var(--radius) var(--radius) 0 0;
+ background:var(--stage);color:var(--stage-ink);border:0
+}
+:is(#caseForm>.form-fields,[data-page=settings],[data-page=fsettings],#exemptBox)>.card>h3 .ti {background:none;color:inherit}
 #caseForm>.form-fields,[data-page=settings] {counter-reset:stage}
 :is(#caseForm>.form-fields,[data-page=settings])>.card>h3 {counter-increment:stage;display:grid;grid-template-columns:auto 1fr auto;font-size:var(--lg);align-items:center}
-:is(#caseForm>.form-fields,[data-page=settings])>.card>h3::before {content:counter(stage,decimal-leading-zero);display:grid;place-items:center;border-radius:var(--round);background:var(--balance);color:var(--total);font-size:var(--xl);min-width:3rem;min-height:3rem;line-height:1}
+:is(#caseForm>.form-fields,[data-page=settings])>.card>h3::before {content:counter(stage,decimal-leading-zero);display:grid;place-items:center;border-inline-end:1px solid currentColor;color:inherit;font-size:var(--xl);padding-inline-end:var(--s2);min-width:3rem;min-height:3rem;line-height:1}
 :is(#caseForm>.form-fields,[data-page=settings])>.card>h3 .ti {grid-column:3;grid-row:1}
 .pension-jumps {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--s1)}
 .pension-jumps button {padding-inline:var(--s1)}
@@ -357,9 +387,9 @@ details[open]>summary {margin-bottom:var(--s3)}
 #operationLinks:empty,.op-inputs:not(:has(>:not([hidden]))) {display:none}
 .operation-step,#annualWaivers {scroll-margin-top:5rem}
 .operation-step>h3 {display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s3);align-items:center;padding-bottom:var(--s4)}
-.op-title {font-size:var(--step-title);font-weight:700;color:var(--text);line-height:1.35}
-.op-title small {display:block;font-size:var(--sm);font-weight:400;color:var(--muted);margin-top:var(--s1);line-height:1.5}
-.op-number {display:grid;text-align:center;min-width:4.25rem;padding:var(--s2);background:var(--tone);color:var(--on-primary);border-radius:var(--round);font-size:var(--sm);font-weight:600}
+.op-title {font-size:var(--step-title);font-weight:700;color:inherit;line-height:1.35}
+.op-title small {display:block;font-size:var(--sm);font-weight:400;color:inherit;margin-top:var(--s1);line-height:1.5}
+.op-number {display:grid;text-align:center;min-width:4.25rem;padding-inline-end:var(--s3);color:inherit;border-inline-end:1px solid currentColor;font-size:var(--sm);font-weight:600}
 .op-number bdi {font:inherit;font-weight:700;font-size:var(--step-digit);line-height:1;font-variant-numeric:tabular-nums}
 .operation-step .shared-link {white-space:normal}
 .operation-step .ex-row {grid-column:1/-1}
@@ -506,7 +536,10 @@ details[open]>summary {margin-bottom:var(--s3)}
 .operation-choice:has([value=transfer]),.op-chip.tone-branch,[data-jump="operation-transfer"] {--op:var(--c7);--op-soft:var(--c7-soft)}
 .operation-choice:has([value=traineeToMaster]),.op-chip.tone-central,[data-jump="operation-traineeToMaster"] {--op:var(--c1);--op-soft:var(--c1-soft)}
 .operation-choice:has([value=annualOnly]),.op-chip.tone-annual,[data-jump="operation-annualOnly"] {--op:var(--c5);--op-soft:var(--c5-soft)}
-.report-note {border-inline-start:4px solid var(--warning)}
+.report-note,#caseForm .field:has([name=notes]) {border-inline-start:4px solid var(--warning);background:var(--warning-soft);color:var(--warning)}
+#caseForm .field:has([name=notes]) {padding:var(--s3);border-radius:var(--round)}
+#caseForm .field:has([name=notes])>span,.report-note p {color:var(--warning)}
+.report-note h3 .ti {background:none}
 .report-note h3,.report-note h3 .ti {color:var(--warning)}
 #feeRemaining .operation-row td {background:var(--surface);border-top:var(--s2) solid var(--canvas)}
 #feeRemaining .op-total td,.fee-party .op-total {background:var(--fees-soft);color:var(--primary)}

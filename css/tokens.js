@@ -3,6 +3,18 @@
   const tokens = `
 :root {
   color-scheme: light;
+  --stage-1:#103e32;
+  --stage-ink-1:#ffda91;
+  --stage-2:#23614f;
+  --stage-ink-2:#ffffff;
+  --stage-3:#397662;
+  --stage-ink-3:#ffffff;
+  --stage-4:#a6cdbb;
+  --stage-ink-4:#12362c;
+  --stage-5:#c8e0d3;
+  --stage-ink-5:#12362c;
+  --stage-6:#e1eee7;
+  --stage-ink-6:#12362c;
   --canvas:#f4f2eb;
   --surface:#fffdf8;
   --subtle:#f2f1eb;
@@ -95,6 +107,18 @@
 }
 :root[data-theme="dark"] {
   color-scheme:dark;
+  --stage-1:#183e34;
+  --stage-ink-1:#f7d490;
+  --stage-2:#235344;
+  --stage-ink-2:#f5fcf7;
+  --stage-3:#316956;
+  --stage-ink-3:#f5fcf7;
+  --stage-4:#447b69;
+  --stage-ink-4:#ffffff;
+  --stage-5:#94bfab;
+  --stage-ink-5:#102d24;
+  --stage-6:#c6dfd3;
+  --stage-ink-6:#102d24;
   --canvas:#101414;
   --surface:#191e1e;
   --subtle:#222a29;

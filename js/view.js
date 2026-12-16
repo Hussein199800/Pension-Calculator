@@ -2,7 +2,7 @@
 /* إعدادات مستقلة عن بيانات الحساب والتعرفة. */
 const View = (() => {
     const root = document.documentElement, panel = $("#viewPanel"), jump = $("#jumpPanel");
-    const defaults = {scale:"normal", density:"regular", start:"calc", notices:true, still:false};
+    const defaults = {scale:"normal", density:"regular", start:"home", notices:true, still:false};
     const controls = Object.keys(defaults);
     let preferences = {...defaults}, noticeTime = 0, draftTimer;
     const prefKey = () => "pc.view.v1." + me.id;
