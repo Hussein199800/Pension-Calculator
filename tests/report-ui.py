@@ -31,7 +31,7 @@ def check_report(browser, url):
     report = page.locator("#feeReport")
     page.uncheck("#feeReportDue")
     for mode in ("full", "compact"):
-        page.select_option("#feeReportMode", mode)
+        page.check(f'#feeReportMode [value={mode}]')
         assert report.locator(".ty").count() == int(mode == "full")
         page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
         assert page.locator("#printArea").inner_html() == report.inner_html()
@@ -73,7 +73,7 @@ def check_report(browser, url):
     assert "قرار خاص" in report.inner_text() and "قرار الفرع" in report.inner_text()
     assert "ملاحظة عامة" in report.locator(".final ~ .note").last.inner_text()
     assert "سنوية سنة القيد 2018" not in report.inner_text()
-    page.select_option("#feeReportMode", "full")
+    page.check('#feeReportMode [value=full]')
     page.uncheck("#feeReportDue")
     assert report.inner_text().count("سنوية سنة القيد 2018") == 1
     assert report.inner_text().count("إضبارة أخرى") == 1
@@ -122,27 +122,45 @@ def check_batch(browser, url):
     page.fill("#loginPass","1234")
     page.click("#loginForm [type=submit]")
     page.click("#batchPanel summary")
-    page.fill("#batchDate","2027-01-20")
-    def upload(rows):
-        page.evaluate("""rows => {
-            const data = XLSXIO.build([{name:'دفعة', rows:[['الاسم','العمر','تاريخ الانتساب','رقم الإضبارة','العمليات','من سنة','إلى سنة','تاريخ النقل للأساتذة'], ...rows]}]);
+    assert not page.locator("#batchDate").count()
+    def upload(rows, column="تاريخ الانتساب", duplicate=False):
+        page.evaluate("""([rows,column,duplicate]) => {
+            const data = XLSXIO.build([{name:'دفعة', rows:[['الاسم','العمر',column,'رقم الإضبارة',duplicate?'تاريخ القيد':'العمليات','من سنة','إلى سنة','تاريخ النقل للأساتذة'], ...rows]}]);
             const transfer = new DataTransfer();
             transfer.items.add(new File(data, 'example.xlsx'));
             const input = document.querySelector('#batchFile');
             input.files = transfer.files;
             return input.onchange();
-        }""", rows)
+        }""", [rows,column,duplicate])
         assert not errors, errors
     upload([["ناقص", ""],["تاريخ خاطئ", 30, "2027-02-30"]])
     assert page.is_hidden("#batchSave")
-    rows = [[f"منتسب تجريبي {i}", 27 + i % 24, "", f"ف{i}"] for i in range(100)]
+    upload([["أول",30,"2027-01-15"],["ثان",32,""]])
+    assert page.is_hidden("#batchSave") and "الصف 3" in page.inner_text("#batchInfo")
+    assert "تاريخ الانتساب ناقص" in page.inner_text("#batchInfo")
+    upload([["تاريخ خاطئ",30,"2027-02-30"]])
+    assert page.is_hidden("#batchSave")
+    upload([["عمودان",30,"2027-01-15","","2026-01-15"]], duplicate=True)
+    assert page.is_hidden("#batchSave") and "أكثر من عمود" in page.inner_text("#batchInfo")
+    upload([["اختبار الجهة",30,"2027-01-15"]])
+    amounts = {}
+    for fund in ("central", "branch", "both"):
+        page.click(f'#batchScope label[data-fund="{fund}"]')
+        amounts[fund] = int(page.inner_text("#batchPreview td.n").replace(",", ""))
+        assert page.inner_text("#batchPreview bdi") == "15/1/2027"
+    assert amounts["central"] + amounts["branch"] == amounts["both"]
+    rows = [[f"منتسب تجريبي {i}", 27 + i % 24, "2027-01-20", f"ف{i}"] for i in range(100)]
     rows[0][1:3] = ["٣٠", "21/01/2027"]
-    upload(rows + [rows[0]])
+    rows[1][2] = "٢٢/٠١/٢٠٢٧"
+    rows[2][2] = 46410.5  # Excel date with time
+    upload(rows + [rows[0]], "تاريخ القيد")
     assert page.inner_text("#batchSave") == "حفظ 100 معاملة", page.inner_text("#batchInfo")
     assert page.evaluate("document.documentElement.scrollWidth") <= 390
     page.click("#batchSave")
     page.wait_for_selector("#feeCasesList .case-row")
     assert page.locator("#feeCasesList .case-row").count() == 100
+    assert page.evaluate("""() => JSON.parse(localStorage.getItem('pc.fees.v1')).slice(0,3).map(c=>c.joinDate)""") == [
+        '2027-01-21','2027-01-22','2027-01-23']
     assert page.evaluate("""() => JSON.parse(localStorage.getItem('pc.fees.v1')).every(c => {
         const ref = FeesCalc.compute({...c,batch:null,joinDate:'2026-01-01',statusYear:'2026'});
         const live = FeesCalc.compute(c);
@@ -190,7 +208,6 @@ def check_batch(browser, url):
         ["نقل وسنوي", 32, "", "م1", "نقل المتمرن إلى جدول الأساتذة + رسوم سنوية", 2026, 2026, "2026-01-05"],
         ["نقل فقط", "", "", "م2", "النقل من فرع إلى آخر"],
     ]
-    page.fill("#batchDate","")
     upload([["خطأ",30,"2022-01-01","","عملية مجهولة"]])
     assert page.is_hidden("#batchSave")
     upload(mixed)
@@ -211,7 +228,7 @@ def check_batch(browser, url):
     page.locator("[data-frep]").first.click()
     assert "2018" in page.inner_text("#feeReport")
     for mode in ("full", "compact"):
-        page.select_option("#feeReportMode",mode)
+        page.check(f'#feeReportMode [value={mode}]')
         html = page.inner_html("#feeReport")
         assert all(word not in html for word in ["جماعي","فردي","دفعة","data-share-case", current[0][0]["batch"]["id"]])
     page.evaluate("go('fcases')")
@@ -284,7 +301,9 @@ def check_personal_view(browser, url):
     page.click("#loginForm [type=submit]")
     for k,v in {"name":"اسم تجريبي طويل للمراجعة", "joinDate":"2026-02-15", "birthDate":"1995-01-01"}.items():
         page.fill(f'#feeForm [name="{k}"]',v)
-    page.click("#rptInfo summary")
+    assert page.is_visible('#feeNotes')
+    page.click('#feeRemaining .note-link')
+    assert page.locator('#feeNotes').evaluate("el=>el===document.activeElement")
     page.fill("#feeForm [name=notes]", "ملاحظة أولى\nملاحظة ثانية")
     page.wait_for_selector("#feeRemaining .memo")
     page.wait_for_selector("#toasts .feedback")
@@ -307,7 +326,7 @@ def check_personal_view(browser, url):
     assert page.inner_text("#feeReport .final .v") == amount
     page.select_option('[data-format=feeReport] select', "l")
     page.check('[data-format=feeReport] input')
-    page.select_option("#feeReportMode","full")
+    page.check('#feeReportMode [value=full]')
     assert page.locator("#feeReport .rpt.fs-l.economy").count() == 1
     page.click("[data-format=feeReport] button")
     page.keyboard.press("Escape")

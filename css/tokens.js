@@ -3,6 +3,7 @@
   const tokens = `
 :root {
   color-scheme: light;
+  --renew:#5d4385; --renew-soft:#eee8fa; --annual:#804263; --annual-soft:#f9e6ef;
   --canvas:#f1f4f6; --surface:#fbfcfd; --subtle:#e8eef3; --field:#ffffff;
   --text:#192d3a; --muted:#455966; --line:#687986; --divider:#d1dbe1;
   --primary:#285777; --primary-hover:#1d415d; --on-primary:#f8fbff;
@@ -32,6 +33,7 @@
 }
 :root[data-theme="dark"] {
   color-scheme:dark;
+  --renew:#d6c1f6; --renew-soft:#382e53; --annual:#f6bed8; --annual-soft:#4c2b40;
   --canvas:#111b23; --surface:#1b2833; --subtle:#253643; --field:#14212c;
   --text:#e3ebef; --muted:#b2c3d0; --line:#8a9ca9; --divider:#384a58;
   --primary:#a8cbea; --primary-hover:#c3def3; --on-primary:#142e44;

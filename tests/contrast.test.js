@@ -25,7 +25,7 @@ for (const [,body] of blocks) {
     for (const fg of ["text","muted","primary","danger"]) check(fg,bg);
     for (const fg of ["focus","line"]) check(fg,bg,3);
   }
-  for (const role of ["fees","pension","central","branch","info","warning","accent","success","danger","exempt","cancel"]) {
+  for (const role of ["fees","pension","central","branch","info","warning","accent","success","danger","exempt","cancel","renew","annual"]) {
     check(role,role+"-soft");
     check(role,"surface");
   }

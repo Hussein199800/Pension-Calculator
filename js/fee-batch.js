@@ -2,7 +2,7 @@
 
 /* تُحفظ كل معاملة في القائمة العادية. لا نحتفظ بملف Excel أو بنسخة ثانية من السجل. */
 function setupFeeBatches({compute, key, toLatin, renderList}) {
-    const file = $("#batchFile"), date = $("#batchDate"), rate = $("#batchRate");
+    const file = $("#batchFile"), rate = $("#batchRate");
     const info = $("#batchInfo"), preview = $("#batchPreview"), save = $("#batchSave");
     const source = $("#feeSource"), batch = $("#feeBatch"), send = $("#batchExport");
     let rows = [], pending = [], request = 0, filename = "";
@@ -26,7 +26,8 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
     };
     const chooser = $("#batchKinds"), from = $("#batchFrom"), to = $("#batchTo");
     chooser.innerHTML = options.map(k => '<label><input type="checkbox" value="' + k + '"' +
-        (k === "new" ? " checked" : "") + '> ' + esc(F.KINDS[k]) + '</label>').join("");
+        (k === "new" ? " checked" : "") + '><b>' + esc(F.KINDS[k]) + '</b></label>').join("");
+    View.decorateChoices(chooser);
     function selected() { return Array.from(chooser.querySelectorAll(":checked"), el => el.value); }
     function template(kinds) {
         const columns = Object.keys(fields).filter(k => ["name","fileNo","operations"].includes(k) ||
@@ -45,30 +46,31 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
         const kinds = selected();
         $("#batchAnnual").hidden = !kinds.includes("annualOnly") && !rows.some(row =>
             key(row.cells.operations).includes(key(F.KINDS.annualOnly)));
-        $("#batchHelp").textContent = "بيانات الصف تتقدّم على القيم المشتركة. " +
+        $("#batchHelp").textContent = "استخدم عمود «تاريخ الانتساب» أو «تاريخ القيد». " +
             (kinds.includes("new") ? "للقيد أدخل العمر عند الانتساب أو تاريخ الميلاد. القيود قبل 2026 تتبع جداول سنتها. " : "") +
             ($("#batchAnnual").hidden ? "" : "اترك البداية فارغة للحساب من سنة قيد كل شخص. لا تتكرر سنوية القيد. للسنوي وحده اكتب العمر عند القيد إذا تجاوز 45. ") +
             "راجع أسماء العمليات في الورقة الثانية من النموذج.";
         review();
     }
-    function prepare(cells) {
+    function prepare(cells, date1904) {
         const text = k => String(cells[k] ?? "").trim();
         const numeric = k => toLatin(text(k));
         const names = text("operations").split(/[+،,]/).map(key);
         const requested = text("operations") ? names.map(n => options.find(k => key(F.KINDS[k]) === n)) : selected();
         const kinds = options.filter(k => requested.includes(k));
         const has = k => kinds.includes(k);
-        const c = {name:text("name"), fileNo:text("fileNo"), kinds, kind:kinds[0], scope:$("#batchScope").value,
+        const c = {name:text("name"), fileNo:text("fileNo"), kinds, kind:kinds[0], scope:$("#batchScope input:checked").value,
             yearState:{}, status:"other", batch:{rate:null}};
         const fail = message => ({c, problem:message});
         if (!c.name) return fail("الاسم ناقص");
         if (requested.includes(undefined)) return fail("عملية غير معروفة: " + text("operations"));
         if (!kinds.length) return fail("اختر عملية");
+        if (has("new") && !text("joinDate")) return fail("تاريخ الانتساب ناقص في صف المحامي");
         const use = k => kinds.some(op => needed[op].includes(k));
         for (const k of ["joinDate","birthDate","eventDate","decisionDate","masterDate"]) {
             if (!use(k)) continue;
-            const value = text(k) ? parseDay(cells[k]) : k === "joinDate" ? date.value : "";
-            if (!text(k) && !value) continue;
+            if (!text(k)) continue;
+            const value = parseDay(cells[k], date1904);
             const day = F.parseDate(value);
             if (!day || day.y > F.YEAR_MAX || day.y < (k === "birthDate" ? 1900 : F.YEAR_MIN))
                 return fail("تحقق من " + fields[k]);
@@ -101,9 +103,9 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
         return {c, problem:""};
     }
 
-    function parseDay(value) {
-        if (typeof value === "number" && Number.isInteger(value) && value > 0 && value < 100000)
-            return new Date((value - 25569) * 86400000).toISOString().slice(0,10);
+    function parseDay(value, date1904) {
+        if (typeof value === "number" && value > 0 && value < 100000)
+            return new Date((Math.floor(value) - (date1904 ? 24107 : 25569)) * 86400000).toISOString().slice(0,10);
         const raw = toLatin(String(value ?? "").trim());
         if (!raw) return "";
         const parts = raw.split(/[./-]/);
@@ -155,29 +157,34 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
             if (c.batch?.original) remember(c.batch.original);
         });
         const lines = [];
-        let errors = 0, skipped = 0;
-        for (const {cells, index} of rows) {
-            let {c, problem} = prepare(cells);
+        let errors = 0, skipped = 0, firstIssue = "";
+        for (const {cells, index, date1904} of rows) {
+            let {c, problem} = prepare(cells, date1904);
             const r = problem ? null : compute(c);
             if (r && r.errors.length) problem = r.errors.join(" ");
             let note;
-            if (problem) { errors++; note = problem; }
+            if (problem) {
+                errors++;
+                note = problem;
+                if (!firstIssue) firstIssue = "الصف " + index + " · " + problem;
+            }
             else if (duplicate(c)) { skipped++; note = "مكرر، لن يُحفظ"; }
             else {
                 c.savedTotal = r.total;
                 pending.push(c);
                 note = r.warnings.join(" ") || "جاهز";
             }
-            const label = c.kinds.map(k => F.KINDS[k]).join(" + ");
+            const label = c.kinds.map(k => View.operation(k,F.KINDS[k])).join(" ");
             const period = c.annFrom ? c.annFrom + "–" + c.annTo : "";
-            lines.push("<tr><td>" + index + "</td><td>" + esc(c.name) + "</td><td>" + esc(label) +
-                "</td><td>" + esc(c.ageDirect || r?.age?.raw || "—") + "</td><td>" + F.fmtDate(c.joinDate) +
-                '</td><td dir="ltr">' + esc(period || "—") + "</td><td>" + (problem ? "—" : F.fmt(r.total)) +
-                '</td><td class="' + (note === "جاهز" ? "" : "field-warn") + '">' + esc(note) + "</td></tr>");
+            lines.push("<tr><td><b>" + esc(c.name) + "</b><small>الصف " + index + "</small></td>" +
+                '<td data-title="تاريخ الانتساب"><bdi>' + F.fmtDate(c.joinDate) + '</bdi></td><td class="n" data-title="المتبقي ل.س">' + (problem ? "—" : F.fmt(r.total)) +
+                '</td><td data-title="الحالة" class="' + (note === "جاهز" ? "" : "field-warn") + '">' + esc(note) +
+                '</td><td>' + label + '</td><td data-title="العمر">' + esc(c.ageDirect || r?.age?.raw || "—") +
+                '</td><td dir="ltr" data-title="السنوي">' + esc(period || "—") + "</td></tr>");
         }
         info.textContent = filename + " · جاهز " + pending.length + " · مكرر " + skipped + " · أخطاء " + errors +
-            (errors ? " — صحّح الصفوف في الملف وأعد رفعه قبل الحفظ." : "");
-        preview.innerHTML = "<table><thead><tr><th>الصف</th><th>الاسم</th><th>العمليات</th><th>العمر</th><th>الانتساب</th><th>السنوي</th><th>المتبقي ل.س</th><th>الحالة</th></tr></thead><tbody>" + lines.join("") + "</tbody></table>";
+            (errors ? " — " + firstIssue + ". صحّح الصفوف في الملف وأعد رفعه قبل الحفظ." : "");
+        preview.innerHTML = "<table><thead><tr><th>المحامي</th><th>تاريخ الانتساب</th><th>المتبقي ل.س</th><th>الحالة</th><th>العمليات</th><th>العمر</th><th>السنوي</th></tr></thead><tbody>" + lines.join("") + "</tbody></table>";
         save.hidden = errors > 0 || !pending.length;
         save.textContent = "حفظ " + pending.length + " معاملة";
         return saved;
@@ -193,11 +200,17 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
             const book = await XLSXIO.read(await input.arrayBuffer());
             if (seq !== request) return;
             const [head = [], ...data] = book.sheets[0]?.rows || [];
-            const columns = Object.values(fields).map(label => head.findIndex(v => key(v) === key(label)));
+            const headers = head.map(v => {
+                const title = key(v);
+                return [key("تاريخ القيد"), key("تاريخ الانتساب (القيد)")].includes(title) ? key(fields.joinDate) : title;
+            });
+            const columns = Object.values(fields).map(label => headers.indexOf(key(label)));
+            if (headers.filter(v => v === key(fields.joinDate)).length > 1)
+                throw Error("يوجد أكثر من عمود لتاريخ الانتساب. اعتمد عموداً واحداً في الملف.");
             if (columns[0] < 0) throw Error("استخدم النموذج المرفق. يلزم عمود الاسم في الورقة الأولى.");
-            if (columns.some((j,i) => j !== -1 && head.filter(v => key(v) === key(Object.values(fields)[i])).length > 1))
+            if (columns.some((j,i) => j !== -1 && headers.filter(v => v === key(Object.values(fields)[i])).length > 1))
                 throw Error("عنوان عمود مكرر. راجع عناوين النموذج.");
-            rows = data.map((row,i) => ({cells:Object.fromEntries(Object.keys(fields).map((k,n) => [k,row[columns[n]]])), index:i+2}))
+            rows = data.map((row,i) => ({date1904:book.date1904, cells:Object.fromEntries(Object.keys(fields).map((k,n) => [k,row[columns[n]]])), index:i+2}))
                 .filter(row => Object.values(row.cells).some(v => String(v ?? "").trim()));
             if (!rows.length) throw Error("لا أسماء في الورقة الأولى.");
             configure();
@@ -208,7 +221,7 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
         }
     };
     chooser.onchange = configure;
-    date.onchange = rate.onchange = from.onchange = to.onchange = $("#batchScope").onchange = review;
+    rate.onchange = from.onchange = to.onchange = $("#batchScope").onchange = review;
     configure();
     save.onclick = () => {
         const before = JSON.stringify(pending);

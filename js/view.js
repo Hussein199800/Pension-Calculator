@@ -157,5 +157,32 @@ const View = (() => {
             if (e.key === "Escape" && paper.classList.contains("reading")) bar.querySelector("button").click();
         });
     }
-    return {init, start:() => preferences.start, notice, draft, format};
+    // نفس الرمز واللون للعملية عند اختيارها وفي النتائج والمحفوظات.
+    const operationStyles = new Map([
+        ["new", ["success","user-plus"]], ["secStruck", ["danger","user-shield"]],
+        ["admStruck", ["warning","briefcase"]], ["cancelSelf", ["cancel","calendar-minus"]],
+        ["reCancel", ["renew","restore"]], ["omitted", ["accent","hourglass"]],
+        ["transfer", ["branch","route"]], ["traineeToMaster", ["central","id-badge-2"]],
+        ["annualOnly", ["annual","calendar-dollar"]], ["exempt", ["exempt","discount-check"]],
+        ["ordinary", ["central","briefcase"]], ["health", ["danger","heart-rate-monitor"]],
+        ["heirs", ["renew","users-group"]]
+    ]);
+    function operation(kind, title) {
+        const [tone, icon] = operationStyles.get(kind) || ["cancel","file-text"];
+        return '<span class="op-chip tone-' + tone + '"><i class="ti ti-' + icon + '" aria-hidden="true"></i>' + esc(title) + '</span>';
+    }
+    function decorateChoices(container) {
+        for (const input of container.querySelectorAll("label>input")) {
+            const style = operationStyles.get(input.value);
+            if (!style) continue;
+            const label = input.closest("label");
+            label.classList.add("tone-" + style[0], "operation-choice");
+            const icon = document.createElement("i");
+            icon.className = "ti ti-" + style[1];
+            icon.setAttribute("aria-hidden","true");
+            label.prepend(icon);
+        }
+    }
+    document.querySelectorAll(".types").forEach(decorateChoices);
+    return {operation, decorateChoices, init, start:() => preferences.start, notice, draft, format};
 })();
