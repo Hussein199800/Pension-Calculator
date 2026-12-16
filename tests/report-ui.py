@@ -11,6 +11,50 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def check_inline_waivers(browser, url):
+    page = browser.new_page(viewport={"width":360, "height":800})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.add_init_script("""localStorage.setItem("pc.feesDraft.v1", JSON.stringify({
+        name:"اختبار الإعفاء", scope:"both", kinds:["new","traineeToMaster"],
+        joinDate:"2023-05-28", ageMode:"direct", ageDirect:"30", status:"other",
+        statusYear:"2026", masterDate:"2026-01-08"}))""")
+    page.goto(url + "/#fcalc")
+    page.fill("#loginUser","admin")
+    page.fill("#loginPass","1234")
+    page.click("#loginForm [type=submit]")
+    for kind, fund, reason in [("new","branch","قرار القيد"),("traineeToMaster","central","قرار النقل")]:
+        block = page.locator(f'label:has(>[name=kinds][value={kind}]) + .ex-row [data-ek={kind}]')
+        block.locator('[data-ef=reason]').fill(reason)
+        block.locator(f'[data-ef={fund}]').check()
+    assert page.locator('[data-ys=c2023]').input_value() == 'due'
+    page.select_option('[data-pick-year]', '2025')
+    page.check('[data-waive-year=c2025]')
+    page.fill('[data-year-reason=c2025]', 'قرار سنوي')
+    assert page.input_value('[data-reason=c2025]') == 'قرار سنوي'
+    assert page.input_value('[data-ys=c2025]') == 'exempt'
+    assert page.input_value('[data-ys=c2024]') == 'due'
+    page.select_option('[data-pick-year]', '2026')
+    page.select_option('[data-ys=b2026]', 'paid')
+    assert not page.locator('[data-waive-year=b2026]').count()
+    page.select_option('[data-ys=b2026]', 'due')
+    page.check('[data-waive-year=b2026]')
+    page.uncheck('[data-waive-year=b2026]')
+    assert page.input_value('[data-ys=b2026]') == 'due'
+    page.click('#feeForm [data-fact=save]')
+    page.evaluate("go('fcases')")
+    page.locator('[data-fopen]').first.click()
+    assert page.is_checked('[data-ek=new] [data-ef=branch]')
+    assert page.is_checked('[data-ek=traineeToMaster] [data-ef=central]')
+    page.select_option('[data-pick-year]', '2025')
+    assert page.input_value('[data-year-reason=c2025]') == 'قرار سنوي'
+    page.evaluate("document.querySelector('#feeForm').requestSubmit()")
+    for kind, reason in [('new','قرار القيد'),('traineeToMaster','قرار النقل'),('annualOnly','قرار سنوي')]:
+        assert reason in page.inner_text(f'#feeReport [data-waiver={kind}]')
+    assert not errors, errors
+    page.close()
+
+
 def check_report(browser, url):
     page = browser.new_page()
     errors = []
@@ -400,6 +444,7 @@ if __name__ == "__main__":
         try:
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(executable_path=which("chromium"))
+                check_inline_waivers(browser, f"http://127.0.0.1:{server.server_port}")
                 check_report(browser, f"http://127.0.0.1:{server.server_port}")
                 check_batch(browser, f"http://127.0.0.1:{server.server_port}")
                 check_personal_view(browser, f"http://127.0.0.1:{server.server_port}")

@@ -159,12 +159,12 @@ with sync_playwright() as pw:
    p.fill('#feeForm [name=name]','')
    snap('errors',"document.querySelector('#feeForm').requestSubmit()")
    p.fill('#feeForm [name=name]','اختبار اسم طويل ' * 7)
-   for op in p.locator('.ftypes input:enabled').evaluate_all('els=>els.map(e=>e.value)'):
+   for op in p.locator('.ftypes [name=kinds]:enabled').evaluate_all('els=>els.map(e=>e.value)'):
     p.evaluate("""op=>{
       const f=document.querySelector('#feeForm');
-      for(const e of f.querySelectorAll('.ftypes input'))e.checked=e.value===op;
+      for(const e of f.querySelectorAll('.ftypes [name=kinds]'))e.checked=e.value===op;
       for(const [k,v] of Object.entries({annFrom:'2023',annTo:'2026',decisionDate:'2026-02-11',eventDate:'2024-01-01',birthDate:'1990-01-01'}))f.elements[k].value=v;
-      f.querySelector('.ftypes input:checked').dispatchEvent(new Event('change',{bubbles:true}));
+      f.querySelector('.ftypes [name=kinds]:checked').dispatchEvent(new Event('change',{bubbles:true}));
     }""",op)
     snap('op-'+op,"document.querySelector('#feeLive').scrollIntoView({block:'start'})")
    # Stress the layout only. Never feed synthetic figures back to the calculator.

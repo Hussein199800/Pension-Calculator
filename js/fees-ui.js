@@ -30,27 +30,70 @@
     let excludeDup = [], exempt = {};
     /* الإعفاءات: لكل عملية مختارة خانتان (مركزية / فرع) وسبب */
     function renderExempt() {
-        const ks = kinds().filter(function (k) { return k !== "exempt" && k !== "annualOnly"; }), sc = scope(), box = $("#exemptBox");
-        if (!ks.length) { box.innerHTML = ""; return; }
+        const sc = scope(), ks = kinds();
+        $$("#exemptBox .ex-row").forEach(row => row.remove());
+        const annual = ["annualOnly","new","secStruck","cancelSelf","omitted"].find(k => ks.includes(k));
         const X = F.dataWith(feeSettings().data).flat;
         const BR = { secStruck: X.brStruck, admStruck: X.brStruck, reCancel: X.brReCancel, omitted: X.brOmitted, transfer: X.brTransfer, traineeToMaster: X.brMaster };
-        box.innerHTML = '<p class="fee-sub"><i class="ti ti-discount-check"></i> رسم الفرع والإعفاء <small class="muted">اترك المبلغ فارغاً لاعتماد رسم الفرع المحفوظ. تُضبط السنويات مستقلةً أدناه.</small></p>' +
-            ks.map(function (k) {
-                const e = exempt[k] || {};
-                const fee = sc !== "central" && (k in BR) ? '<label class="ex-fee"><span>رسم الفرع</span><input data-ef="brfee" inputmode="numeric" class="num-in" placeholder="' + fmt(BR[k]) + '" value="' + esc(brFee[k] || "") + '"></label>' : "";
-                return '<div class="ex-row" data-ek="' + k + '"><b>' + View.operation(k,F.KINDS[k]) + "</b>" + fee +
-                    (sc !== "branch" ? '<label class="check"><input type="checkbox" data-ef="central"' + (e.central ? " checked" : "") + "> معفى من المركزية</label>" : "") +
-                    (sc !== "central" ? '<label class="check"><input type="checkbox" data-ef="branch"' + (e.branch ? " checked" : "") + "> معفى من الفرع</label>" : "") +
-                    '<input data-ef="reason" aria-label="سبب الإعفاء" placeholder="سبب الإعفاء (اختياري)" value="' + esc(e.reason || "") + '"' + (e.central || e.branch ? "" : " hidden") + "></div>";
+        for (const k of ks) {
+            const label = fform.querySelector('[name=kinds][value="' + k + '"]').closest("label");
+            const e = exempt[k] || {};
+            const name = esc(F.KINDS[k]);
+            let fields = "";
+            if (!["annualOnly","cancelSelf","exempt"].includes(k)) {
+                const toggle = (fund, title) => '<label class="check" data-fund="' + fund + '"><input type="checkbox" data-ef="' +
+                    fund + '"' + (e[fund] ? " checked" : "") + '>إعفاء ' + title + '</label>';
+                if (sc !== "branch" && k !== "secStruck") fields += toggle("central","المركزية");
+                if (sc !== "central") fields += toggle("branch","الفرع");
+            }
+            if (fields) {
+                const fee = sc !== "central" && (k in BR) ? '<label class="ex-fee">رسم الفرع (الافتراضي ' +
+                    fmt(BR[k]) + ')<input data-ef="brfee" inputmode="numeric" class="num-in" placeholder="' +
+                    fmt(BR[k]) + '" value="' + esc(brFee[k] || "") + '"></label>' : "";
+                fields = '<div class="op-waiver" role="group" aria-label="إعفاء ' + name + '" data-ek="' + k + '">' +
+                    fields + '<label class="ex-fee">سبب الإعفاء (اختياري)<input data-ef="reason" value="' +
+                    esc(e.reason || "") + '"></label>' + fee + '</div>';
+            }
+            if (k === annual) fields += '<div id="annualWaivers" role="group" aria-label="إعفاء الرسوم السنوية"></div>';
+            if (fields) label.insertAdjacentHTML("afterend", '<div class="ex-row">' + fields + '</div>');
+        }
+    }
+
+    // The year controls mirror the computed rows, including the registration year.
+    // Never create a separate annual charge or override a paid/cancelled entry.
+    function showAnnualWaivers() {
+        const box = $("#annualWaivers");
+        if (!box) return;
+        const rows = $$("#feeLive select[data-ys]");
+        const years = [...new Set(rows.map(el => el.dataset.ys.slice(1)))].sort();
+        const current = box.querySelector("select")?.value;
+        const year = years.includes(current) ? current : years[0];
+        const title = '<b><i class="ti ti-discount-check"></i> إعفاء الرسوم السنوية حسب السنة</b>';
+        if (!year) {
+            box.innerHTML = title + '<span class="muted">تظهر الجهات والسنوات المتاحة بعد اكتمال بيانات الحساب.</span>';
+            return;
+        }
+        const focused = box.contains(document.activeElement) ? document.activeElement : null;
+        const key = focused?.dataset.waiveYear;
+        box.innerHTML = title + '<label class="annual-pick">السنة<select data-pick-year>' +
+            years.map(y => '<option' + (year === y ? ' selected' : '') + '>' + y + '</option>').join("") +
+            '</select></label>' + rows.filter(el => el.dataset.ys.slice(1) === year).map(el => {
+                const id = el.dataset.ys, central = id[0] === "c", fund = central ? "المركزية" : "الفرع";
+                const checked = el.value === "exempt";
+                if (!checked && el.value !== "due") return '<span>' + fund + ' · ' + esc(el.selectedOptions[0].textContent) + '</span>';
+                return '<label class="check" data-fund="' + (central ? "central" : "branch") +
+                    '"><input type="checkbox" data-waive-year="' + id + '"' + (checked ? " checked" : "") +
+                    '>إعفاء ' + fund + '</label>' + (checked ? '<label class="ex-fee">سبب إعفاء ' + fund +
+                    ' (اختياري)<input data-year-reason="' + id + '" value="' + esc(yearState[id]?.reason || "") + '"></label>' : "");
             }).join("");
+        if (focused) box.querySelector(key ? '[data-waive-year="' + key + '"]' : "select")?.focus({preventScroll:true});
     }
     function readExempt() {
         $$("#exemptBox [data-ek]").forEach(function (row) {
             const k = row.dataset.ek, c = row.querySelector("[data-ef=central]"), b = row.querySelector("[data-ef=branch]"), r = row.querySelector("[data-ef=reason]"), bf = row.querySelector("[data-ef=brfee]");
             if (bf) { const v = toLatin(bf.value.trim()); if (v) brFee[k] = v; else delete brFee[k]; }
             const e = { central: c ? c.checked : !!(exempt[k] || {}).central, branch: b ? b.checked : !!(exempt[k] || {}).branch, reason: r.value.trim() };
-            if (e.central || e.branch) exempt[k] = e; else delete exempt[k];
-            r.hidden = !(e.central || e.branch);
+            if (e.central || e.branch || e.reason) exempt[k] = e; else delete exempt[k];
         });
     }
     function fcollect() {
@@ -211,6 +254,7 @@
         $("#feeJump").textContent = R.errors.length ? "عرض النتيجة" : "المتبقي " + fmt(R.total) + " ل.س";
         if (R.errors.length) {
             box.innerHTML = '<div class="res-head"><h3><i class="ti ti-calculator"></i>النتيجة</h3></div><p class="muted">' + R.errors.map(esc).join("<br>") + "</p>";
+            showAnnualWaivers();
             return;
         }
         const howOpen = !!box.querySelector(".fee-breakdown[open]");
@@ -296,6 +340,7 @@
         const attr = ["data-ys", "data-dup", "data-is", "data-opp"].find(name => focused && focused.hasAttribute(name));
         const keep = attr ? "[" + attr + '="' + CSS.escape(focused.getAttribute(attr)) + '"]' : null;
         box.innerHTML = h;
+        showAnnualWaivers();
         box.querySelectorAll("[data-end]").forEach(el => { el.selectedIndex = el.options.length - 1; });
         if (keep) { const el = box.querySelector(keep); if (el) el.focus({preventScroll:true}); }
     }
@@ -352,6 +397,8 @@
         } else {
             yearState[key] = {s:(yearState[key] || {}).s || "paid", reason:value};
         }
+        const mirror = fform.querySelector('[data-year-reason="' + CSS.escape(key) + '"]');
+        if (mirror && mirror.value !== e.target.value) mirror.value = e.target.value;
         // Update only the summaries so typing never replaces the focused field.
         if ((itemState[key] || yearState[key] || {}).s === "exempt") {
             const R = compute(fcollect());
@@ -387,7 +434,18 @@
 
     fform.addEventListener("change", function (e) {
         if (e.target.closest("#feeLive") || e.target === lookup) return;
-        if (e.target.closest("#exemptBox")) { readExempt(); renderLive(); fsaveDraft(); return; }
+        if (e.target.closest("#annualWaivers")) {
+            const key = e.target.dataset.waiveYear;
+            if (key) {
+                const el = fform.querySelector('[data-ys="' + key + '"]');
+                if (el && ["due","exempt"].includes(el.value)) {
+                    el.value = e.target.checked ? "exempt" : "due";
+                    el.dispatchEvent(new Event("change", {bubbles:true}));
+                }
+            } else if (e.target.hasAttribute("data-pick-year")) showAnnualWaivers();
+            return;
+        }
+        if (e.target.closest("[data-ek]")) { readExempt(); renderLive(); fsaveDraft(); return; }
         if (e.target.id === "quickFees") store("pc.quickFees", e.target.checked);
         if (e.target.name === "scope") updateHints();
         if (e.target.name === "scope" || e.target.name === "kinds") renderExempt();
@@ -398,7 +456,18 @@
         if (e.target.closest("#feeLive")) return;
         if (e.target === lookup) return;
         if (e.target.classList.contains("num-in")) { const v = toLatin(e.target.value); if (v !== e.target.value) e.target.value = v; }
-        if (e.target.closest("#exemptBox")) readExempt();
+        if (e.target.closest("#annualWaivers")) {
+            const key = e.target.dataset.yearReason;
+            if (key) {
+                const input = fform.querySelector('[data-reason="' + key + '"]');
+                if (input) {
+                    input.value = e.target.value;
+                    input.dispatchEvent(new Event("input", {bubbles:true}));
+                }
+            }
+            return;
+        }
+        if (e.target.closest("[data-ek]")) readExempt();
         clearTimeout(fform._t); fform._t = setTimeout(function () { renderLive(); fsaveDraft(); }, 300);
     });
 
