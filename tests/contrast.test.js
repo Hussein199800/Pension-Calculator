@@ -21,6 +21,7 @@ for (const [,body] of blocks) {
     assert.ok(ratio>=min,fg+" on "+bg+" = "+ratio.toFixed(2));
     n++;
   }
+  for (let i=1;i<=6;i++) check("stage-ink-"+i,"stage-"+i);
   for (const bg of ["canvas","surface","subtle","field"]) {
     for (const fg of ["text","muted","primary","danger"]) check(fg,bg);
     for (const fg of ["focus","line"]) check(fg,bg,3);
