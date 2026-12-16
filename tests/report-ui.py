@@ -23,8 +23,21 @@ def check_inline_waivers(browser, url):
     page.fill("#loginUser","admin")
     page.fill("#loginPass","1234")
     page.click("#loginForm [type=submit]")
+    page.fill('#feeForm [name=fatherName]', 'وليد <اختبار>')
+    assert page.locator('#exemptBox > section').evaluate_all('els=>els.map(e=>e.id)') == ['operation-new','operation-traineeToMaster']
+    assert page.input_value('#operation-new [name=joinDate]') == "2023-05-28"
+    assert page.input_value('#operation-traineeToMaster [name=masterDate]') == "2026-01-08"
+    annual = page.locator('#feeForm [name=kinds][value=annualOnly]')
+    annual.check()
+    assert page.locator('#operation-annualOnly #annualWaivers').count() == 1
+    assert page.locator('#operation-annualOnly [name=annFrom]').is_visible()
+    assert 'سنة القيد' in page.inner_text('#annualWaivers option[value="2023"]')
+    assert page.locator('#operation-annualOnly .op-number').inner_text() == "العملية 3"
+    annual.uncheck()
+    assert page.input_value('#operation-new [name=ageDirect]') == "30"
+    assert page.input_value('#operation-traineeToMaster [name=masterDate]') == "2026-01-08"
     for kind, fund, reason in [("new","branch","قرار القيد"),("traineeToMaster","central","قرار النقل")]:
-        block = page.locator(f'label:has(>[name=kinds][value={kind}]) + .ex-row [data-ek={kind}]')
+        block = page.locator(f'#operation-{kind} .ex-row [data-ek={kind}]')
         block.locator('[data-ef=reason]').fill(reason)
         block.locator(f'[data-ef={fund}]').check()
     assert page.locator('[data-ys=c2023]').input_value() == 'due'
@@ -51,6 +64,10 @@ def check_inline_waivers(browser, url):
     page.evaluate("document.querySelector('#feeForm').requestSubmit()")
     for kind, reason in [('new','قرار القيد'),('traineeToMaster','قرار النقل'),('annualOnly','قرار سنوي')]:
         assert reason in page.inner_text(f'#feeReport [data-waiver={kind}]')
+    for mode in ['compact','full']:
+        page.check(f'#feeReportMode [value={mode}]')
+        assert page.inner_text('#feeReport .father-name strong') == 'وليد <اختبار>'
+        assert page.inner_text('#feeReport').count('اسم الأب') == 1
     assert not errors, errors
     page.close()
 
@@ -76,6 +93,7 @@ def check_report(browser, url):
     page.uncheck("#feeReportDue")
     for mode in ("full", "compact"):
         page.check(f'#feeReportMode [value={mode}]')
+        assert "اسم الأب" not in report.inner_text()
         assert report.locator(".ty").count() == int(mode == "full")
         page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
         assert page.locator("#printArea").inner_html() == report.inner_html()

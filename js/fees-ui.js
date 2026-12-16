@@ -29,14 +29,56 @@
     function toLatin(s) { return String(s || "").replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }); }
     let excludeDup = [], exempt = {};
     /* الإعفاءات: لكل عملية مختارة خانتان (مركزية / فرع) وسبب */
-    function renderExempt() {
+    // Keep the original input nodes, values and handlers when a selection changes.
+    const unusedFields = $("#unusedFields");
+    const fieldsByKind = $$("#unusedFields > .grid > [data-fk], #unusedFields > [data-fk]");
+    const ageFields = $("#fee-person .birth-or-age");
+    const personalGrid = ageFields.parentElement;
+
+    const annualKinds = ["annualOnly","new","secStruck","cancelSelf","omitted"];
+    function renderOperations() {
         const sc = scope(), ks = kinds();
-        $$("#exemptBox .ex-row").forEach(row => row.remove());
-        const annual = ["annualOnly","new","secStruck","cancelSelf","omitted"].find(k => ks.includes(k));
+        const cards = $("#exemptBox"), links = $("#operationLinks");
+        unusedFields.append(...fieldsByKind);
+        personalGrid.append(ageFields);
+        cards.replaceChildren();
+        links.replaceChildren();
+        $("#fee-dates").hidden = !ks.length;
+        const owners = new Map(fieldsByKind.map(el => [el, ks.find(k => el.dataset.fk.split(" ").includes(k))]));
+        const annual = annualKinds.find(k => ks.includes(k));
         const X = F.dataWith(feeSettings().data).flat;
         const BR = { secStruck: X.brStruck, admStruck: X.brStruck, reCancel: X.brReCancel, omitted: X.brOmitted, transfer: X.brTransfer, traineeToMaster: X.brMaster };
         for (const k of ks) {
-            const label = fform.querySelector('[name=kinds][value="' + k + '"]').closest("label");
+            const number = ks.indexOf(k) + 1;
+            const card = document.createElement("section");
+            card.id = "operation-" + k;
+            card.className = "card operation-step";
+            card.tabIndex = -1;
+            card.setAttribute("aria-labelledby", card.id + "-title");
+            const heading = View.operation(k, F.KINDS[k]);
+            card.innerHTML = '<h3 id="' + card.id + '-title"><span class="op-number">العملية ' +
+                number + '</span>' + heading + '</h3><div class="grid g3 op-inputs"></div>';
+            cards.append(card);
+            const grid = card.querySelector(".op-inputs");
+            const shared = new Set();
+            for (const [el, owner] of owners) {
+                if (owner === k) {
+                    if (el.matches(".opt-row,.branch-box")) card.append(el);
+                    else grid.append(el);
+                    if (k === "new" && el.querySelector('[name=joinDate]')) grid.append(ageFields);
+                } else if (el.dataset.fk.split(" ").includes(k) && !(el.matches(".opt-row") && sc === "branch")) {
+                    shared.add(owner);
+                }
+            }
+            if (k !== annual && annualKinds.includes(k)) {
+                card.insertAdjacentHTML("beforeend", '<button type="button" class="btn sm shared-link" data-jump="annualWaivers">إعفاء السنوات حسب الجهة</button>');
+            }
+            for (const owner of shared) {
+                card.insertAdjacentHTML("beforeend", '<button type="button" class="btn sm shared-link" data-jump="operation-' +
+                    owner + '">الحقول المشتركة مع ' + esc(F.KINDS[owner]) + '</button>');
+            }
+            links.insertAdjacentHTML("beforeend", '<button type="button" class="btn sm" data-jump="' + card.id +
+                '">' + number + ' · ' + esc(F.KINDS[k]) + '</button>');
             const e = exempt[k] || {};
             const name = esc(F.KINDS[k]);
             let fields = "";
@@ -54,8 +96,8 @@
                     fields + '<label class="ex-fee">سبب الإعفاء (اختياري)<input data-ef="reason" value="' +
                     esc(e.reason || "") + '"></label>' + fee + '</div>';
             }
-            if (k === annual) fields += '<div id="annualWaivers" role="group" aria-label="إعفاء الرسوم السنوية"></div>';
-            if (fields) label.insertAdjacentHTML("afterend", '<div class="ex-row">' + fields + '</div>');
+            if (k === annual) fields += '<div id="annualWaivers" tabindex="-1" role="group" aria-label="إعفاء الرسوم السنوية"></div>';
+            if (fields) card.insertAdjacentHTML("beforeend", '<div class="ex-row">' + fields + '</div>');
         }
     }
 
@@ -75,8 +117,12 @@
         }
         const focused = box.contains(document.activeElement) ? document.activeElement : null;
         const key = focused?.dataset.waiveYear;
-        box.innerHTML = title + '<label class="annual-pick">السنة<select data-pick-year>' +
-            years.map(y => '<option' + (year === y ? ' selected' : '') + '>' + y + '</option>').join("") +
+        const joinYear = kinds().includes("new") ? fval("joinDate").slice(0,4) : "";
+        const guide = kinds().filter(k => annualKinds.includes(k)).length > 1
+            ? '<span class="wide muted">تشمل القائمة سنوات جميع العمليات. تظهر السنة المشتركة مرة واحدة.</span>' : "";
+        box.innerHTML = title + guide + '<label class="annual-pick">السنة<select data-pick-year>' +
+            years.map(y => '<option value="' + y + '"' + (year === y ? ' selected' : '') + '>' + y +
+                (y === joinYear ? " · سنة القيد" : "") + '</option>').join("") +
             '</select></label>' + rows.filter(el => el.dataset.ys.slice(1) === year).map(el => {
                 const id = el.dataset.ys, central = id[0] === "c", fund = central ? "المركزية" : "الفرع";
                 const checked = el.value === "exempt";
@@ -162,7 +208,7 @@
         legacyWaive = !!c.secBranchWaived;
         fCurrentId = c.id || null;
         currentBatch = c.batch || null;
-        renderExempt();
+        renderOperations();
         $("#moreInfo").open = ["motherName", "nationalId", "memberNo", "branch", "fileNo", "phone"].some(function (n) { return !!c[n]; });
         $("#rptInfo").open = !!(c.preparer || c.reviewer || c.receiptNo || c.receiptDate);
         if (typeof checkSame === "function") setTimeout(checkSame, 0);
@@ -174,6 +220,12 @@
     function frefresh() {
         const ks = kinds(), st = fval("status"), sc = scope();
         $$("#feeForm [data-fk]").forEach(function (el) { el.hidden = !el.getAttribute("data-fk").split(" ").some(function (k) { return ks.indexOf(k) >= 0; }); });
+        // One label for a shared date even when several operations need it.
+        if (ks.includes("new")) $("#joinOriginal").hidden = true;
+        if (ks.includes("admStruck") && (ks.includes("cancelSelf") || ks.includes("reCancel"))) {
+            $("#strikeLabel").textContent = "تاريخ الشطب أو الترقين";
+            $("#cancelLabel").hidden = true;
+        } else $("#strikeLabel").textContent = "تاريخ الشطب";
         $$("#feeForm [data-fstatus]").forEach(function (el) {
             const byFk = el.hasAttribute("data-fk") && el.hidden;
             el.hidden = byFk || el.getAttribute("data-fstatus").split(" ").indexOf(st) < 0;
@@ -448,7 +500,7 @@
         if (e.target.closest("[data-ek]")) { readExempt(); renderLive(); fsaveDraft(); return; }
         if (e.target.id === "quickFees") store("pc.quickFees", e.target.checked);
         if (e.target.name === "scope") updateHints();
-        if (e.target.name === "scope" || e.target.name === "kinds") renderExempt();
+        if (e.target.name === "scope" || e.target.name === "kinds") renderOperations();
         frefresh(); fsaveDraft();
         if (e.target.name === "kinds") View.notice((e.target.checked ? "أُضيفت عملية " : "أُزيلت عملية ") + F.KINDS[e.target.value] + " · " + kinds().length);
     });
@@ -517,7 +569,10 @@
         if (target === fform.elements.notes) {
             target.focus({preventScroll:true});
             target.scrollIntoView({block:"center"});
-        } else target.scrollIntoView({block:"start"});
+        } else {
+            if (target.matches(".operation-step,#annualWaivers")) target.focus({preventScroll:true});
+            target.scrollIntoView({block:"start"});
+        }
     });
     fform.addEventListener("keydown", function (e) {
         if (e.isComposing) return;
@@ -661,12 +716,13 @@
 
         /* بيانات المحامي: سطران بأربعة أعمدة، ووضع القيد مميز */
         const age = R.age ? R.age.raw + " سنة" + (R.age.direct ? "" : " (" + esc(F.fmtYMD(R.age.ymd)) + ")") + (R.age.row !== R.age.raw ? " ← سطر " + R.age.row : "") : "";
-        h.push('<div class="lawyer-line"><span>اسم المحامي</span><strong>' + esc(c.name) + '</strong>' +
+        const father = String(c.fatherName || "").trim();
+        h.push('<div class="lawyer-line"><span class="person-name">اسم المحامي <strong>' + esc(c.name) + '</strong></span>' +
+            (father ? '<span class="father-name">اسم الأب <strong>' + esc(father) + '</strong></span>' : '') +
             (c.branch ? '<span>فرع ' + esc(c.branch) + '</span>' : '') +
             '<div class="report-ops">' + R.ops.map(op => '<span>' + esc(op.name) + '</span>').join("") + '</div></div>');
         if (compact && c.batch && has("new")) h.push('<p class="brief">تاريخ الانتساب ' + d(c.joinDate) + ' · العمر ' + age + '</p>');
         const pairs = compact ? [] : [
-            ["اسم الأب", esc(c.fatherName)],
             ["وضع القيد", c.regStatus ? '<span class="reg-badge">' + esc(c.regStatus) + "</span>" : ""],
             [R.age && R.age.direct ? "العمر" : "تاريخ الميلاد", R.age && R.age.direct ? age : d(c.birthDate)],
             ["العمر المعتمد", R.age && !R.age.direct ? age : ""],

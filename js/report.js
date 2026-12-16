@@ -26,7 +26,9 @@
 .rpt .lh-text {display:grid;text-align:center;font-size:var(--print-heading)}
 .rpt .lh-logo {width:5rem;object-fit:contain}
 .rpt .lawyer-line {border:0;border-inline-start:4px solid var(--bar);margin-top:var(--s2);background:var(--print-identity);flex-wrap:wrap;gap:var(--s1) var(--s3)}
-.rpt .lawyer-line strong {flex:auto;font-size:var(--print-heading)}
+.rpt .lawyer-line :is(.person-name,.father-name) {display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:var(--s1) var(--s2)}
+.rpt .lawyer-line .father-name {border-inline-start:2px solid var(--bar);padding-inline-start:var(--s2)}
+.rpt .lawyer-line strong {font-size:var(--print-heading)}
 .rpt .report-ops {flex-basis:100%;font-weight:650;color:var(--bar)}
 .rpt .report-ops span+span::before {content:" + "}
 .rpt .due-list td:nth-child(2):not(.n) {min-width:5em}
