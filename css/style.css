@@ -239,7 +239,7 @@ details[open]>summary {margin-bottom:var(--s3)}
 .badge,.case-source.single,.soon-tag,.reg-badge,.live,.help-ex,.alert {color:var(--info);background:var(--info-soft)}
 .case-source.group,.to-branch {background:var(--branch-soft);color:var(--branch)}
 .to-central {background:var(--central-soft);color:var(--central)}
-.live,.help-ex,.field-warn,.waiver-line,.memo,.how,.same-box {padding:var(--s3);border-radius:var(--round)}
+.live,.help-ex,.field-warn,.fee-party .waiver-line,.memo,.how,.same-box {padding:var(--s3);border-radius:var(--round)}
 .live:empty {display:none}
 .alert.bad,.badge.bad,.error-message:not(:empty) {background:var(--danger-soft);color:var(--danger)}
 .pos,.yes,.badge.ok,.ok,.check:has(input:checked) {color:var(--success)}
@@ -252,12 +252,9 @@ details[open]>summary {margin-bottom:var(--s3)}
 #helpYears {display:flex;gap:var(--s1);flex-wrap:wrap}
 .help-card ul,.help-card ol,.how ol {padding-inline-start:var(--s6)}
 /* Receipt, identity and remaining balance */
-.fee-lookup,.branch-box,.exempt-box,.how,.opt-row {background:var(--subtle);border-radius:var(--round);padding:var(--s3)}
+.fee-lookup,.branch-box,.how,.opt-row {background:var(--subtle);border-radius:var(--round);padding:var(--s3)}
 #lawyerMatches button {display:block;width:100%;text-align:start;margin-top:var(--s1)}
-.ex-row {border-top:1px solid var(--divider);padding:var(--s2) 0}
-.ex-row b {flex-basis:100%}
-.ex-fee {width:100%}
-.ex-row:has(:checked),.ex-row:has(:checked) label,.waiver-line {background:var(--exempt-soft);color:var(--exempt)}
+.fee-party .waiver-line {background:var(--exempt-soft);color:var(--exempt)}
 .date-shortcuts>* {flex:auto;padding-inline:var(--s1)}
 /* مراحل المعاملة وحقل الملاحظة الذي يظهر في الطباعة */
 #fee-person {--section:var(--central);--tint:var(--central-soft)}
@@ -272,7 +269,7 @@ details[open]>summary {margin-bottom:var(--s3)}
 #fee-person>h3 {background:var(--identity);color:var(--identity-text)}
 #fee-person>h3 .ti,#fee-person>h3 .step-no {background:var(--central-soft);color:var(--central);border:0}
 #fee-person .fee-lookup {background:var(--central-soft);color:var(--central)}
-.fee-lookup label,.roster-tip,.branch-box>.fee-sub,.exempt-box>.fee-sub {display:flex;align-items:center;gap:var(--s2);font-weight:600}
+.fee-lookup label,.roster-tip,.branch-box>.fee-sub {display:flex;align-items:center;gap:var(--s2);font-weight:600}
 .fee-tools {justify-content:space-between}
 .note-link,.report-note {--section:var(--accent);color:var(--accent);background:var(--accent-soft);border-color:var(--accent)}
 .report-note {border-inline-start:5px solid var(--accent)}
@@ -286,12 +283,23 @@ details[open]>summary {margin-bottom:var(--s3)}
 #fee-dates .date-confirm:not(:empty) {color:var(--branch);font-weight:600}
 .branch-box {background:var(--branch-soft)}
 .branch-box>.fee-sub,.roster-tip {color:var(--branch)}
-.exempt-box:empty {display:none}
-.exempt-box>.fee-sub {flex-wrap:wrap;color:var(--exempt)}
-.exempt-box>.fee-sub small {flex-basis:100%;font-weight:400}
-.exempt-box .ex-row {background:var(--surface);border:1px solid var(--divider);border-radius:var(--round);margin-top:var(--s2);padding:var(--s3)}
-.exempt-box .ex-row:has(:checked) {border-inline-start:4px solid var(--exempt);background:var(--exempt-soft)}
-.ex-row:has(:checked) input[type=checkbox] {accent-color:var(--exempt)}
+#exemptBox .type:has(:checked),.ex-row {grid-column:1/-1}
+.ex-row {
+ display:grid;gap:var(--s3);background:var(--subtle);border:1px solid var(--divider);
+ border-inline-start:4px solid var(--exempt);border-radius:var(--round);padding:var(--s3)
+}
+.op-waiver,#annualWaivers {display:flex;align-items:end;flex-wrap:wrap;gap:var(--s2)}
+.op-waiver+#annualWaivers {border-top:1px solid var(--divider);padding-top:var(--s3)}
+#annualWaivers b {flex-basis:100%;color:var(--exempt)}
+.annual-pick {display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:var(--s2);flex:1 0 10rem}
+.ex-row .ex-fee {flex:1 1 12rem}
+.ex-row .check {
+ flex:1 1 9rem;justify-content:center;border:1px solid currentColor;border-radius:var(--round);
+ color:var(--central);background:var(--central-soft);padding:var(--s1);font-weight:600
+}
+.ex-row .check[data-fund=branch] {color:var(--branch);background:var(--branch-soft)}
+.ex-row .check:has(:checked) {background:var(--exempt-soft);color:var(--exempt);box-shadow:inset 0 0 0 1px currentColor}
+.ex-row input[type=checkbox] {accent-color:var(--exempt)}
 .roster-tip {border-radius:var(--round);padding:var(--s3);background:var(--branch-soft);font-weight:400;font-size:var(--sm)}
 .roster-tip b {display:block;font-size:var(--md)}
 .roster-tip .ti {font-size:var(--xl)}
@@ -367,6 +375,9 @@ details[open]>summary {margin-bottom:var(--s3)}
 #feeRemaining h2,#feeRemaining .brief {font-size:var(--lg);padding:var(--s3)}
 #feeRemaining table {--section:var(--branch);--tint:var(--branch-soft)}
 #feeRemaining td:nth-child(2):not(.n) {white-space:nowrap}
+#feeRemaining .waiver-row td,.fee-party .waiver-line {
+ background:var(--exempt-soft);color:var(--exempt);border-inline-start:4px solid currentColor;overflow-wrap:anywhere
+}
 #feeRemaining th.n {direction:rtl;font-family:var(--font)}
 #feeRemaining :is(th,td) {padding:var(--s2)}
 .operation-row td {font-weight:600;color:var(--branch);background:var(--branch-soft);border-inline-start:4px solid var(--branch)}

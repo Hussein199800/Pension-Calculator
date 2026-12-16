@@ -21,10 +21,10 @@
     <meta name="description" content="حساب الراتب التقاعدي ومعونات التقاعد والوفاة ورسوم الانتساب وإعادة القيد للمحامين مع تقارير مفصلة للإضبارة">
 
     <meta name="theme-color">
-    <script src="css/tokens.js?v=4.0.1"></script>
-    <link rel="stylesheet" href="css/icons.css?v=4.0.1">
+    <script src="css/tokens.js?v=4.0.2"></script>
+    <link rel="stylesheet" href="css/icons.css?v=4.0.2">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <link rel="stylesheet" href="css/style.css?v=4.0.1">
+    <link rel="stylesheet" href="css/style.css?v=4.0.2">
 </head>
 
 <body>
@@ -340,7 +340,7 @@
                                 </div>
                             </div>
                             <p class="hint-line">يمكن اختيار أكثر من عملية. لإضافة سنوات محددة، اختر «رسوم سنوية» معها.</p>
-                            <div class="types ftypes" role="group" aria-label="نوع العملية">
+                            <div id="exemptBox" class="types ftypes" role="group" aria-label="نوع العملية">
                                 <label class="type"><input type="checkbox" name="kinds" value="new" checked><span><b>انتساب جديد</b><small>حسب العمر وجدول سنة الانتساب، مع الرسوم السنوية</small></span></label>
                                 <label class="type"><input type="checkbox" name="kinds" value="secStruck"><span><b>مشطوب أمني</b><small>الرسوم السنوية من 2011 حتى سنة القرار</small></span></label>
                                 <label class="type"><input type="checkbox" name="kinds" value="admStruck"><span><b>مشطوب إداري</b><small>نقابة 20,000 + تقاعد 20,000 + سنوات الانقطاع</small></span></label>
@@ -417,7 +417,6 @@
                                     <label class="field bp-amount" data-fk="new"><span>مبلغ المطبوعات والمفكرة</span><input name="bp_amount" inputmode="numeric" class="num-in" placeholder="0"></label>
                                 </div>
                             </div>
-                            <div class="exempt-box" id="exemptBox"></div>
                         </div>
 
                         <section class="card report-note" aria-labelledby="noteTitle">
@@ -744,19 +743,19 @@
     <div id="toasts" class="toasts" aria-live="polite"></div>
     <div id="printArea" class="print-area"></div>
 
-    <script src="js/calc.js?v=4.0.1"></script>
-    <script src="js/letterhead.js?v=4.0.1"></script>
-    <script src="js/report.js?v=4.0.1"></script>
-    <script src="js/fees.js?v=4.0.1"></script>
-    <script src="js/xlsx-io.js?v=4.0.1"></script>
-    <script src="js/fees-learn.js?v=4.0.1"></script>
-    <script src="js/app.js?v=4.0.1"></script>
-    <script src="js/access.js?v=4.0.1"></script>
-    <script src="js/view.js?v=4.0.1"></script>
-    <script src="js/fee-batch.js?v=4.0.1"></script>
-    <script src="js/fees-ui.js?v=4.0.1"></script>
-    <script src="js/fees-settings.js?v=4.0.1"></script>
-    <script src="js/help.js?v=4.0.1"></script>
+    <script src="js/calc.js?v=4.0.2"></script>
+    <script src="js/letterhead.js?v=4.0.2"></script>
+    <script src="js/report.js?v=4.0.2"></script>
+    <script src="js/fees.js?v=4.0.2"></script>
+    <script src="js/xlsx-io.js?v=4.0.2"></script>
+    <script src="js/fees-learn.js?v=4.0.2"></script>
+    <script src="js/app.js?v=4.0.2"></script>
+    <script src="js/access.js?v=4.0.2"></script>
+    <script src="js/view.js?v=4.0.2"></script>
+    <script src="js/fee-batch.js?v=4.0.2"></script>
+    <script src="js/fees-ui.js?v=4.0.2"></script>
+    <script src="js/fees-settings.js?v=4.0.2"></script>
+    <script src="js/help.js?v=4.0.2"></script>
 </body>
 
 </html>
