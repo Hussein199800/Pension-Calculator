@@ -29,7 +29,7 @@
 .rpt .lawyer-line strong {flex:auto;font-size:var(--print-heading)}
 .rpt .report-ops {flex-basis:100%;font-weight:650;color:var(--bar)}
 .rpt .report-ops span+span::before {content:" + "}
-.rpt .due-list td:nth-child(2):not(.n) {white-space:nowrap}
+.rpt .due-list td:nth-child(2):not(.n) {min-width:5em}
 .rpt .op-total td {background:var(--print-due);color:var(--print-branch);font-weight:700;border-top:2px solid var(--print-branch)}
 .rpt .op-total td.n {font-size:var(--print-heading)}
 .rpt .operation-row td,.rpt .grp td {border-inline-start:4px solid var(--print-central);color:var(--print-central);background:var(--print-identity)}
@@ -47,9 +47,18 @@
 .rpt :is(.formula,.warn,.box,.note,.ex-note,.final) {border:1px solid var(--rule);padding:var(--s2);background:var(--shade);border-radius:var(--s2);margin-block:var(--s2);break-inside:avoid}
 .rpt .box {text-align:center}
 .rpt .ex-note,.rpt .status-exempt .st {color:var(--print-exempt);background:var(--print-ex-soft)}
-.rpt .status-paid .st,.rpt .yes,.rpt .to-branch {color:var(--print-paid);font-weight:600}
+.rpt .status-paid .st,.rpt .yes {color:var(--print-paid);font-weight:600}
 .rpt .status-cancel .st,.rpt .no,.rpt .warn {color:var(--print-danger)}
-.rpt .to-central {color:var(--print-central);font-weight:600}
+.rpt :is(.fund-central,.sec-c) {--fund:var(--print-central);--tint:var(--print-identity)}
+.rpt :is(.fund-branch,.sec-b) {--fund:var(--print-branch);--tint:var(--print-due)}
+.rpt :is(.fund-central,.fund-branch,.sec-c,.sec-b) {background:var(--tint);color:var(--fund);font-weight:700}
+.rpt :is(.fund-central,.fund-branch) {text-align:center;vertical-align:middle}
+.rpt :is(.fund-central,.fund-branch,.sec-c,.sec-b)::before {content:"";display:inline-block;vertical-align:middle;margin-inline-end:var(--s1);width:.65em;height:.65em;box-sizing:border-box;border:.325em solid currentColor}
+.rpt :is(.fund-branch,.sec-b)::before {border-width:.14em;border-radius:50%}
+.rpt .fund-split {display:flex;flex-wrap:wrap;gap:var(--s1);margin-top:var(--s1)}
+.rpt .fund-split>div {flex:1 1 10em;border:1px solid currentColor;padding:var(--s1)}
+.rpt .fund-split bdi {display:inline-block;max-width:100%}
+.rpt .due-list :is(.to-central,.to-branch) {color:inherit;font-weight:inherit}
 .rpt .to-central,.rpt .to-branch,.rpt .reg-badge {background:inherit;font-size:inherit;padding:0}
 .rpt :is(.brief,.foot,.meta,.w) {font-size:var(--print-label)}
 .rpt .final {--bar:var(--print-branch);background:var(--print-due);border:2px solid var(--bar);font-weight:650}
@@ -90,6 +99,9 @@
  .rpt .schedule {overflow:visible}
  .rpt .schedule table {table-layout:fixed}
  .rpt .schedule th {vertical-align:middle}
+ .rpt.is-short .due-list {line-height:1.35}
+ .rpt.is-short .sign {margin-top:var(--s4)}
+ .rpt.is-short .fund-split>div {padding-block:0}
  .rpt.is-short h2 {margin:var(--s2) 0}
 }
 `;

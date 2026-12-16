@@ -502,7 +502,7 @@
     function remainingFeesTable(R, compact, interactive) {
         const rows = [];
         function row(label, fund, amount) {
-            rows.push('<tr><td>' + esc(label) + '</td><td><span class="to-' + fund + '">' + esc(F.FUND[fund]) + '</span></td><td class="n">' + fmt(amount) + '</td></tr>');
+            rows.push('<tr><td>' + esc(label) + '</td><td class="fund-' + fund + '"><span class="to-' + fund + '">' + esc(F.FUND[fund]) + '</span></td><td class="n">' + fmt(amount) + '</td></tr>');
         }
         for (const group of feeGroups(R)) {
             if (!group.items.length) continue;
@@ -673,7 +673,7 @@
                 yb += "<tr" + (y.settled ? ' class="off"' : "") + "><td>" + y.year + "</td>" + (C ? '<td class="n">' + v(y.central, y.paidC || y.exemptC || y.cancelC) + "</td>" : "") + (B ? '<td class="n">' + v(y.branch, y.paidB || y.exemptB || y.cancelB) + "</td>" : "") + '<td class="st">' + esc(notes.join(" · ")) + "</td></tr>";
             });
             h.push('<h2 class="sec-y">' + ords[n++] + ": الرسوم السنوية</h2>" + '<p class="brief">' + esc(why) + " الجهة: " + esc(parts) + ".</p>" +
-                '<table class="ty"><thead><tr><th>السنة</th>' + (C ? '<th class="n">المركزية</th>' : "") + (B ? '<th class="n">الفرع</th>' : "") + "<th>ملاحظة</th></tr></thead><tbody>" + yb +
+                '<table class="ty"><thead><tr><th>السنة</th>' + (C ? '<th class="n fund-central">المركزية</th>' : "") + (B ? '<th class="n fund-branch">الفرع</th>' : "") + "<th>ملاحظة</th></tr></thead><tbody>" + yb +
                 '<tr class="total"><td>المستحق من الرسوم السنوية</td>' + (C ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidC || y.exemptC || y.cancelC ? 0 : y.central); }, 0)) + "</td>" : "") +
                 (B ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidB || y.exemptB || y.cancelB ? 0 : y.branch); }, 0)) + "</td>" : "") + "<td></td></tr></tbody></table>");
         }
@@ -693,10 +693,13 @@
             if (neg && !tot) return "";
             return "<tr" + (cls ? ' class="' + cls + '"' : "") + "><td>" + label + "</td>" + vals.map(function (v) { return '<td class="n">' + (neg && v ? "− " : "") + fmt(v) + "</td>"; }).join("") + (sf.length > 1 ? '<td class="n">' + (neg && tot ? "− " : "") + fmt(tot) + "</td>" : "") + "</tr>";
         };
-        if (!dueOnly) h.push('<h2 class="sec-t">الإجمالي</h2><table class="tt"><thead><tr><th>البيان</th>' + sf.map(function (f) { return '<th class="n">' + (f === "central" ? "النقابة المركزية" : "الفرع") + "</th>"; }).join("") + (sf.length > 1 ? '<th class="n">المجموع</th>' : "") + "</tr></thead><tbody>" +
+        if (!dueOnly) h.push('<h2 class="sec-t">الإجمالي</h2><table class="tt"><thead><tr><th>البيان</th>' + sf.map(function (f) { return '<th class="n fund-' + f + '">' + (f === "central" ? "النقابة المركزية" : "الفرع") + "</th>"; }).join("") + (sf.length > 1 ? '<th class="n">المجموع</th>' : "") + "</tr></thead><tbody>" +
             (line("original", "مجموع الرسوم") + line("paid", "المدفوع سابقاً", true) + line("cancelled", "المُلغى", true) + line("exempt", "المعفى منه", true)) + line("due", receipted ? "صافي الرسوم بعد الحسم" : "المطلوب دفعه", false, "total") + "</tbody></table>");
         h.push('<div class="payment-block"><div class="final"><div class="l">' + (receipted ? "صافي الرسوم بعد الحسم" : "المبلغ المطلوب دفعه") + '</div><div class="v">' + fmt(R.total) + ' ل.س</div>' +
-            (sf.length > 1 ? '<div class="w">النقابة المركزية ' + fmt(R.centralTotal) + " · الفرع " + fmt(R.branchTotal) + "</div>" : "") + "</div>");
+            '<div class="fund-split">' + sf.map(f => '<div class="fund-' + f + '">' +
+                (f === "central" ? "النقابة المركزية" : "الفرع") +
+                (sf.length > 1 ? ' <bdi class="n">' + fmt(f === "central" ? R.centralTotal : R.branchTotal) + '</bdi> ل.س' : '') +
+                '</div>').join("") + '</div></div>');
         if (R.warnings.length) h.push('<div class="note"><b>تنبيه:</b> ' + R.warnings.map(esc).join("<br>") + "</div>");
         if (c.notes) h.push('<div class="note general-note"><strong>ملاحظة</strong><br>' + esc(c.notes) + "</div>");
         h.push("</div>");

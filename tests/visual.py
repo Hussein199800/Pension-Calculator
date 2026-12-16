@@ -114,6 +114,9 @@ with sync_playwright() as pw:
    snap('short',"document.querySelector('#feeForm').requestSubmit()")
    assert p.locator("#feeReport .op-total td.n").all_inner_texts() == expected
    assert "13,000" in p.inner_text("#feeReport .final .v")
+   for fund, amount in [('central','10,000'),('branch','3,000')]:
+    assert p.locator('#feeReport .due-list .fund-'+fund).count()
+    assert p.inner_text('#feeReport .fund-split .fund-'+fund+' bdi') == amount
    print_sample('short')
    p.uncheck("#feeReportDue")
    assert [v.split()[0] for v in p.locator("#feeReport .op-summary td.n").all_inner_texts()] == expected
