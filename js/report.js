@@ -18,28 +18,29 @@
 .rpt :is(h1,h2,h3,p,dl,ol,ul) {margin:0}
 .rpt h1,.rpt .v {font-size:var(--print-value);font-weight:700}
 .rpt h2,.rpt h3 {font-size:var(--print-heading);line-height:1.5;margin:var(--s4) 0 var(--s2);break-after:avoid}
-.rpt h2 {border-block:1px solid var(--bar);border-inline-start:4px solid var(--bar);padding:var(--s1) var(--s2);color:var(--bar);background:var(--shade)}
+.rpt h2 {border-bottom:2px solid var(--bar);padding:0 0 var(--s1);color:var(--bar)}
 .rpt .sec-b,.rpt .tb,.rpt .due-list {--bar:var(--print-branch)}
 .rpt .sec-t {--bar:var(--ink)}
 .rpt :is(.doc-title,.sign,.final) {text-align:center}
 .rpt .lh,.rpt .rpt-head,.rpt .lawyer-line {display:flex;align-items:center;justify-content:space-between;gap:var(--s2);border-bottom:3px double var(--bar);padding:var(--s2);margin-bottom:var(--s2);break-inside:avoid}
 .rpt .lh-text {display:grid;text-align:center;font-size:var(--print-heading)}
 .rpt .lh-logo {width:5rem;object-fit:contain}
-.rpt .lawyer-line {border:0;border-inline-start:4px solid var(--bar);margin-top:var(--s2);background:var(--print-identity);flex-wrap:wrap;gap:var(--s1) var(--s3)}
+.rpt .lawyer-line {border:1px solid var(--rule);border-radius:var(--s2);margin-top:var(--s2);padding:var(--s2) var(--s3);background:var(--print-identity);flex-wrap:wrap;gap:var(--s1) var(--s3)}
 .rpt .lawyer-line strong {flex:auto;font-size:var(--print-heading)}
 .rpt .report-ops {flex-basis:100%;font-weight:650;color:var(--bar)}
 .rpt .report-ops span+span::before {content:" + "}
 .rpt .due-list td:nth-child(2):not(.n) {min-width:5em}
-.rpt .op-total td {background:var(--print-due);color:var(--print-branch);font-weight:700;border-top:2px solid var(--print-branch)}
+.rpt .op-total td {background:var(--print-due);color:var(--ink);font-weight:700;border-top:2px solid var(--ink)}
 .rpt .op-total td.n {font-size:var(--print-heading)}
-.rpt .operation-row td,.rpt .grp td {border-inline-start:4px solid var(--print-central);color:var(--print-central);background:var(--print-identity)}
+.rpt .operation-row td,.rpt .grp td {color:var(--ink);background:var(--shade);font-weight:700}
 .rpt.economy {--print-central:var(--ink);--print-branch:var(--ink)}
 .rpt .op-total {break-before:avoid}
 .rpt .op-summary td:last-child {width:35%}
 .rpt table {width:100%;border-collapse:collapse;margin:var(--s1) 0 var(--s2);font-size:inherit;text-align:right}
 .rpt tr {break-inside:avoid}
-.rpt th,.rpt td {border:1px solid var(--rule);padding:var(--s1) var(--s2);vertical-align:top;text-align:right;background:var(--sheet);color:var(--ink)}
-.rpt :is(th,.grp td,.operation-row td,.total td,.k,.rkv td:first-child) {background:var(--shade);font-weight:650;color:var(--bar)}
+.rpt th,.rpt td {border:0;border-bottom:1px solid var(--rule);padding:var(--s1) var(--s2);vertical-align:top;text-align:right;background:var(--sheet);color:var(--ink)}
+.rpt :is(th,.grp td,.operation-row td,.total td,.k,.rkv td:first-child) {background:var(--shade);font-weight:650;color:var(--ink)}
+.rpt th {border-bottom:2px solid var(--ink)}
 .rpt :is(.n,.v) {text-align:left;font-family:var(--digits);direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
 .rpt :is(th.n,.v) {direction:rtl;font-family:var(--font)}
 .rpt .v {color:var(--bar);text-align:center}
@@ -51,7 +52,8 @@
 .rpt .status-cancel .st,.rpt .no,.rpt .warn {color:var(--print-danger)}
 .rpt :is(.fund-central,.sec-c) {--fund:var(--print-central);--tint:var(--print-identity)}
 .rpt :is(.fund-branch,.sec-b) {--fund:var(--print-branch);--tint:var(--print-due)}
-.rpt :is(.fund-central,.fund-branch,.sec-c,.sec-b) {background:var(--tint);color:var(--fund);font-weight:700}
+.rpt :is(.fund-central,.fund-branch,.sec-c,.sec-b) {color:var(--fund);font-weight:700}
+.rpt :is(.sec-c,.sec-b) {border-bottom-color:var(--fund)}
 .rpt :is(.fund-central,.fund-branch) {text-align:center;vertical-align:middle}
 .rpt :is(.fund-central,.fund-branch,.sec-c,.sec-b)::before {content:"";display:inline-block;vertical-align:middle;margin-inline-end:var(--s1);width:.65em;height:.65em;box-sizing:border-box;border:.325em solid currentColor}
 .rpt :is(.fund-branch,.sec-b)::before {border-width:.14em;border-radius:50%}
@@ -61,7 +63,7 @@
 .rpt .due-list :is(.to-central,.to-branch) {color:inherit;font-weight:inherit}
 .rpt .to-central,.rpt .to-branch,.rpt .reg-badge {background:inherit;font-size:inherit;padding:0}
 .rpt :is(.brief,.foot,.meta,.w) {font-size:var(--print-label)}
-.rpt .final {--bar:var(--print-branch);background:var(--print-due);border:2px solid var(--bar);font-weight:650}
+.rpt .final {--bar:var(--ink);background:var(--print-due);border:2px solid var(--ink);font-weight:650;padding:var(--s3)}
 .rpt .general-note {white-space:pre-wrap;color:var(--print-note);background:var(--print-memo);border-inline-start:4px solid var(--print-note)}
 .rpt :is(ol,ul) {padding-inline-start:var(--s6)}
 .rpt dt {font-weight:650}
