@@ -11,7 +11,10 @@
     return '@font-face{font-family:"' + name + '";font-weight:' + weights +
       ';font-display:swap;src:url("' + (source || file) + '") format("woff")}';
   }
-  const localFace = faces.map(item => face(item)).join("");
+  const briefFaces = ["regular","medium","semibold","bold"].map((weight,i) =>
+    ["IBM Plex Sans Arabic", "fonts/brief-" + weight + ".woff", 400 + i*100]);
+  const isBrief = html => /class="rpt brief-sheet /.test(html);
+  const localFace = faces.concat(briefFaces).map(item => face(item)).join("");
   var REPORT_CSS = `
 .rpt {
  --ink:var(--print-text);--bar:var(--print-central);--wash:var(--print-c-row);
@@ -207,6 +210,81 @@
  .rpt.is-short :is(td,th) {padding-block:.08em}
  .rpt.is-short :is(.lead,.final,.note,h2) {margin-block:.35em;padding-block:.3em}
  .rpt.is-short .sign {margin-top:1.3em}
+}
+`;
+  const BRIEF_CSS = `
+.brief-sheet {
+ --ink:var(--brief-ink);--accent:var(--brief-ink);--font:var(--brief-font);--digits:var(--brief-font);
+ font:var(--paper-size)/1.5 var(--brief-font);font-variant-numeric:tabular-nums;
+ color-scheme:light;color:var(--ink);background:var(--paper);direction:rtl;text-align:right;
+ margin:auto;max-width:56rem;padding:clamp(12px,4vw,3rem);overflow-wrap:anywhere;box-sizing:border-box
+}
+.brief-sheet.fs-s {font-size:var(--paper-small)}
+.brief-sheet.fs-l {font-size:var(--paper-large)}
+.brief-sheet * {box-sizing:border-box;min-width:0}
+.brief-sheet :is(h1,h2,p,table) {font:inherit;color:inherit;margin:0}
+.brief-sheet .lh {display:flex;align-items:center;justify-content:space-between;gap:1em}
+.brief-sheet .lh-text {display:grid;text-align:center;font-size:var(--bf-org);line-height:1.3}
+.brief-sheet .lh-logo {width:5em;max-height:5.2em;object-fit:contain}
+.brief-sheet .doc-title {position:relative;width:fit-content;max-width:96%;margin:.65em auto;padding:.42em 2em;text-align:center;border:1px solid var(--ink);border-radius:12px 2px}
+.brief-sheet .doc-title:before {content:"";position:absolute;inset:3px;border:1px solid var(--brief-gold);border-radius:2px 12px;pointer-events:none}
+.brief-sheet h1 {font-size:var(--bf-title);font-weight:700;line-height:1.35}
+.brief-sheet :is(.meta,.lawyer-line,.fund-split) {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.25em 0}
+.brief-sheet .meta {font-size:var(--bf-meta)}
+.brief-sheet :is(.meta,.lawyer-line,.fund-split)>* {padding-inline:.8em}
+.brief-sheet :is(.meta,.lawyer-line,.fund-split)>*+* {border-inline-start:1px solid var(--brief-line)}
+.brief-sheet .lawyer-line {padding:.55em 0;border:1px solid var(--brief-line);background:var(--brief-id);border-radius:6px}
+.brief-sheet .report-ops span,.brief-sheet strong {font-weight:700}
+.brief-sheet .brief {text-align:center;flex-basis:100%}
+.brief-sheet .lead {border-radius:8px;border:1px solid var(--brief-edge);background:var(--brief-cream);margin-top:.7em;padding:.45em;text-align:center}
+.brief-sheet .lead>div:first-child {font-size:var(--bf-sum);font-weight:700}
+.brief-sheet .lead :is(.l,.v) {display:inline}
+.brief-sheet .lead .l:after {content:" · "}
+.brief-sheet .fund-split {font-size:var(--bf-section);font-weight:500;margin-top:.2em}
+.brief-sheet .fund-split bdi {font-weight:700}
+.brief-sheet :is(.tb,.fund-branch) {--accent:var(--brief-branch);color:var(--accent)}
+.brief-sheet table {width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.85em;border:none}
+.brief-sheet :is(caption,h2) {font-size:var(--bf-section);text-align:right;font-weight:700;color:var(--accent);padding:0 0 .25em}
+.brief-sheet :is(td,th),.brief-sheet .waiver-row {text-align:right;padding:.32em .65em;border:none;border-bottom:.5px solid var(--brief-rule);color:var(--ink);background:var(--paper);vertical-align:middle}
+.brief-sheet thead th,.brief-sheet h2 {font-weight:700;border-top:1.5px solid var(--accent);border-bottom:1px solid var(--brief-mid);background:var(--brief-head);color:var(--accent)}
+.brief-sheet :is(td,th):nth-child(2) {width:24%;text-align:center}
+.brief-sheet td.n {font-weight:500;direction:ltr}
+.brief-sheet table .operation-row td {font-weight:600;background:var(--brief-id)}
+.brief-sheet table .balance td {font-size:var(--bf-total);font-weight:700;border-block:1.2px solid var(--brief-gold);background:var(--brief-cream)}
+.brief-sheet h2 {margin-top:.75em;padding:.22em .55em}
+.brief-sheet .note {margin-top:.7em;border:1px solid var(--brief-line);padding:.48em .8em;border-radius:6px;white-space:pre-wrap;background:var(--brief-soft)}
+.brief-sheet .sign {display:grid;grid-template-columns:repeat(var(--sign-count),1fr);text-align:center;font-weight:700;gap:1em;margin-top:1.1em}
+.brief-sheet .sign>div {border-bottom:1px dotted var(--brief-mid);min-height:3.2em;padding-bottom:.5em}
+.brief-sheet .sign b {font-weight:500}
+.brief-sheet .foot {text-align:center;margin-top:.5em;font-size:var(--bf-meta)}
+.brief-sheet.economy {--accent:var(--ink);--brief-gold:var(--ink);--brief-branch:var(--ink)}
+.brief-sheet.economy * {background:var(--paper)}
+.brief-sheet.economy img {filter:grayscale(1)}
+@media screen and (max-width:640px) {
+ .brief-sheet .doc-title {padding:.65em}
+ .brief-sheet h1 {text-wrap:balance}
+ .brief-sheet .lead .v {display:block}
+ .brief-sheet .lead .l:after {content:none}
+ .brief-sheet .fund-split>*+* {border:none}
+ .brief-sheet {--bf-title:1.28em;--bf-org:1.06em;--bf-sum:1.25em}
+ .brief-sheet .lawyer-line {display:grid;justify-content:stretch;gap:.4em}
+ .brief-sheet .lawyer-line>*+* {border:none}
+ .brief-sheet :is(td,th):nth-child(2) {width:38%}
+ .brief-sheet :is(td,th) {padding:.45em .25em}
+ .brief-sheet .sign {gap:.6em;grid-template-columns:repeat(auto-fit,minmax(min(7em,100%),1fr))}
+}
+@media print {
+ @page statement {size:A4 portrait;margin:12mm 14mm;@bottom-center {content:"صفحة " counter(page) " من " counter(pages);font-family:var(--brief-font);font-size:var(--bf-small);direction:rtl}}
+ .brief-sheet {page:statement;max-width:none;padding:0;line-height:1.32;font-size:var(--bf-body);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .brief-sheet.fs-s {font-size:var(--bf-small)}
+ .brief-sheet.fs-l {font-size:var(--bf-large)}
+ .brief-sheet :is(.lh,.doc-title,.lawyer-line,.lead,table,tr,.waivers,.note,.endorsement) {break-inside:avoid}
+ .brief-sheet :is(thead,caption,h2,.operation-row) {break-after:avoid}
+ .brief-sheet :is(td,th),.brief-sheet .waiver-row {padding-block:.14em}
+ .brief-sheet table {margin-top:.6em}
+ .brief-sheet.fs-l :is(td,th),.brief-sheet.fs-l .waiver-row {padding-block:.06em}
+ .brief-sheet.fs-l :is(.doc-title,.lead,.note,table,h2) {margin-block:.34em}
+ .brief-sheet.fs-l .sign {margin-top:.7em}
 }
 `;
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -449,11 +527,11 @@
 
   function standalone(html, title, font) {
     return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(title) + '</title>' +
-      '<style>' + root.DesignTokens + (font || localFace) + 'body{margin:0;background:var(--paper)}'  + REPORT_CSS + '</style></head><body>' + html + '</body></html>';
+      '<style>' + root.DesignTokens + (font || localFace) + 'body{margin:0;background:var(--paper)}'  + (isBrief(html) ? BRIEF_CSS : REPORT_CSS) + '</style></head><body>' + html + '</body></html>';
   }
 
   async function portable(html, title) {
-    const embedded = await Promise.all(faces.map(async item => {
+    const embedded = await Promise.all((isBrief(html) ? briefFaces : faces).map(async item => {
       try {
         const response = await fetch(item[1]);
         if (!response.ok) return "";
@@ -465,5 +543,7 @@
     return standalone(html, title, embedded.join(""));
   }
 
-  root.PensionReport = { identity: identity, portable: portable, render: render, standalone: standalone, CSS: localFace + REPORT_CSS, esc: esc, signBlock: signBlock, sizeClass: sizeClass, PENSION_SIGNS: PENSION_SIGNS };
+  // Keep the shared paper container, but isolate the two document layouts in the app.
+  const standardSheets = REPORT_CSS.replace(/\.rpt(?![\w)-])/g, ".rpt:where(:not(.brief-sheet))");
+  root.PensionReport = { identity: identity, portable: portable, render: render, standalone: standalone, CSS: localFace + standardSheets + BRIEF_CSS, esc: esc, signBlock: signBlock, sizeClass: sizeClass, PENSION_SIGNS: PENSION_SIGNS };
 })(typeof self !== 'undefined' ? self : this);
