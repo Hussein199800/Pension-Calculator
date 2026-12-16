@@ -283,7 +283,15 @@ details[open]>summary {margin-bottom:var(--s3)}
 #fee-dates .date-confirm:not(:empty) {color:var(--branch);font-weight:600}
 .branch-box {background:var(--branch-soft)}
 .branch-box>.fee-sub,.roster-tip {color:var(--branch)}
-#exemptBox .type:has(:checked),.ex-row {grid-column:1/-1}
+#operationLinks {display:flex;flex-wrap:wrap;gap:var(--s2);padding-top:var(--s3);border-top:1px solid var(--divider)}
+#operationLinks:empty,.op-inputs:not(:has(>:not([hidden]))) {display:none}
+.operation-step,#annualWaivers {scroll-margin-top:5rem}
+.operation-step>h3 {align-items:stretch;gap:var(--s2);padding-bottom:var(--s2)}
+.operation-step .op-chip {flex:1 1 12rem;font-size:var(--lg);padding:var(--s2) var(--s3);border-inline-start:4px solid currentColor;gap:var(--s2)}
+.op-number {display:flex;align-items:center;background:var(--identity);color:var(--identity-text);border-radius:var(--round);font-size:var(--sm);padding:var(--s2) var(--s3)}
+.operation-step .shared-link {white-space:normal}
+.operation-step .ex-row {grid-column:1/-1}
+.birth-or-age:not(:has(>:not([hidden]))) {display:none}
 .ex-row {
  display:grid;gap:var(--s3);background:var(--subtle);border:1px solid var(--divider);
  border-inline-start:4px solid var(--exempt);border-radius:var(--round);padding:var(--s3)
@@ -291,7 +299,8 @@ details[open]>summary {margin-bottom:var(--s3)}
 .op-waiver,#annualWaivers {display:flex;align-items:end;flex-wrap:wrap;gap:var(--s2)}
 .op-waiver+#annualWaivers {border-top:1px solid var(--divider);padding-top:var(--s3)}
 #annualWaivers b {flex-basis:100%;color:var(--exempt)}
-.annual-pick {display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:var(--s2);flex:1 0 10rem}
+#annualWaivers .wide {flex-basis:100%}
+.annual-pick {display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:var(--s2);flex:1 1 15rem}
 .ex-row .ex-fee {flex:1 1 12rem}
 .ex-row .check {
  flex:1 1 9rem;justify-content:center;border:1px solid currentColor;border-radius:var(--round);

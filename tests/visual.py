@@ -56,7 +56,7 @@ with sync_playwright() as pw:
      return r.fulfill(path=str(root/u.path.lstrip('/')))
     r.abort()
    p.route('**/*',route)
-   p.add_init_script("""localStorage.setItem('pc.feesDraft.v1', JSON.stringify({name:'سامي أحمد العلي',joinDate:'2023-05-28',fileNo:'2348',scope:'both',kinds:['new','traineeToMaster'],ageDirect:'30',ageMode:'direct',masterDate:'2026-01-08',status:'other',statusYear:'2026',notes:'يرجى إرفاق نسخة من الإيصال بإضبارة المحامي.',exempt:{new:{branch:true,reason:'قرار الفرع'},traineeToMaster:{branch:true,reason:'قرار الفرع'}}}));
+   p.add_init_script("""localStorage.setItem('pc.feesDraft.v1', JSON.stringify({name:'سامي أحمد العلي',fatherName:'وليد',joinDate:'2023-05-28',fileNo:'2348',scope:'both',kinds:['new','traineeToMaster'],ageDirect:'30',ageMode:'direct',masterDate:'2026-01-08',status:'other',statusYear:'2026',notes:'يرجى إرفاق نسخة من الإيصال بإضبارة المحامي.',exempt:{new:{branch:true,reason:'قرار الفرع'},traineeToMaster:{branch:true,reason:'قرار الفرع'}}}));
    localStorage.setItem('pc.draft.v1',JSON.stringify({type:'ordinary',name:'محام تجريبي',joinDate:'1992-01-01',retirementDate:'2026-01-01',birthDate:'1960-01-01',service:{mode:'dates',start:'1992-01-01'},untilMonth:'2026-06'}));""")
    p.goto("http://localhost/index.html#fcalc")
    p.add_style_tag(content='*{transition:none!important;animation:none!important;scroll-behavior:auto!important}')
@@ -102,6 +102,7 @@ with sync_playwright() as pw:
    p.evaluate("document.querySelector('#batchPanel').open=false")
    for name in ['fee-person','fee-dates','exemptBox','noteTitle']:
     snap(name,"document.getElementById('"+name+"').scrollIntoView({block:'start'})")
+   snap('second-step',"document.querySelector('#operation-traineeToMaster').scrollIntoView({block:'start'})")
    snap('identity',"document.querySelector('.ledger-head').scrollIntoView({block:'center'})")
    expected = ["2,550", "950", "9,500"]
    assert p.locator("#feeRemaining .op-total td.n").all_inner_texts() == expected
@@ -120,6 +121,7 @@ with sync_playwright() as pw:
     assert p.locator('#feeReport .due-list .fund-'+fund).count()
     assert p.inner_text('#feeReport .fund-split .fund-'+fund+' bdi') == amount
    assert p.locator('#feeReport .op-total + .waiver-row .waiver-line').evaluate_all('els=>els.map(e=>e.dataset.waiver)') == ['new','traineeToMaster']
+   assert p.inner_text('#feeReport .father-name strong') == 'وليد'
    print_sample('short')
    p.uncheck("#feeReportDue")
    assert [v.split()[0] for v in p.locator("#feeReport .op-summary td.n").all_inner_texts()] == expected
