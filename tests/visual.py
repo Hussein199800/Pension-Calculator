@@ -56,7 +56,7 @@ with sync_playwright() as pw:
      return r.fulfill(path=str(root/u.path.lstrip('/')))
     r.abort()
    p.route('**/*',route)
-   p.add_init_script("""localStorage.setItem('pc.feesDraft.v1', JSON.stringify({name:'سامي أحمد العلي',joinDate:'2023-05-28',fileNo:'2348',scope:'both',kinds:['new','traineeToMaster'],ageDirect:'30',ageMode:'direct',masterDate:'2026-01-08',status:'other',statusYear:'2026',notes:'يرجى إرفاق نسخة من الإيصال بإضبارة المحامي.',exempt:{new:{branch:true,reason:'قرار الفرع'},traineeToMaster:{branch:true,reason:'قرار الفرع'}}}));
+   p.add_init_script("""localStorage.setItem('pc.feesDraft.v1', JSON.stringify({name:'سامي أحمد العلي',fatherName:'وليد',joinDate:'2023-05-28',fileNo:'2348',scope:'both',kinds:['new','traineeToMaster'],ageDirect:'30',ageMode:'direct',masterDate:'2026-01-08',status:'other',statusYear:'2026',notes:'يرجى إرفاق نسخة من الإيصال بإضبارة المحامي.',exempt:{new:{branch:true,reason:'قرار الفرع'},traineeToMaster:{branch:true,reason:'قرار الفرع'}}}));
    localStorage.setItem('pc.draft.v1',JSON.stringify({type:'ordinary',name:'محام تجريبي',joinDate:'1992-01-01',retirementDate:'2026-01-01',birthDate:'1960-01-01',service:{mode:'dates',start:'1992-01-01'},untilMonth:'2026-06'}));""")
    p.goto("http://localhost/index.html#fcalc")
    p.add_style_tag(content='*{transition:none!important;animation:none!important;scroll-behavior:auto!important}')
@@ -102,11 +102,14 @@ with sync_playwright() as pw:
    p.evaluate("document.querySelector('#batchPanel').open=false")
    for name in ['fee-person','fee-dates','exemptBox','noteTitle']:
     snap(name,"document.getElementById('"+name+"').scrollIntoView({block:'start'})")
+   snap('second-step',"document.querySelector('#operation-traineeToMaster').scrollIntoView({block:'start'})")
    snap('identity',"document.querySelector('.ledger-head').scrollIntoView({block:'center'})")
    expected = ["2,550", "950", "9,500"]
    assert p.locator("#feeRemaining .op-total td.n").all_inner_texts() == expected
    assert p.locator("#fees-central .op-total bdi").all_inner_texts() == ["2,550","950","6,500"]
    assert "جدول 2023" in p.locator("#fees-central .op-total").first.inner_text()
+   for selector in ['#fees-branch .op-total + .waiver-line', '#feeRemaining .op-total + .waiver-row .waiver-line']:
+    assert p.locator(selector).evaluate_all('els=>els.map(e=>e.dataset.waiver)') == ['new','traineeToMaster']
    snap('subtotal',"document.querySelector('#fees-central .op-total').scrollIntoView({block:'center'})")
    snap('due',"document.querySelector('#feeRemaining').scrollIntoView({block:'start'})")
    snap('balance',"document.querySelector('#feeRemaining').scrollIntoView({block:'center'})")
@@ -117,6 +120,8 @@ with sync_playwright() as pw:
    for fund, amount in [('central','10,000'),('branch','3,000')]:
     assert p.locator('#feeReport .due-list .fund-'+fund).count()
     assert p.inner_text('#feeReport .fund-split .fund-'+fund+' bdi') == amount
+   assert p.locator('#feeReport .op-total + .waiver-row .waiver-line').evaluate_all('els=>els.map(e=>e.dataset.waiver)') == ['new','traineeToMaster']
+   assert p.inner_text('#feeReport .father-name strong') == 'وليد'
    print_sample('short')
    p.uncheck("#feeReportDue")
    assert [v.split()[0] for v in p.locator("#feeReport .op-summary td.n").all_inner_texts()] == expected
@@ -124,6 +129,8 @@ with sync_playwright() as pw:
    p.check("#feeReportMode [value=full]");p.uncheck("#feeReportDue")
    assert p.locator('#feeReport .tc .op-total td.n').all_inner_texts()==expected[:2]
    assert p.locator('#feeReport .tb .op-total td.n').all_inner_texts()==['0','0']
+   assert p.locator('#feeReport .tb .op-total + .waiver-row').count()==2
+   assert not p.locator('#feeReport .tc .waiver-row').count()
    snap('full')
    print_sample('full')
    snap('paper',"document.querySelector('#feeReport').scrollIntoView({block:'start'})")
@@ -154,12 +161,12 @@ with sync_playwright() as pw:
    p.fill('#feeForm [name=name]','')
    snap('errors',"document.querySelector('#feeForm').requestSubmit()")
    p.fill('#feeForm [name=name]','اختبار اسم طويل ' * 7)
-   for op in p.locator('.ftypes input:enabled').evaluate_all('els=>els.map(e=>e.value)'):
+   for op in p.locator('.ftypes [name=kinds]:enabled').evaluate_all('els=>els.map(e=>e.value)'):
     p.evaluate("""op=>{
       const f=document.querySelector('#feeForm');
-      for(const e of f.querySelectorAll('.ftypes input'))e.checked=e.value===op;
+      for(const e of f.querySelectorAll('.ftypes [name=kinds]'))e.checked=e.value===op;
       for(const [k,v] of Object.entries({annFrom:'2023',annTo:'2026',decisionDate:'2026-02-11',eventDate:'2024-01-01',birthDate:'1990-01-01'}))f.elements[k].value=v;
-      f.querySelector('.ftypes input:checked').dispatchEvent(new Event('change',{bubbles:true}));
+      f.querySelector('.ftypes [name=kinds]:checked').dispatchEvent(new Event('change',{bubbles:true}));
     }""",op)
     snap('op-'+op,"document.querySelector('#feeLive').scrollIntoView({block:'start'})")
    # Stress the layout only. Never feed synthetic figures back to the calculator.

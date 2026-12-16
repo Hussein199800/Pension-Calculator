@@ -29,28 +29,117 @@
     function toLatin(s) { return String(s || "").replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }); }
     let excludeDup = [], exempt = {};
     /* الإعفاءات: لكل عملية مختارة خانتان (مركزية / فرع) وسبب */
-    function renderExempt() {
-        const ks = kinds().filter(function (k) { return k !== "exempt" && k !== "annualOnly"; }), sc = scope(), box = $("#exemptBox");
-        if (!ks.length) { box.innerHTML = ""; return; }
+    // Keep the original input nodes, values and handlers when a selection changes.
+    const unusedFields = $("#unusedFields");
+    const fieldsByKind = $$("#unusedFields > .grid > [data-fk], #unusedFields > [data-fk]");
+    const ageFields = $("#fee-person .birth-or-age");
+    const personalGrid = ageFields.parentElement;
+
+    const annualKinds = ["annualOnly","new","secStruck","cancelSelf","omitted"];
+    function renderOperations() {
+        const sc = scope(), ks = kinds();
+        const cards = $("#exemptBox"), links = $("#operationLinks");
+        unusedFields.append(...fieldsByKind);
+        personalGrid.append(ageFields);
+        cards.replaceChildren();
+        links.replaceChildren();
+        $("#fee-dates").hidden = !ks.length;
+        const owners = new Map(fieldsByKind.map(el => [el, ks.find(k => el.dataset.fk.split(" ").includes(k))]));
+        const annual = annualKinds.find(k => ks.includes(k));
         const X = F.dataWith(feeSettings().data).flat;
         const BR = { secStruck: X.brStruck, admStruck: X.brStruck, reCancel: X.brReCancel, omitted: X.brOmitted, transfer: X.brTransfer, traineeToMaster: X.brMaster };
-        box.innerHTML = '<p class="fee-sub"><i class="ti ti-discount-check"></i> رسم الفرع والإعفاء <small class="muted">اترك المبلغ فارغاً لاعتماد رسم الفرع المحفوظ. تُضبط السنويات مستقلةً أدناه.</small></p>' +
-            ks.map(function (k) {
-                const e = exempt[k] || {};
-                const fee = sc !== "central" && (k in BR) ? '<label class="ex-fee"><span>رسم الفرع</span><input data-ef="brfee" inputmode="numeric" class="num-in" placeholder="' + fmt(BR[k]) + '" value="' + esc(brFee[k] || "") + '"></label>' : "";
-                return '<div class="ex-row" data-ek="' + k + '"><b>' + View.operation(k,F.KINDS[k]) + "</b>" + fee +
-                    (sc !== "branch" ? '<label class="check"><input type="checkbox" data-ef="central"' + (e.central ? " checked" : "") + "> معفى من المركزية</label>" : "") +
-                    (sc !== "central" ? '<label class="check"><input type="checkbox" data-ef="branch"' + (e.branch ? " checked" : "") + "> معفى من الفرع</label>" : "") +
-                    '<input data-ef="reason" aria-label="سبب الإعفاء" placeholder="سبب الإعفاء (اختياري)" value="' + esc(e.reason || "") + '"' + (e.central || e.branch ? "" : " hidden") + "></div>";
+        for (const k of ks) {
+            const number = ks.indexOf(k) + 1;
+            const card = document.createElement("section");
+            card.id = "operation-" + k;
+            card.className = "card operation-step";
+            card.tabIndex = -1;
+            card.setAttribute("aria-labelledby", card.id + "-title");
+            const heading = View.operation(k, F.KINDS[k]);
+            card.innerHTML = '<h3 id="' + card.id + '-title"><span class="op-number">العملية ' +
+                number + '</span>' + heading + '</h3><div class="grid g3 op-inputs"></div>';
+            cards.append(card);
+            const grid = card.querySelector(".op-inputs");
+            const shared = new Set();
+            for (const [el, owner] of owners) {
+                if (owner === k) {
+                    if (el.matches(".opt-row,.branch-box")) card.append(el);
+                    else grid.append(el);
+                    if (k === "new" && el.querySelector('[name=joinDate]')) grid.append(ageFields);
+                } else if (el.dataset.fk.split(" ").includes(k) && !(el.matches(".opt-row") && sc === "branch")) {
+                    shared.add(owner);
+                }
+            }
+            if (k !== annual && annualKinds.includes(k)) {
+                card.insertAdjacentHTML("beforeend", '<button type="button" class="btn sm shared-link" data-jump="annualWaivers">إعفاء السنوات حسب الجهة</button>');
+            }
+            for (const owner of shared) {
+                card.insertAdjacentHTML("beforeend", '<button type="button" class="btn sm shared-link" data-jump="operation-' +
+                    owner + '">الحقول المشتركة مع ' + esc(F.KINDS[owner]) + '</button>');
+            }
+            links.insertAdjacentHTML("beforeend", '<button type="button" class="btn sm" data-jump="' + card.id +
+                '">' + number + ' · ' + esc(F.KINDS[k]) + '</button>');
+            const e = exempt[k] || {};
+            const name = esc(F.KINDS[k]);
+            let fields = "";
+            if (!["annualOnly","cancelSelf","exempt"].includes(k)) {
+                const toggle = (fund, title) => '<label class="check" data-fund="' + fund + '"><input type="checkbox" data-ef="' +
+                    fund + '"' + (e[fund] ? " checked" : "") + '>إعفاء ' + title + '</label>';
+                if (sc !== "branch" && k !== "secStruck") fields += toggle("central","المركزية");
+                if (sc !== "central") fields += toggle("branch","الفرع");
+            }
+            if (fields) {
+                const fee = sc !== "central" && (k in BR) ? '<label class="ex-fee">رسم الفرع (الافتراضي ' +
+                    fmt(BR[k]) + ')<input data-ef="brfee" inputmode="numeric" class="num-in" placeholder="' +
+                    fmt(BR[k]) + '" value="' + esc(brFee[k] || "") + '"></label>' : "";
+                fields = '<div class="op-waiver" role="group" aria-label="إعفاء ' + name + '" data-ek="' + k + '">' +
+                    fields + '<label class="ex-fee">سبب الإعفاء (اختياري)<input data-ef="reason" value="' +
+                    esc(e.reason || "") + '"></label>' + fee + '</div>';
+            }
+            if (k === annual) fields += '<div id="annualWaivers" tabindex="-1" role="group" aria-label="إعفاء الرسوم السنوية"></div>';
+            if (fields) card.insertAdjacentHTML("beforeend", '<div class="ex-row">' + fields + '</div>');
+        }
+    }
+
+    // The year controls mirror the computed rows, including the registration year.
+    // Never create a separate annual charge or override a paid/cancelled entry.
+    function showAnnualWaivers() {
+        const box = $("#annualWaivers");
+        if (!box) return;
+        const rows = $$("#feeLive select[data-ys]");
+        const years = [...new Set(rows.map(el => el.dataset.ys.slice(1)))].sort();
+        const current = box.querySelector("select")?.value;
+        const year = years.includes(current) ? current : years[0];
+        const title = '<b><i class="ti ti-discount-check"></i> إعفاء الرسوم السنوية حسب السنة</b>';
+        if (!year) {
+            box.innerHTML = title + '<span class="muted">تظهر الجهات والسنوات المتاحة بعد اكتمال بيانات الحساب.</span>';
+            return;
+        }
+        const focused = box.contains(document.activeElement) ? document.activeElement : null;
+        const key = focused?.dataset.waiveYear;
+        const joinYear = kinds().includes("new") ? fval("joinDate").slice(0,4) : "";
+        const guide = kinds().filter(k => annualKinds.includes(k)).length > 1
+            ? '<span class="wide muted">تشمل القائمة سنوات جميع العمليات. تظهر السنة المشتركة مرة واحدة.</span>' : "";
+        box.innerHTML = title + guide + '<label class="annual-pick">السنة<select data-pick-year>' +
+            years.map(y => '<option value="' + y + '"' + (year === y ? ' selected' : '') + '>' + y +
+                (y === joinYear ? " · سنة القيد" : "") + '</option>').join("") +
+            '</select></label>' + rows.filter(el => el.dataset.ys.slice(1) === year).map(el => {
+                const id = el.dataset.ys, central = id[0] === "c", fund = central ? "المركزية" : "الفرع";
+                const checked = el.value === "exempt";
+                if (!checked && el.value !== "due") return '<span>' + fund + ' · ' + esc(el.selectedOptions[0].textContent) + '</span>';
+                return '<label class="check" data-fund="' + (central ? "central" : "branch") +
+                    '"><input type="checkbox" data-waive-year="' + id + '"' + (checked ? " checked" : "") +
+                    '>إعفاء ' + fund + '</label>' + (checked ? '<label class="ex-fee">سبب إعفاء ' + fund +
+                    ' (اختياري)<input data-year-reason="' + id + '" value="' + esc(yearState[id]?.reason || "") + '"></label>' : "");
             }).join("");
+        if (focused) box.querySelector(key ? '[data-waive-year="' + key + '"]' : "select")?.focus({preventScroll:true});
     }
     function readExempt() {
         $$("#exemptBox [data-ek]").forEach(function (row) {
             const k = row.dataset.ek, c = row.querySelector("[data-ef=central]"), b = row.querySelector("[data-ef=branch]"), r = row.querySelector("[data-ef=reason]"), bf = row.querySelector("[data-ef=brfee]");
             if (bf) { const v = toLatin(bf.value.trim()); if (v) brFee[k] = v; else delete brFee[k]; }
             const e = { central: c ? c.checked : !!(exempt[k] || {}).central, branch: b ? b.checked : !!(exempt[k] || {}).branch, reason: r.value.trim() };
-            if (e.central || e.branch) exempt[k] = e; else delete exempt[k];
-            r.hidden = !(e.central || e.branch);
+            if (e.central || e.branch || e.reason) exempt[k] = e; else delete exempt[k];
         });
     }
     function fcollect() {
@@ -119,7 +208,7 @@
         legacyWaive = !!c.secBranchWaived;
         fCurrentId = c.id || null;
         currentBatch = c.batch || null;
-        renderExempt();
+        renderOperations();
         $("#moreInfo").open = ["motherName", "nationalId", "memberNo", "branch", "fileNo", "phone"].some(function (n) { return !!c[n]; });
         $("#rptInfo").open = !!(c.preparer || c.reviewer || c.receiptNo || c.receiptDate);
         if (typeof checkSame === "function") setTimeout(checkSame, 0);
@@ -131,6 +220,12 @@
     function frefresh() {
         const ks = kinds(), st = fval("status"), sc = scope();
         $$("#feeForm [data-fk]").forEach(function (el) { el.hidden = !el.getAttribute("data-fk").split(" ").some(function (k) { return ks.indexOf(k) >= 0; }); });
+        // One label for a shared date even when several operations need it.
+        if (ks.includes("new")) $("#joinOriginal").hidden = true;
+        if (ks.includes("admStruck") && (ks.includes("cancelSelf") || ks.includes("reCancel"))) {
+            $("#strikeLabel").textContent = "تاريخ الشطب أو الترقين";
+            $("#cancelLabel").hidden = true;
+        } else $("#strikeLabel").textContent = "تاريخ الشطب";
         $$("#feeForm [data-fstatus]").forEach(function (el) {
             const byFk = el.hasAttribute("data-fk") && el.hidden;
             el.hidden = byFk || el.getAttribute("data-fstatus").split(" ").indexOf(st) < 0;
@@ -211,6 +306,7 @@
         $("#feeJump").textContent = R.errors.length ? "عرض النتيجة" : "المتبقي " + fmt(R.total) + " ل.س";
         if (R.errors.length) {
             box.innerHTML = '<div class="res-head"><h3><i class="ti ti-calculator"></i>النتيجة</h3></div><p class="muted">' + R.errors.map(esc).join("<br>") + "</p>";
+            showAnnualWaivers();
             return;
         }
         const howOpen = !!box.querySelector(".fee-breakdown[open]");
@@ -263,9 +359,7 @@
                         ((opPaid[op.kind] || {})[fund] ? " checked" : "") + '> بنود العملية مدفوعة عدا السنوي</label>';
                 }
                 h += '</div>';
-                const ex = R.exempt[op.kind];
-                if (ex && ex[fund]) h += '<p class="waiver-line">إعفاء من بنود العملية' + (ex.reason ? " · " + esc(ex.reason) : "") + '</p>';
-                h += table(items, op.name, op.kind === "new" ? registrationRef(R,fund) : "");
+                h += table(items, op.name, op.kind === "new" ? registrationRef(R,fund) : "") + waiver(R, op.kind, fund);
             });
             const years = R.years.filter(y => y[fund]).map(y => annualRow(y, fund, c));
             if (years.length > 1) {
@@ -275,7 +369,7 @@
                     '<select aria-label="حالة السنوات" data-bulk-state><option value="paid">مدفوع سابقاً</option><option value="exempt">معفى</option></select>' +
                     '<input data-bulk-note placeholder="السبب (اختياري)"><button type="button" class="btn sm" data-bulk="' + fund[0] + '">تطبيق على المستحق فقط</button></div></details>';
             }
-            if (years.length) h += '<h4>' + View.operation("annualOnly","الرسوم السنوية") + '</h4>' + table(years, "الرسوم السنوية");
+            if (years.length) h += '<h4>' + View.operation("annualOnly","الرسوم السنوية") + '</h4>' + table(years, "الرسوم السنوية") + waiver(R, "annualOnly", fund);
             const summary = R.summary[fund];
             if (summary.original !== summary.due) {
                 h += '<p class="fee-sub">أصل الرسوم ' + fmt(summary.original) +
@@ -298,6 +392,7 @@
         const attr = ["data-ys", "data-dup", "data-is", "data-opp"].find(name => focused && focused.hasAttribute(name));
         const keep = attr ? "[" + attr + '="' + CSS.escape(focused.getAttribute(attr)) + '"]' : null;
         box.innerHTML = h;
+        showAnnualWaivers();
         box.querySelectorAll("[data-end]").forEach(el => { el.selectedIndex = el.options.length - 1; });
         if (keep) { const el = box.querySelector(keep); if (el) el.focus({preventScroll:true}); }
     }
@@ -354,6 +449,15 @@
         } else {
             yearState[key] = {s:(yearState[key] || {}).s || "paid", reason:value};
         }
+        const mirror = fform.querySelector('[data-year-reason="' + CSS.escape(key) + '"]');
+        if (mirror && mirror.value !== e.target.value) mirror.value = e.target.value;
+        // Update only the summaries so typing never replaces the focused field.
+        if ((itemState[key] || yearState[key] || {}).s === "exempt") {
+            const R = compute(fcollect());
+            if (!R.errors.length) $("#feeLive").querySelectorAll("[data-waiver]").forEach(el => {
+                el.innerHTML = waiverText(R, el.dataset.waiver, el.dataset.fund);
+            });
+        }
         fsaveDraft();
     });
     $("#feeLive").addEventListener("change", function (e) {
@@ -382,10 +486,21 @@
 
     fform.addEventListener("change", function (e) {
         if (e.target.closest("#feeLive") || e.target === lookup) return;
-        if (e.target.closest("#exemptBox")) { readExempt(); renderLive(); fsaveDraft(); return; }
+        if (e.target.closest("#annualWaivers")) {
+            const key = e.target.dataset.waiveYear;
+            if (key) {
+                const el = fform.querySelector('[data-ys="' + key + '"]');
+                if (el && ["due","exempt"].includes(el.value)) {
+                    el.value = e.target.checked ? "exempt" : "due";
+                    el.dispatchEvent(new Event("change", {bubbles:true}));
+                }
+            } else if (e.target.hasAttribute("data-pick-year")) showAnnualWaivers();
+            return;
+        }
+        if (e.target.closest("[data-ek]")) { readExempt(); renderLive(); fsaveDraft(); return; }
         if (e.target.id === "quickFees") store("pc.quickFees", e.target.checked);
         if (e.target.name === "scope") updateHints();
-        if (e.target.name === "scope" || e.target.name === "kinds") renderExempt();
+        if (e.target.name === "scope" || e.target.name === "kinds") renderOperations();
         frefresh(); fsaveDraft();
         if (e.target.name === "kinds") View.notice((e.target.checked ? "أُضيفت عملية " : "أُزيلت عملية ") + F.KINDS[e.target.value] + " · " + kinds().length);
     });
@@ -393,7 +508,18 @@
         if (e.target.closest("#feeLive")) return;
         if (e.target === lookup) return;
         if (e.target.classList.contains("num-in")) { const v = toLatin(e.target.value); if (v !== e.target.value) e.target.value = v; }
-        if (e.target.closest("#exemptBox")) readExempt();
+        if (e.target.closest("#annualWaivers")) {
+            const key = e.target.dataset.yearReason;
+            if (key) {
+                const input = fform.querySelector('[data-reason="' + key + '"]');
+                if (input) {
+                    input.value = e.target.value;
+                    input.dispatchEvent(new Event("input", {bubbles:true}));
+                }
+            }
+            return;
+        }
+        if (e.target.closest("[data-ek]")) readExempt();
         clearTimeout(fform._t); fform._t = setTimeout(function () { renderLive(); fsaveDraft(); }, 300);
     });
 
@@ -443,7 +569,10 @@
         if (target === fform.elements.notes) {
             target.focus({preventScroll:true});
             target.scrollIntoView({block:"center"});
-        } else target.scrollIntoView({block:"start"});
+        } else {
+            if (target.matches(".operation-step,#annualWaivers")) target.focus({preventScroll:true});
+            target.scrollIntoView({block:"start"});
+        }
     });
     fform.addEventListener("keydown", function (e) {
         if (e.isComposing) return;
@@ -505,7 +634,8 @@
             rows.push('<tr><td>' + esc(label) + '</td><td class="fund-' + fund + '"><span class="to-' + fund + '">' + esc(F.FUND[fund]) + '</span></td><td class="n">' + fmt(amount) + '</td></tr>');
         }
         for (const group of feeGroups(R)) {
-            if (!group.items.length) continue;
+            const note = waiver(R, group.kind, "", 3);
+            if (!group.items.length && !note) continue;
             const title = interactive ? View.operation(group.kind,group.name) : esc(group.name);
             const tables = [];
             if (group.kind === "new") {
@@ -526,35 +656,47 @@
                 }
             }
             rows.push('<tr class="op-total"><td colspan="2">مجموع ' + esc(group.name) +
-                '</td><td class="n">' + fmt(subtotal(group.items)) + '</td></tr>');
+                '</td><td class="n">' + fmt(subtotal(group.items)) + '</td></tr>' + note);
         }
         if (!rows.length) return '<p class="brief">لا توجد رسوم متبقية في الحساب.</p>';
         return '<h2>تفصيل المتبقي</h2><table class="fee-tbl due-list"><thead><tr><th>الرسم</th><th>الجهة</th><th class="n">المبلغ (ل.س)</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>";
     }
-    function exemptionSummary(R) {
+    function waiverText(R, kind, onlyFund) {
         const lines = [];
-        function entry(label, reason) {
-            lines.push("<li>" + esc(label) + (reason ? " — السبب: " + esc(reason) : "") + "</li>");
-        }
-        ["central", "branch"].forEach(function (fund) {
-            R.ops.forEach(function (op) {
-                const ex = R.exempt[op.kind] || {};
+        const op = R.ops.find(o => o.kind === kind);
+        for (const fund of onlyFund ? [onlyFund] : ["central", "branch"]) {
+            function entry(label, reason) {
+                lines.push('<div><b>إعفاء · ' + (fund === "central" ? "المركزية" : "الفرع") +
+                    '</b> — ' + esc(label) + (reason ? " · السبب: " + esc(reason) : "") + '</div>');
+            }
+            if (kind !== "annualOnly") {
+                if (!op) continue;
+                const ex = R.exempt[kind] || {};
                 const items = op.items.filter(i => i.fund === fund && i.exempt);
-                if (ex[fund] && items.some(i => !i.annualKey)) entry(op.name + " (" + F.FUND[fund] + ")", ex.reason);
-                items.filter(i => i.annualKey || !ex[fund]).forEach(i => entry(i.label + " (" + F.FUND[fund] + ")", i.exReason));
-            });
+                if (ex[fund] && items.some(i => !i.annualKey)) entry(op.name, ex.reason);
+                for (const i of items) {
+                    if (i.annualKey || !ex[fund]) entry(i.label, i.exReason);
+                }
+                continue;
+            }
+            const suffix = fund === "central" ? "C" : "B";
             const yearsByReason = new Map();
-            R.years.forEach(function (y) {
-                if (!(fund === "central" ? y.exemptC : y.exemptB)) return;
-                const reason = fund === "central" ? y.exReasonC : y.exReasonB;
+            for (const y of R.years) {
+                if (!y["exempt" + suffix]) continue;
+                const reason = y["exReason" + suffix];
                 if (!yearsByReason.has(reason)) yearsByReason.set(reason, []);
                 yearsByReason.get(reason).push(y.year);
-            });
-            yearsByReason.forEach(function (years, reason) {
-                entry("الرسم السنوي (" + F.FUND[fund] + ") " + years.join("، "), reason);
-            });
-        });
-        return lines.length ? '<div class="ex-note"><b>الرسوم المعفاة وأسباب الإعفاء</b><ul>' + lines.join("") + "</ul></div>" : "";
+            }
+            yearsByReason.forEach((years, reason) => entry("الرسم السنوي " + years.join("، "), reason));
+        }
+        return lines.join("");
+    }
+    function waiver(R, kind, fund, columns) {
+        const text = waiverText(R, kind, fund);
+        if (!text) return "";
+        const content = '<div class="waiver-line" data-waiver="' + esc(kind) +
+            '" data-fund="' + fund + '">' + text + '</div>';
+        return columns ? '<tr class="waiver-row"><td colspan="' + columns + '">' + content + '</td></tr>' : content;
     }
     function buildReport(c, R, compact, dueOnly, showSigns) {
         const receipted = !!(c.receiptNo && c.receiptDate);
@@ -574,12 +716,13 @@
 
         /* بيانات المحامي: سطران بأربعة أعمدة، ووضع القيد مميز */
         const age = R.age ? R.age.raw + " سنة" + (R.age.direct ? "" : " (" + esc(F.fmtYMD(R.age.ymd)) + ")") + (R.age.row !== R.age.raw ? " ← سطر " + R.age.row : "") : "";
-        h.push('<div class="lawyer-line"><span>اسم المحامي</span><strong>' + esc(c.name) + '</strong>' +
+        const father = String(c.fatherName || "").trim();
+        h.push('<div class="lawyer-line"><span class="person-name">اسم المحامي <strong>' + esc(c.name) + '</strong></span>' +
+            (father ? '<span class="father-name">اسم الأب <strong>' + esc(father) + '</strong></span>' : '') +
             (c.branch ? '<span>فرع ' + esc(c.branch) + '</span>' : '') +
             '<div class="report-ops">' + R.ops.map(op => '<span>' + esc(op.name) + '</span>').join("") + '</div></div>');
         if (compact && c.batch && has("new")) h.push('<p class="brief">تاريخ الانتساب ' + d(c.joinDate) + ' · العمر ' + age + '</p>');
         const pairs = compact ? [] : [
-            ["اسم الأب", esc(c.fatherName)],
             ["وضع القيد", c.regStatus ? '<span class="reg-badge">' + esc(c.regStatus) + "</span>" : ""],
             [R.age && R.age.direct ? "العمر" : "تاريخ الميلاد", R.age && R.age.direct ? age : d(c.birthDate)],
             ["العمر المعتمد", R.age && !R.age.direct ? age : ""],
@@ -624,24 +767,21 @@
             const br = ops.map(function (op) { const x = brief(op, f); return x ? (many ? "<b>" + esc(op.name) + ":</b> " : "") + esc(x) : ""; }).filter(Boolean);
             if (br.length) t += '<p class="brief">' + br.join("<br>") + "</p>";
             let sum = 0, body = "";
-            const exNotes = [];
             ops.forEach(function (op) {
                 if (many) body += '<tr class="grp"><td colspan="3">' + esc(op.name) + "</td></tr>";
                 op.items.filter(function (i) { return i.fund === f && !(i.excluded && !i.exempt); }).forEach(function (i) {
                     const off = i.exempt || i.state !== "due";
-                    const st = i.exempt ? "معفى" + (i.exReason ? " — " + i.exReason : "") : i.state === "paid" ? "مدفوع سابقاً" + (i.paidNote ? " — " + i.paidNote : "") + (i.paidDate ? " " + F.fmtDate(i.paidDate) : "") : i.state === "cancel" ? "مُلغى" + (i.cancelReason ? ": " + i.cancelReason : "") : (i.dup ? "مكرر مع «" + i.dupOf + "»" : "");
+                    const st = i.exempt ? "معفى" : i.state === "paid" ? "مدفوع سابقاً" + (i.paidNote ? " — " + i.paidNote : "") + (i.paidDate ? " " + F.fmtDate(i.paidDate) : "") : i.state === "cancel" ? "مُلغى" + (i.cancelReason ? ": " + i.cancelReason : "") : (i.dup ? "مكرر مع «" + i.dupOf + "»" : "");
                     sum += i.amount;
                     body += "<tr" + (off ? ' class="off status-' + (i.exempt ? "exempt" : i.state) + '"' : "") + "><td>" + esc(i.label) + '</td><td class="n">' + (off ? "<s>" + fmt(i.amount) + "</s>" : fmt(i.amount)) + '</td><td class="st">' + esc(st) + "</td></tr>";
                 });
                 const part = op.items.filter(i => i.fund === f);
                 body += '<tr class="op-total"><td>المستحق · ' + esc(op.name) + '</td><td class="n">' +
                     fmt(subtotal(part)) + '</td><td>' + (op.kind === "new" ? esc(registrationRef(R,f)) : "") + '</td></tr>';
-                const e = R.exempt && R.exempt[op.kind];
-                if (e && e[f] && op.items.some(i => i.fund === f && !i.annualKey)) exNotes.push((many ? op.name + ": " : "") + "معفى من " + (f === "central" ? "رسوم النقابة المركزية" : "رسوم الفرع") + (e.reason ? " — السبب: " + e.reason : ""));
+                body += waiver(R, op.kind, f, 3);
             });
             t += '<table class="t' + cls + '"><thead><tr><th>البند</th><th class="n">المبلغ (ل.س)</th><th>ملاحظة</th></tr></thead><tbody>' + body +
                 '<tr class="total"><td>أصل ' + (f === "central" ? "رسوم المركزية" : "رسوم الفرع") + '</td><td class="n">' + fmt(sum) + "</td><td></td></tr></tbody></table>";
-            if (exNotes.length) t += exNotes.map(function (x) { return '<div class="ex-note">' + esc(x) + "</div>"; }).join("");
             return t;
         };
         const ords = ["أولاً", "ثانياً", "ثالثاً", "رابعاً"];
@@ -665,8 +805,8 @@
                 if (y.cancelB) notes.push("الفرع ملغى" + (reason("b" + y.year) ? " — " + reason("b" + y.year) : ""));
                 if (y.paidC) notes.push("المركزية مدفوعة" + (reason("c" + y.year) ? " — " + reason("c" + y.year) : "") + (y.paidDateC ? " " + F.fmtDate(y.paidDateC) : ""));
                 if (y.paidB) notes.push("الفرع مدفوع" + (reason("b" + y.year) ? " — " + reason("b" + y.year) : "") + (y.paidDateB ? " " + F.fmtDate(y.paidDateB) : ""));
-                if (y.exemptC) notes.push((B ? "المركزية معفاة" : "معفى") + (y.exReasonC ? ": " + y.exReasonC : ""));
-                if (y.exemptB) notes.push((C ? "الفرع معفى" : "معفى") + (y.exReasonB ? ": " + y.exReasonB : ""));
+                if (y.exemptC) notes.push((B ? "المركزية معفاة" : "معفى"));
+                if (y.exemptB) notes.push((C ? "الفرع معفى" : "معفى"));
                 if (y.cStatus === "estimate" || y.bStatus === "estimate") notes.push("تقديري");
                 if (y.cStatus === "missing" || y.bStatus === "missing") notes.push("غير محدد");
                 const v = function (a, p) { return a ? (p ? "<s>" + fmt(a) + "</s>" : fmt(a)) : "—"; };
@@ -675,16 +815,15 @@
             h.push('<h2 class="sec-y">' + ords[n++] + ": الرسوم السنوية</h2>" + '<p class="brief">' + esc(why) + " الجهة: " + esc(parts) + ".</p>" +
                 '<table class="ty"><thead><tr><th>السنة</th>' + (C ? '<th class="n fund-central">المركزية</th>' : "") + (B ? '<th class="n fund-branch">الفرع</th>' : "") + "<th>ملاحظة</th></tr></thead><tbody>" + yb +
                 '<tr class="total"><td>المستحق من الرسوم السنوية</td>' + (C ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidC || y.exemptC || y.cancelC ? 0 : y.central); }, 0)) + "</td>" : "") +
-                (B ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidB || y.exemptB || y.cancelB ? 0 : y.branch); }, 0)) + "</td>" : "") + "<td></td></tr></tbody></table>");
+                (B ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidB || y.exemptB || y.cancelB ? 0 : y.branch); }, 0)) + "</td>" : "") + "<td></td></tr>" + waiver(R, "annualOnly", "", 2 + Number(!!C) + Number(!!B)) + "</tbody></table>");
         }
 
         if (dueOnly) h.push(remainingFeesTable(R, compact));
         else if (compact) {
             h.push('<h2>المستحق حسب العملية</h2><table class="op-summary"><tbody>' +
                 feeGroups(R).map(g => '<tr class="op-total"><td>' + esc(g.name) + '</td><td class="n">' +
-                    fmt(subtotal(g.items)) + ' ل.س</td></tr>').join("") + '</tbody></table>');
+                    fmt(subtotal(g.items)) + ' ل.س</td></tr>' + waiver(R, g.kind, "", 2)).join("") + '</tbody></table>');
         }
-        if (dueOnly || compact) h.push(exemptionSummary(R));
 
         /* الإجمالي: الرسوم، المحسوم بأنواعه، المطلوب */
         const SM = R.summary || {}, sf = ["central", "branch"].filter(function (f) { return (f === "central" ? C : B) && SM[f]; });
