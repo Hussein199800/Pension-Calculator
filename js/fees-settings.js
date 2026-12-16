@@ -33,6 +33,7 @@
     }
 
     function fill() {
+        rememberSettings("fsettings");
         const fs = load_();
         $("#fsOrg").value = fs.org || ""; $("#fsFont").value = fs.fontSize || ""; $("#fsFooter").value = fs.footer || "";
         $("#fsReportMode").value = fs.reportMode === "full" ? "full" : "compact";
@@ -180,9 +181,20 @@
 
     /* ---------- رسوم إعادة القيد والنقل ---------- */
     function renderFixed() {
-        $("#fsFixed").innerHTML = F.FIXED_FIELDS.map(function (f) {
-            return '<label class="field"><span>' + esc(f[1]) + "</span>" + inp(work.fixed[f[0]], 'data-f="' + f[0] + '"') + "</label>";
-        }).join("");
+        const groups = [
+            ["إعادة القيد والسنوات", /^(adm|re|om|security|gap)/],
+            ["النقل والأستذة", /^(trf|tm)/],
+            ["الفروع", /^br/],
+            ["المعونة والمطبوعات والخيارات", /.*/]
+        ];
+        const rows = groups.map(() => []);
+        for (const [key,label] of F.FIXED_FIELDS) {
+            const group = groups.findIndex(([,test]) => test.test(key));
+            rows[group].push('<label class="field"><span>' + esc(label) + '</span>' +
+                inp(work.fixed[key], 'data-f="' + key + '"') + '</label>');
+        }
+        $("#fsFixed").innerHTML = groups.map(([title],i) => '<details' + (!i ? ' open' : '') +
+            '><summary>' + title + '</summary><div class="grid">' + rows[i].join("") + '</div></details>').join("");
     }
     function readFixed() {
         const bad = [];
@@ -211,13 +223,22 @@
     }
     $("#fsSave").onclick = function () {
         const bad = readAnnual().concat(readGrid(), readFixed());
-        if (bad.length) { toast("قيم غير صالحة (أرقام فقط، 0 أو أكثر): " + esc(bad.slice(0, 4).join("، ")) + (bad.length > 4 ? "…" : ""), "bad", 7000); return; }
+        if (bad.length) {
+            const field = $$("#fsAnnual input,#fsGrid [data-c],#fsFixed input").find(i =>
+                isNaN(toNum(i.value)) || (!i.hasAttribute("data-a") && toNum(i.value) === null));
+            if (field) {
+                Access.tab(field.closest(".settings-pane").id.split("-").pop());
+                if (field.closest("details")) field.closest("details").open = true;
+                field.setAttribute("aria-invalid","true");
+                field.focus();
+            }
+            toast("قيم غير صالحة (أرقام فقط، 0 أو أكثر): " + esc(bad.slice(0, 4).join("، ")) + (bad.length > 4 ? "…" : ""), "bad", 7000); return; }
         const fs = Object.assign({ org: $("#fsOrg").value.trim(), fontSize: $("#fsFont").value, footer: $("#fsFooter").value.trim(), signs: readSigns($("#fsSigns")) }, Letterhead.read($("#fsLh")));
         fs.reportMode = $("#fsReportMode").value;
         fs.reportDue = $("#fsReportDue").checked;
         fs.reportSigns = $("#fsReportSigns").checked;
         const data = diffData(); if (data) fs.data = data;
-        if (store(KEY_FSET, fs)) { toast("حُفظت إعدادات الرسوم", "ok"); window.FeesUI.refresh(); }
+        if (store(KEY_FSET, fs)) { rememberSettings("fsettings"); toast("محفوظ ✓ · إعدادات الرسوم", "ok"); window.FeesUI.refresh(); }
         else toast("تعذر الحفظ في هذا المتصفح.", "bad");
     };
     $("#fsReset").onclick = async function () {
@@ -262,5 +283,5 @@
         else toast("تعذر الحفظ في هذا المتصفح.", "bad");
     });
 
-    window.FeeSettingsUI = { fill: fill };
+    window.FeeSettingsUI = { fill };
 })();

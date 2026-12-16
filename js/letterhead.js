@@ -47,7 +47,7 @@
         img.onload = function () {
           var s = Math.min(1, 240 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
           cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
-          var ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+          var ctx = cv.getContext('2d'); ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim(); ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height);
           box._logo = cv.toDataURL('image/jpeg', 0.85); pv();
         };
         img.src = rd.result;

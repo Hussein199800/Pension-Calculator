@@ -187,6 +187,7 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
         rows = [];
         clear("");
         if (!input) return;
+        info.textContent = "جارٍ قراءة الملف ومراجعة الصفوف…";
         try {
             filename = input.name;
             const book = await XLSXIO.read(await input.arrayBuffer());
@@ -220,7 +221,7 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
         const cases = pending.map((c,i) => ({...c, batch:{...c.batch, id, label}, id:"f" + id + "-" + (i+1),
             savedBy:me ? me.username : "", savedAt:now.toISOString()}));
         if (!store(KEY_FEES, cases.concat(saved))) {
-            toast("تعذّر حفظ الدفعة. تأكد من المساحة المتاحة.", "bad"); return;
+            toast("تعذّر حفظ الدفعة. تأكد من المساحة المتاحة.", "bad", 0, true); return;
         }
         rows = [];
         clear("تم حفظ " + cases.length + " معاملة.");
@@ -231,6 +232,7 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
         batch.value = id;
         $("#batchPanel").open = false;
         go("fcases");
+        toast("حُفظت " + cases.length + " معاملة مستقلة", "ok");
     };
 
     // يبقى التحديد أثناء البحث، ولا نمرر للمشاركة إلا الأعمدة المعروضة في المعاينة.
