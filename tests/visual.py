@@ -107,6 +107,8 @@ with sync_playwright() as pw:
    assert p.locator("#feeRemaining .op-total td.n").all_inner_texts() == expected
    assert p.locator("#fees-central .op-total bdi").all_inner_texts() == ["2,550","950","6,500"]
    assert "جدول 2023" in p.locator("#fees-central .op-total").first.inner_text()
+   for selector in ['#fees-branch .op-total + .waiver-line', '#feeRemaining .op-total + .waiver-row .waiver-line']:
+    assert p.locator(selector).evaluate_all('els=>els.map(e=>e.dataset.waiver)') == ['new','traineeToMaster']
    snap('subtotal',"document.querySelector('#fees-central .op-total').scrollIntoView({block:'center'})")
    snap('due',"document.querySelector('#feeRemaining').scrollIntoView({block:'start'})")
    snap('balance',"document.querySelector('#feeRemaining').scrollIntoView({block:'center'})")
@@ -117,6 +119,7 @@ with sync_playwright() as pw:
    for fund, amount in [('central','10,000'),('branch','3,000')]:
     assert p.locator('#feeReport .due-list .fund-'+fund).count()
     assert p.inner_text('#feeReport .fund-split .fund-'+fund+' bdi') == amount
+   assert p.locator('#feeReport .op-total + .waiver-row .waiver-line').evaluate_all('els=>els.map(e=>e.dataset.waiver)') == ['new','traineeToMaster']
    print_sample('short')
    p.uncheck("#feeReportDue")
    assert [v.split()[0] for v in p.locator("#feeReport .op-summary td.n").all_inner_texts()] == expected
@@ -124,6 +127,8 @@ with sync_playwright() as pw:
    p.check("#feeReportMode [value=full]");p.uncheck("#feeReportDue")
    assert p.locator('#feeReport .tc .op-total td.n').all_inner_texts()==expected[:2]
    assert p.locator('#feeReport .tb .op-total td.n').all_inner_texts()==['0','0']
+   assert p.locator('#feeReport .tb .op-total + .waiver-row').count()==2
+   assert not p.locator('#feeReport .tc .waiver-row').count()
    snap('full')
    print_sample('full')
    snap('paper',"document.querySelector('#feeReport').scrollIntoView({block:'start'})")

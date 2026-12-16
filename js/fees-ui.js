@@ -263,9 +263,7 @@
                         ((opPaid[op.kind] || {})[fund] ? " checked" : "") + '> بنود العملية مدفوعة عدا السنوي</label>';
                 }
                 h += '</div>';
-                const ex = R.exempt[op.kind];
-                if (ex && ex[fund]) h += '<p class="waiver-line">إعفاء من بنود العملية' + (ex.reason ? " · " + esc(ex.reason) : "") + '</p>';
-                h += table(items, op.name, op.kind === "new" ? registrationRef(R,fund) : "");
+                h += table(items, op.name, op.kind === "new" ? registrationRef(R,fund) : "") + waiver(R, op.kind, fund);
             });
             const years = R.years.filter(y => y[fund]).map(y => annualRow(y, fund, c));
             if (years.length > 1) {
@@ -275,7 +273,7 @@
                     '<select aria-label="حالة السنوات" data-bulk-state><option value="paid">مدفوع سابقاً</option><option value="exempt">معفى</option></select>' +
                     '<input data-bulk-note placeholder="السبب (اختياري)"><button type="button" class="btn sm" data-bulk="' + fund[0] + '">تطبيق على المستحق فقط</button></div></details>';
             }
-            if (years.length) h += '<h4>' + View.operation("annualOnly","الرسوم السنوية") + '</h4>' + table(years, "الرسوم السنوية");
+            if (years.length) h += '<h4>' + View.operation("annualOnly","الرسوم السنوية") + '</h4>' + table(years, "الرسوم السنوية") + waiver(R, "annualOnly", fund);
             const summary = R.summary[fund];
             if (summary.original !== summary.due) {
                 h += '<p class="fee-sub">أصل الرسوم ' + fmt(summary.original) +
@@ -353,6 +351,13 @@
             itemState[key] = item;
         } else {
             yearState[key] = {s:(yearState[key] || {}).s || "paid", reason:value};
+        }
+        // Update only the summaries so typing never replaces the focused field.
+        if ((itemState[key] || yearState[key] || {}).s === "exempt") {
+            const R = compute(fcollect());
+            if (!R.errors.length) $("#feeLive").querySelectorAll("[data-waiver]").forEach(el => {
+                el.innerHTML = waiverText(R, el.dataset.waiver, el.dataset.fund);
+            });
         }
         fsaveDraft();
     });
@@ -505,7 +510,8 @@
             rows.push('<tr><td>' + esc(label) + '</td><td class="fund-' + fund + '"><span class="to-' + fund + '">' + esc(F.FUND[fund]) + '</span></td><td class="n">' + fmt(amount) + '</td></tr>');
         }
         for (const group of feeGroups(R)) {
-            if (!group.items.length) continue;
+            const note = waiver(R, group.kind, "", 3);
+            if (!group.items.length && !note) continue;
             const title = interactive ? View.operation(group.kind,group.name) : esc(group.name);
             const tables = [];
             if (group.kind === "new") {
@@ -526,35 +532,47 @@
                 }
             }
             rows.push('<tr class="op-total"><td colspan="2">مجموع ' + esc(group.name) +
-                '</td><td class="n">' + fmt(subtotal(group.items)) + '</td></tr>');
+                '</td><td class="n">' + fmt(subtotal(group.items)) + '</td></tr>' + note);
         }
         if (!rows.length) return '<p class="brief">لا توجد رسوم متبقية في الحساب.</p>';
         return '<h2>تفصيل المتبقي</h2><table class="fee-tbl due-list"><thead><tr><th>الرسم</th><th>الجهة</th><th class="n">المبلغ (ل.س)</th></tr></thead><tbody>' + rows.join("") + "</tbody></table>";
     }
-    function exemptionSummary(R) {
+    function waiverText(R, kind, onlyFund) {
         const lines = [];
-        function entry(label, reason) {
-            lines.push("<li>" + esc(label) + (reason ? " — السبب: " + esc(reason) : "") + "</li>");
-        }
-        ["central", "branch"].forEach(function (fund) {
-            R.ops.forEach(function (op) {
-                const ex = R.exempt[op.kind] || {};
+        const op = R.ops.find(o => o.kind === kind);
+        for (const fund of onlyFund ? [onlyFund] : ["central", "branch"]) {
+            function entry(label, reason) {
+                lines.push('<div><b>إعفاء · ' + (fund === "central" ? "المركزية" : "الفرع") +
+                    '</b> — ' + esc(label) + (reason ? " · السبب: " + esc(reason) : "") + '</div>');
+            }
+            if (kind !== "annualOnly") {
+                if (!op) continue;
+                const ex = R.exempt[kind] || {};
                 const items = op.items.filter(i => i.fund === fund && i.exempt);
-                if (ex[fund] && items.some(i => !i.annualKey)) entry(op.name + " (" + F.FUND[fund] + ")", ex.reason);
-                items.filter(i => i.annualKey || !ex[fund]).forEach(i => entry(i.label + " (" + F.FUND[fund] + ")", i.exReason));
-            });
+                if (ex[fund] && items.some(i => !i.annualKey)) entry(op.name, ex.reason);
+                for (const i of items) {
+                    if (i.annualKey || !ex[fund]) entry(i.label, i.exReason);
+                }
+                continue;
+            }
+            const suffix = fund === "central" ? "C" : "B";
             const yearsByReason = new Map();
-            R.years.forEach(function (y) {
-                if (!(fund === "central" ? y.exemptC : y.exemptB)) return;
-                const reason = fund === "central" ? y.exReasonC : y.exReasonB;
+            for (const y of R.years) {
+                if (!y["exempt" + suffix]) continue;
+                const reason = y["exReason" + suffix];
                 if (!yearsByReason.has(reason)) yearsByReason.set(reason, []);
                 yearsByReason.get(reason).push(y.year);
-            });
-            yearsByReason.forEach(function (years, reason) {
-                entry("الرسم السنوي (" + F.FUND[fund] + ") " + years.join("، "), reason);
-            });
-        });
-        return lines.length ? '<div class="ex-note"><b>الرسوم المعفاة وأسباب الإعفاء</b><ul>' + lines.join("") + "</ul></div>" : "";
+            }
+            yearsByReason.forEach((years, reason) => entry("الرسم السنوي " + years.join("، "), reason));
+        }
+        return lines.join("");
+    }
+    function waiver(R, kind, fund, columns) {
+        const text = waiverText(R, kind, fund);
+        if (!text) return "";
+        const content = '<div class="waiver-line" data-waiver="' + esc(kind) +
+            '" data-fund="' + fund + '">' + text + '</div>';
+        return columns ? '<tr class="waiver-row"><td colspan="' + columns + '">' + content + '</td></tr>' : content;
     }
     function buildReport(c, R, compact, dueOnly, showSigns) {
         const receipted = !!(c.receiptNo && c.receiptDate);
@@ -624,24 +642,21 @@
             const br = ops.map(function (op) { const x = brief(op, f); return x ? (many ? "<b>" + esc(op.name) + ":</b> " : "") + esc(x) : ""; }).filter(Boolean);
             if (br.length) t += '<p class="brief">' + br.join("<br>") + "</p>";
             let sum = 0, body = "";
-            const exNotes = [];
             ops.forEach(function (op) {
                 if (many) body += '<tr class="grp"><td colspan="3">' + esc(op.name) + "</td></tr>";
                 op.items.filter(function (i) { return i.fund === f && !(i.excluded && !i.exempt); }).forEach(function (i) {
                     const off = i.exempt || i.state !== "due";
-                    const st = i.exempt ? "معفى" + (i.exReason ? " — " + i.exReason : "") : i.state === "paid" ? "مدفوع سابقاً" + (i.paidNote ? " — " + i.paidNote : "") + (i.paidDate ? " " + F.fmtDate(i.paidDate) : "") : i.state === "cancel" ? "مُلغى" + (i.cancelReason ? ": " + i.cancelReason : "") : (i.dup ? "مكرر مع «" + i.dupOf + "»" : "");
+                    const st = i.exempt ? "معفى" : i.state === "paid" ? "مدفوع سابقاً" + (i.paidNote ? " — " + i.paidNote : "") + (i.paidDate ? " " + F.fmtDate(i.paidDate) : "") : i.state === "cancel" ? "مُلغى" + (i.cancelReason ? ": " + i.cancelReason : "") : (i.dup ? "مكرر مع «" + i.dupOf + "»" : "");
                     sum += i.amount;
                     body += "<tr" + (off ? ' class="off status-' + (i.exempt ? "exempt" : i.state) + '"' : "") + "><td>" + esc(i.label) + '</td><td class="n">' + (off ? "<s>" + fmt(i.amount) + "</s>" : fmt(i.amount)) + '</td><td class="st">' + esc(st) + "</td></tr>";
                 });
                 const part = op.items.filter(i => i.fund === f);
                 body += '<tr class="op-total"><td>المستحق · ' + esc(op.name) + '</td><td class="n">' +
                     fmt(subtotal(part)) + '</td><td>' + (op.kind === "new" ? esc(registrationRef(R,f)) : "") + '</td></tr>';
-                const e = R.exempt && R.exempt[op.kind];
-                if (e && e[f] && op.items.some(i => i.fund === f && !i.annualKey)) exNotes.push((many ? op.name + ": " : "") + "معفى من " + (f === "central" ? "رسوم النقابة المركزية" : "رسوم الفرع") + (e.reason ? " — السبب: " + e.reason : ""));
+                body += waiver(R, op.kind, f, 3);
             });
             t += '<table class="t' + cls + '"><thead><tr><th>البند</th><th class="n">المبلغ (ل.س)</th><th>ملاحظة</th></tr></thead><tbody>' + body +
                 '<tr class="total"><td>أصل ' + (f === "central" ? "رسوم المركزية" : "رسوم الفرع") + '</td><td class="n">' + fmt(sum) + "</td><td></td></tr></tbody></table>";
-            if (exNotes.length) t += exNotes.map(function (x) { return '<div class="ex-note">' + esc(x) + "</div>"; }).join("");
             return t;
         };
         const ords = ["أولاً", "ثانياً", "ثالثاً", "رابعاً"];
@@ -665,8 +680,8 @@
                 if (y.cancelB) notes.push("الفرع ملغى" + (reason("b" + y.year) ? " — " + reason("b" + y.year) : ""));
                 if (y.paidC) notes.push("المركزية مدفوعة" + (reason("c" + y.year) ? " — " + reason("c" + y.year) : "") + (y.paidDateC ? " " + F.fmtDate(y.paidDateC) : ""));
                 if (y.paidB) notes.push("الفرع مدفوع" + (reason("b" + y.year) ? " — " + reason("b" + y.year) : "") + (y.paidDateB ? " " + F.fmtDate(y.paidDateB) : ""));
-                if (y.exemptC) notes.push((B ? "المركزية معفاة" : "معفى") + (y.exReasonC ? ": " + y.exReasonC : ""));
-                if (y.exemptB) notes.push((C ? "الفرع معفى" : "معفى") + (y.exReasonB ? ": " + y.exReasonB : ""));
+                if (y.exemptC) notes.push((B ? "المركزية معفاة" : "معفى"));
+                if (y.exemptB) notes.push((C ? "الفرع معفى" : "معفى"));
                 if (y.cStatus === "estimate" || y.bStatus === "estimate") notes.push("تقديري");
                 if (y.cStatus === "missing" || y.bStatus === "missing") notes.push("غير محدد");
                 const v = function (a, p) { return a ? (p ? "<s>" + fmt(a) + "</s>" : fmt(a)) : "—"; };
@@ -675,16 +690,15 @@
             h.push('<h2 class="sec-y">' + ords[n++] + ": الرسوم السنوية</h2>" + '<p class="brief">' + esc(why) + " الجهة: " + esc(parts) + ".</p>" +
                 '<table class="ty"><thead><tr><th>السنة</th>' + (C ? '<th class="n fund-central">المركزية</th>' : "") + (B ? '<th class="n fund-branch">الفرع</th>' : "") + "<th>ملاحظة</th></tr></thead><tbody>" + yb +
                 '<tr class="total"><td>المستحق من الرسوم السنوية</td>' + (C ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidC || y.exemptC || y.cancelC ? 0 : y.central); }, 0)) + "</td>" : "") +
-                (B ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidB || y.exemptB || y.cancelB ? 0 : y.branch); }, 0)) + "</td>" : "") + "<td></td></tr></tbody></table>");
+                (B ? '<td class="n">' + fmt(R.years.reduce(function (a, y) { return a + (y.paidB || y.exemptB || y.cancelB ? 0 : y.branch); }, 0)) + "</td>" : "") + "<td></td></tr>" + waiver(R, "annualOnly", "", 2 + Number(!!C) + Number(!!B)) + "</tbody></table>");
         }
 
         if (dueOnly) h.push(remainingFeesTable(R, compact));
         else if (compact) {
             h.push('<h2>المستحق حسب العملية</h2><table class="op-summary"><tbody>' +
                 feeGroups(R).map(g => '<tr class="op-total"><td>' + esc(g.name) + '</td><td class="n">' +
-                    fmt(subtotal(g.items)) + ' ل.س</td></tr>').join("") + '</tbody></table>');
+                    fmt(subtotal(g.items)) + ' ل.س</td></tr>' + waiver(R, g.kind, "", 2)).join("") + '</tbody></table>');
         }
-        if (dueOnly || compact) h.push(exemptionSummary(R));
 
         /* الإجمالي: الرسوم، المحسوم بأنواعه، المطلوب */
         const SM = R.summary || {}, sf = ["central", "branch"].filter(function (f) { return (f === "central" ? C : B) && SM[f]; });

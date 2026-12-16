@@ -67,10 +67,16 @@ def check_report(browser, url):
     form.locator("[data-reason=b2026]").fill("قرار الفرع")
     form.locator("[data-is]").first.select_option("exempt")
     form.locator("[data-reason]").first.fill("قرار خاص")
+    for kind, text in [('new','قرار خاص'),('annualOnly','قرار الفرع')]:
+        assert text in form.locator(f'#feeRemaining [data-waiver="{kind}"]').inner_text()
     page.locator("#rptInfo summary").click()
     form.locator("[name=notes]").fill("ملاحظة عامة")
     form.locator("[type=submit]").click()
     assert "قرار خاص" in report.inner_text() and "قرار الفرع" in report.inner_text()
+    for kind, text in [('new','قرار خاص'),('annualOnly','قرار الفرع')]:
+        line = report.locator(f'.op-total + .waiver-row [data-waiver="{kind}"]')
+        assert text in line.inner_text()
+        if kind == 'annualOnly': assert '2026' in line.inner_text() and 'الفرع' in line.inner_text()
     assert "ملاحظة عامة" in report.locator(".final ~ .note").last.inner_text()
     assert "سنوية سنة القيد 2018" not in report.inner_text()
     page.check('#feeReportMode [value=full]')
@@ -79,6 +85,8 @@ def check_report(browser, url):
     assert report.inner_text().count("إضبارة أخرى") == 1
     assert report.locator(".ty tbody tr").first.inner_text().startswith("2019")
     assert "2018" not in report.locator(".ty").inner_text()
+    assert 'قرار الفرع' in report.locator('.ty .total + .waiver-row').inner_text()
+    assert 'قرار خاص' in report.locator('.tc .op-total + .waiver-row').inner_text()
 
     page.evaluate("go('fcalc')")
     form.locator(".fee-party details summary").first.click()

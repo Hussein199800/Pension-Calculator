@@ -34,8 +34,10 @@
 .rpt .op-total td.n {font-size:var(--print-heading)}
 .rpt .operation-row td,.rpt .grp td {border-inline-start:4px solid var(--print-central);color:var(--print-central);background:var(--print-identity)}
 .rpt.economy {--print-central:var(--ink);--print-branch:var(--ink)}
-.rpt .op-total {break-before:avoid}
-.rpt .op-summary td:last-child {width:35%}
+.rpt .op-total,.rpt .waiver-row {break-before:avoid}
+.rpt .waiver-row td {background:var(--print-ex-soft);color:var(--print-exempt);border-inline-start:4px solid currentColor;text-align:right;direction:rtl}
+.rpt .waiver-line {color:inherit;background:inherit;margin:0;padding:0;overflow-wrap:anywhere}
+.rpt .op-summary .op-total td:last-child {width:35%}
 .rpt table {width:100%;border-collapse:collapse;margin:var(--s1) 0 var(--s2);font-size:inherit;text-align:right}
 .rpt tr {break-inside:avoid}
 .rpt th,.rpt td {border:1px solid var(--rule);padding:var(--s1) var(--s2);vertical-align:top;text-align:right;background:var(--sheet);color:var(--ink)}

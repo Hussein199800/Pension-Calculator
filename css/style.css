@@ -239,7 +239,7 @@ details[open]>summary {margin-bottom:var(--s3)}
 .badge,.case-source.single,.soon-tag,.reg-badge,.live,.help-ex,.alert {color:var(--info);background:var(--info-soft)}
 .case-source.group,.to-branch {background:var(--branch-soft);color:var(--branch)}
 .to-central {background:var(--central-soft);color:var(--central)}
-.live,.help-ex,.field-warn,.waiver-line,.memo,.how,.same-box {padding:var(--s3);border-radius:var(--round)}
+.live,.help-ex,.field-warn,.fee-party .waiver-line,.memo,.how,.same-box {padding:var(--s3);border-radius:var(--round)}
 .live:empty {display:none}
 .alert.bad,.badge.bad,.error-message:not(:empty) {background:var(--danger-soft);color:var(--danger)}
 .pos,.yes,.badge.ok,.ok,.check:has(input:checked) {color:var(--success)}
@@ -257,7 +257,7 @@ details[open]>summary {margin-bottom:var(--s3)}
 .ex-row {border-top:1px solid var(--divider);padding:var(--s2) 0}
 .ex-row b {flex-basis:100%}
 .ex-fee {width:100%}
-.ex-row:has(:checked),.ex-row:has(:checked) label,.waiver-line {background:var(--exempt-soft);color:var(--exempt)}
+.ex-row:has(:checked),.ex-row:has(:checked) label,.fee-party .waiver-line {background:var(--exempt-soft);color:var(--exempt)}
 .date-shortcuts>* {flex:auto;padding-inline:var(--s1)}
 /* مراحل المعاملة وحقل الملاحظة الذي يظهر في الطباعة */
 #fee-person {--section:var(--central);--tint:var(--central-soft)}
@@ -367,6 +367,9 @@ details[open]>summary {margin-bottom:var(--s3)}
 #feeRemaining h2,#feeRemaining .brief {font-size:var(--lg);padding:var(--s3)}
 #feeRemaining table {--section:var(--branch);--tint:var(--branch-soft)}
 #feeRemaining td:nth-child(2):not(.n) {white-space:nowrap}
+#feeRemaining .waiver-row td,.fee-party .waiver-line {
+ background:var(--exempt-soft);color:var(--exempt);border-inline-start:4px solid currentColor;overflow-wrap:anywhere
+}
 #feeRemaining th.n {direction:rtl;font-family:var(--font)}
 #feeRemaining :is(th,td) {padding:var(--s2)}
 .operation-row td {font-weight:600;color:var(--branch);background:var(--branch-soft);border-inline-start:4px solid var(--branch)}
