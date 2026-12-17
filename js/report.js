@@ -247,7 +247,7 @@
 .brief-sheet .tb {--accent:var(--brief-branch);--band:var(--branch-band);--stripe:var(--branch-stripe)}
 .brief-sheet .waivers {--accent:var(--waiver-ink);--band:var(--waiver-band);--stripe:var(--waiver-stripe)}
 .brief-sheet table {width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.85em;border:none}
-.brief-sheet :is(caption,h2) {font-size:var(--bf-section);text-align:right;font-weight:700;color:var(--accent);padding:.15em .6em;background:linear-gradient(to left,var(--band),var(--paper));border-inline-start:4px solid var(--accent)}
+.brief-sheet :is(caption,h2) {font-size:var(--bf-section);text-align:right;font-weight:700;color:var(--accent);padding:.15em .6em;background-image:linear-gradient(to left,var(--band),var(--paper));border-inline-start:4px solid var(--accent)}
 .brief-sheet caption strong {font-size:var(--bf-fund)}
 .brief-sheet :is(td,th),.brief-sheet .waiver-row {text-align:right;padding:.32em .65em;border:none;border-bottom:.5px solid var(--brief-rule);color:var(--ink);background:var(--paper);vertical-align:middle}
 .brief-sheet thead th {font-weight:700;border-top:1.5px solid var(--accent);border-bottom:1px solid var(--brief-mid);background:var(--stripe,var(--brief-head));color:var(--accent)}
