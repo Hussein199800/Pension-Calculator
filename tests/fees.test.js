@@ -421,4 +421,23 @@ t('تثبيت تعرفة الدفعة على 2026 مع بقاء سنوية ال�
   assert.strictEqual(F.compute({...c, batch:null}, {data}).years[0].central, 9000);
   assert.ok(F.compute(c, {data:{annual:{2026:null}}}).errors.length);
 });
+t('فترة السنوي المستقلة تستثني سنة القيد وتقبل تعديل الطرفين', () => {
+  const input = {kinds:['new','annualOnly'], scope:'both', joinDate:'2023-05-28',
+    ageMode:'direct', ageDirect:'30', annualRange:true, annFrom:'2024', annTo:'2026'};
+  const base = F.compute({...input, kinds:['new']}, TODAY);
+  for (const annFrom of ['2023','2024']) {
+    const r = F.compute({...input,annFrom}, TODAY);
+    assert.deepStrictEqual(r.summary, base.summary);
+    assert.strictEqual(r.annFrom, 2024);
+    assert.deepStrictEqual(r.years.map(y=>y.year), [2023,2024,2025,2026]);
+  }
+  const edited = {...input,annFrom:'2025',annTo:'2025'};
+  assert.deepStrictEqual(F.compute(edited,TODAY).years.map(y=>y.year),[2023,2025]);
+  assert.deepStrictEqual(F.compute({...edited,annualRange:false},TODAY).summary,base.summary);
+  const recent = {...input,joinDate:'2026-02-01',annFrom:''};
+  const r = F.compute(recent,TODAY);
+  assert.deepStrictEqual(r.years.map(y=>y.year),[2026]);
+  assert.strictEqual(r.annFrom,undefined);
+  assert.deepStrictEqual(r.summary,F.compute({...recent,kinds:['new']},TODAY).summary);
+});
 console.log('\n' + passed + ' اختباراً ناجحاً');
