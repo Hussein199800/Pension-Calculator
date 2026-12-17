@@ -47,8 +47,8 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
         $("#batchAnnual").hidden = !kinds.includes("annualOnly") && !rows.some(row =>
             key(row.cells.operations).includes(key(F.KINDS.annualOnly)));
         $("#batchHelp").textContent = "استخدم عمود «تاريخ الانتساب» أو «تاريخ القيد». " +
-            (kinds.includes("new") ? "للقيد أدخل العمر عند الانتساب أو تاريخ الميلاد. القيود قبل 2026 تتبع جداول سنتها. " : "") +
-            ($("#batchAnnual").hidden ? "" : "اترك البداية فارغة للحساب من سنة قيد كل شخص. لا تتكرر سنوية القيد. للسنوي وحده اكتب العمر عند القيد إذا تجاوز 45. ") +
+            (kinds.includes("new") ? "للقيد أدخل العمر عند الانتساب أو تاريخ الميلاد. القيود قبل 2026 تتبع جداول سنتها. يشمل القيد السنوي حتى السنة الحالية. اختر «رسوم سنوية» لتعديل الفترة. " : "") +
+            ($("#batchAnnual").hidden ? "" : "اترك البداية فارغة للحساب من السنة التالية لقيد كل شخص. لا تتكرر سنوية القيد. للسنوي وحده اكتب العمر عند القيد إذا تجاوز 45. ") +
             "راجع أسماء العمليات في الورقة الثانية من النموذج.";
         review();
     }
@@ -87,16 +87,20 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
                 return fail("العمر يختلف عن العمر المحسوب من الميلاد");
         }
         if (has("new")) {
-            c.statusYear = year;
+            c.statusYear = has("annualOnly") ? year : String(Math.max(+year, new Date().getFullYear()));
             if (year >= 2026) c.batch.rate = Number(rate.value) || null;
         }
         if (has("annualOnly")) {
-            c.annFrom = numeric("annFrom") || toLatin(from.value.trim()) || year;
-            c.annTo = numeric("annTo") || toLatin(to.value.trim());
+            const start = numeric("annFrom") || toLatin(from.value.trim());
+            c.annTo = numeric("annTo") || toLatin(to.value.trim()) || String(new Date().getFullYear());
+            if (!start && !numeric("annTo") && +year > +c.annTo && +c.annTo === new Date().getFullYear()) c.annTo = year;
+            const included = has("new") && year === c.annTo && !start;
+            c.annFrom = start || (year && !included ? String(+year + 1) : "");
+            c.annualRange = true;
             c.annOver45 = +c.ageDirect > 45;
             if (c.birthDate && !year && !c.ageDirect) return fail("أدخل تاريخ الانتساب لحساب العمر من الميلاد");
-            if (!c.annFrom || !c.annTo) return fail("حدّد بداية السنوي ونهايته أو أدخل تاريخ الانتساب");
-            if (year && +c.annFrom < +year) return fail("بداية السنوي قبل القيد");
+            if ((!c.annFrom && !included) || !c.annTo) return fail("حدّد بداية السنوي ونهايته أو أدخل تاريخ الانتساب");
+            if (year && c.annFrom && +c.annFrom < +year) return fail("بداية السنوي قبل القيد");
         }
         if (has("traineeToMaster") && !c.masterDate) return fail("أدخل تاريخ النقل للأساتذة");
         for (const k of ["gapYears","lastPaidYear"]) if (use(k)) c[k] = numeric(k);
@@ -175,7 +179,8 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
                 note = r.warnings.join(" ") || "جاهز";
             }
             const label = c.kinds.map(k => View.operation(k,F.KINDS[k])).join(" ");
-            const period = c.annFrom ? c.annFrom + "–" + c.annTo : "";
+            const first = r?.annFrom || (r?.joinYear && r.joinYear < r.endYear ? r.joinYear + 1 : null);
+            const period = first ? first + "–" + (r.annTo || r.endYear) : r?.joinYear ? "ضمن القيد فقط" : "";
             lines.push("<tr><td><b>" + esc(c.name) + "</b><small>الصف " + index + "</small></td>" +
                 '<td data-title="تاريخ الانتساب"><bdi>' + F.fmtDate(c.joinDate) + '</bdi></td><td class="n" data-title="المتبقي ل.س">' + (problem ? "—" : F.fmt(r.total)) +
                 '</td><td data-title="الحالة" class="' + (note === "جاهز" ? "" : "field-warn") + '">' + esc(note) +

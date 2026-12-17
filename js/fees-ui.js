@@ -156,6 +156,27 @@
             if (e.central || e.branch || e.reason) exempt[k] = e; else delete exempt[k];
         });
     }
+    // Track the two ends independently. Clearing a field restores its suggestion.
+    const manualYears = new Set();
+    let annualRange = false;
+    function suggestYears() {
+        const ks = kinds();
+        if (!ks.includes("annualOnly")) return;
+        const joined = F.parseDate(fval("joinDate"))?.y;
+        const limit = ks.includes("new") && !currentBatch && fval("status") !== "active"
+            ? Number(toLatin(fval("statusYear"))) : 0;
+        const end = limit || new Date().getFullYear();
+        const fields = fform.elements;
+        if (!manualYears.has("annTo")) fields.annTo.value = Math.max(joined || 0, end);
+        if (!manualYears.has("annFrom")) {
+            const included = ks.includes("new") && joined === Number(fields.annTo.value);
+            fields.annFrom.value = included ? "" : joined ? joined + 1 : end;
+            fields.annFrom.placeholder = included ? "لا سنوات إضافية" : "السنة الحالية";
+        }
+        $("#annualHint").textContent = joined && ks.includes("new") && joined === Number(fields.annTo.value)
+            ? "سنوية القيد ضمن الانتساب، ولا تتكرر."
+            : "تبدأ تلقائياً بعد سنة القيد. امسح أي سنة لاستعادة الاقتراح.";
+    }
     function fcollect() {
         const ks = kinds();
         const c = {
@@ -175,6 +196,10 @@
             paidC: paidC.slice(), paidB: paidB.slice(), paidDates: Object.assign({}, paidDates),
             itemState: JSON.parse(JSON.stringify(itemState)), yearState: JSON.parse(JSON.stringify(yearState)), opPaid: JSON.parse(JSON.stringify(opPaid)), preparer: fval("preparer"), reviewer: fval("reviewer"), notes: fval("notes")
         };
+        if (ks.includes("annualOnly")) {
+            c.manualYears = Array.from(manualYears);
+            c.annualRange = annualRange;
+        }
         if (legacyWaive) c.secBranchWaived = true;
         if (currentBatch) c.batch = currentBatch;
         if (fCurrentId) c.id = fCurrentId;
@@ -182,6 +207,12 @@
     }
     function ffill(c) {
         fform.reset();
+        manualYears.clear();
+        const savedAnnual = (c.kinds || [c.kind]).includes("annualOnly");
+        annualRange = !savedAnnual || !!c.annualRange;
+        for (const key of ["annFrom","annTo"]) {
+            if (savedAnnual && (c.id || (c.manualYears ? c.manualYears.includes(key) : c[key]))) manualYears.add(key);
+        }
         $("#lawyerMatches").hidden = true;
         $("#quickFees").checked = load("pc.quickFees", true) !== false;
         rollback = null;
@@ -233,6 +264,7 @@
     function frefresh() {
         const ks = kinds(), st = fval("status"), sc = scope();
         $$("#feeForm [data-fk]").forEach(function (el) { el.hidden = !el.getAttribute("data-fk").split(" ").some(function (k) { return ks.indexOf(k) >= 0; }); });
+        suggestYears();
         // One label for a shared date even when several operations need it.
         if (ks.includes("new")) $("#joinOriginal").hidden = true;
         if (ks.includes("admStruck") && (ks.includes("cancelSelf") || ks.includes("reCancel"))) {
@@ -532,6 +564,10 @@
             return;
         }
         if (e.target.closest("[data-ek]")) { readExempt(); renderLive(); fsaveDraft(); return; }
+        if (e.target.name === "annFrom" && kinds().includes("new") && annualRange &&
+            fval("annFrom") && fval("annFrom") === fval("joinDate").slice(0,4)) {
+            manualYears.delete("annFrom");
+        }
         if (e.target.id === "quickFees") store("pc.quickFees", e.target.checked);
         if (e.target.name === "scope") updateHints();
         if (e.target.name === "scope" || e.target.name === "kinds") renderOperations();
@@ -541,6 +577,12 @@
     fform.addEventListener("input", function (e) {
         if (e.target.closest("#feeLive")) return;
         if (e.target === lookup) return;
+        if (["annFrom","annTo"].includes(e.target.name)) {
+            annualRange = true;
+            if (e.target.value.trim()) manualYears.add(e.target.name);
+            else manualYears.delete(e.target.name);
+        }
+        if (["joinDate","statusYear"].includes(e.target.name)) suggestYears();
         if (e.target.classList.contains("num-in")) { const v = toLatin(e.target.value); if (v !== e.target.value) e.target.value = v; }
         if (e.target.closest("#annualWaivers")) {
             const key = e.target.dataset.yearReason;
@@ -767,7 +809,7 @@
             ["وضع المحامي", has("new") ? c.batch && c.status === "other" ? "حتى سنة " + esc(c.statusYear) : esc(F.STATUS[c.status] || "") + (c.status !== "active" ? " — " + esc(c.statusYear) : "") : ""],
             ["تاريخ القرار", ["secStruck", "admStruck", "reCancel", "omitted"].some(has) ? d(c.decisionDate) : ""],
             [has("admStruck") ? "تاريخ الشطب" : "تاريخ الترقين", (has("admStruck") || has("reCancel") || has("cancelSelf")) ? d(c.eventDate) : ""],
-            ["الرسوم السنوية المطلوبة", has("annualOnly") && !has("new") && R.annFrom ? (R.annFrom === R.annTo ? "سنة " + R.annFrom : "من " + R.annFrom + " حتى " + R.annTo) : ""],
+            ["الرسوم السنوية المطلوبة", has("annualOnly") && (!has("new") || c.annualRange) && R.annFrom ? (R.annFrom === R.annTo ? "سنة " + R.annFrom : "من " + R.annFrom + " حتى " + R.annTo) : ""],
             ["انتسب فوق 45", has("annualOnly") && R.annOver45 && C ? "نعم (رسم مركزي مخفّض)" : ""],
             ["تاريخ النقل إلى جدول الأساتذة", has("traineeToMaster") ? (c.masterDate ? d(c.masterDate) : "اليوم") : ""],
             ["براءة الذمة", has("transfer") ? (c.clearance ? '<span class="yes">بريء الذمة</span>' : '<span class="no">لم تُؤكَّد</span>') : ""]

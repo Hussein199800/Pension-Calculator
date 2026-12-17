@@ -30,7 +30,23 @@ def check_inline_waivers(browser, url):
     annual = page.locator('#feeForm [name=kinds][value=annualOnly]')
     annual.check()
     assert page.locator('#operation-annualOnly #annualWaivers').count() == 1
-    assert page.locator('#operation-annualOnly [name=annFrom]').is_visible()
+    start = page.locator('#operation-annualOnly [name=annFrom]')
+    end = page.locator('#operation-annualOnly [name=annTo]')
+    assert start.is_visible() and start.input_value() == "2024" and end.input_value() == "2026"
+    start.fill("2023")
+    start.press("Tab")
+    assert start.input_value() == "2024"
+    assert page.locator('[data-ys=c2023]').count() == 1
+    start.fill("2025")
+    end.fill("2025")
+    end.press("Tab")
+    assert page.locator('[data-ys=c2024]').count() == 0 and page.locator('[data-ys=c2026]').count() == 0
+    assert page.locator('[data-ys=c2023]').count() == 1
+    start.fill("")
+    start.press("Tab")
+    end.fill("")
+    end.press("Tab")
+    assert start.input_value() == "2024" and end.input_value() == "2026"
     assert 'سنة القيد' in page.inner_text('#annualWaivers option[value="2023"]')
     assert page.locator('#operation-annualOnly .op-number bdi').inner_text() == "3"
     assert page.locator('#operation-annualOnly .op-title').inner_text().startswith('رسوم سنوية')
@@ -298,7 +314,7 @@ def check_batch(browser, url):
             const single = FeesCalc.compute({kind:'new',scope:'both',ageMode:'direct',ageDirect:'30',
                 joinDate:c.joinDate,status:'other',statusYear:'2026'});
             const r = FeesCalc.compute(c);
-            return r.years.length === 2027-(2018+i%6) && single.total === c.savedTotal &&
+            return +c.annFrom === 2019+i%6 && r.years.length === 2027-(2018+i%6) && single.total === c.savedTotal &&
                 r.years[0].year === 2018+i%6 && r.years.at(-1).year === 2026;
         }) && list[50].annOver45 && list[50].annTo === '2025' && list[51].kinds.length === 2;
     }""")
@@ -307,6 +323,8 @@ def check_batch(browser, url):
     for mode in ("full", "compact"):
         page.check(f'#feeReportMode [value={mode}]')
         html = page.inner_html("#feeReport")
+        assert html.count("سنوية سنة القيد 2018") == 1
+        assert "الرسم السنوي 2018" not in html
         assert all(word not in html for word in ["جماعي","فردي","دفعة","data-share-case", current[0][0]["batch"]["id"]])
     page.evaluate("go('fcases')")
     assert page.locator(".case-source.group").count() == 53

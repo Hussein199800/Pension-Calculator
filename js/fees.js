@@ -361,6 +361,11 @@
         var jd = parseDate(inp.joinDate);
         if (!directAge && cmpD(parseDate(inp.birthDate), jd) >= 0) { R.errors.push('تاريخ الميلاد بعد تاريخ الانتساب.'); return; }
         if (end.year < jd.y) { R.errors.push('سنة النهاية (' + end.year + ') قبل سنة الانتساب (' + jd.y + ').'); return; }
+        // A separately selected period owns all years after registration.
+        // Older records without this flag retain the original union of ranges.
+        if (inp.annualRange && kinds.indexOf('annualOnly') >= 0) {
+          end = {year:jd.y, why:'سنوية القيد ضمن الانتساب، وباقي السنوات حسب الفترة المختارة'};
+        }
         /* يغيّر اختيار التعرفة فقط، وتبقى مفاتيح السداد والعمر بتاريخ القيد الحقيقي. */
         var pinned = inp.batch && inp.batch.rate === 2026;
         if (pinned && (jd.y < 2026 || (useC && (!D.TABLES[2026] || !(2026 in D.ANNUAL))) ||
@@ -499,10 +504,18 @@
       else if (kind === 'annualOnly') {
         /* رسوم سنوية فقط: قيده سارٍ ومسدد لكل ما قبل؛ يُطلب الرسم السنوي للسنوات المختارة (من سنة إلى سنة، وقد تكونان سنة واحدة) */
         var af = yearOf(inp.annFrom), at = yearOf(inp.annTo);
+        if (inp.annualRange && R.joinYear && (af === null || af === R.joinYear)) {
+          if (at === R.joinYear) {
+            step('سنوية سنة القيد ضمن الانتساب. لا توجد سنوات إضافية.');
+            return;
+          }
+          af = R.joinYear + 1;
+        }
         if (af === null) af = today.y;
         if (at === null) at = af > today.y ? af : today.y;
         if (isNaN(af) || isNaN(at)) { R.errors.push('سنوات «رسوم سنوية» غير صالحة: اكتب سنة من 4 أرقام بين ' + YEAR_MIN + ' و' + YEAR_MAX + '.'); return; }
         if (at < af) { R.errors.push('«إلى سنة» (' + at + ') قبل «من سنة» (' + af + ').'); return; }
+        if (inp.annualRange && R.joinYear && af < R.joinYear) { R.errors.push('بداية الرسوم السنوية قبل سنة القيد.'); return; }
         R.annFrom = af; R.annTo = at; R.annOver45 = !joinAge && !!inp.annOver45;
         step('المحامي قيده سارٍ ومسدد لكل الرسوم السابقة، فيُطلب الرسم السنوي ' + (af === at ? 'لسنة ' + af : 'من ' + af + ' حتى ' + at) + ' فقط' +
           (useC ? '؛ المركزية' + (over45 ? ' برسم من انتسب فوق 45' : '') : '') + (useB ? (useC ? ' و' : '؛ ') + 'الفرع (من ' + (D.BRANCH_FIRST || '—') + ')' : '') + '.');
