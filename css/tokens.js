@@ -6,6 +6,11 @@
   --brief-ink:#1e293b; --brief-gold:#c5a059; --brief-cream:#faf6ec; --brief-edge:#dfc99b;
   --brief-soft:#f4f6f9; --brief-line:#cbd5e1; --brief-rule:#e2e8f0; --brief-id:#f8fafc;
   --brief-head:#f1f5f9; --brief-mid:#94a3b8; --brief-branch:#28554f;
+  --brief-central:#204770; --central-band:#dce8f6; --central-stripe:#f0f5fb;
+  --branch-band:#d4ece4; --branch-stripe:#eef8f4;
+  --waiver-ink:#604477; --waiver-band:#eae1f3; --waiver-stripe:#f7f3fa;
+  --memo-ink:#764310; --memo-bg:#fff4dc; --memo-edge:#b77e32;
+  --bf-fund:1.14em;
   --bf-body:9.5pt; --bf-small:9pt; --bf-large:10.5pt;
   --bf-org:1.37em; --bf-title:1.68em; --bf-meta:.95em; --bf-sum:1.58em;
   --bf-section:1.16em; --bf-total:1.055em;

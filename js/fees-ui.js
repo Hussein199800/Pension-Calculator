@@ -867,7 +867,7 @@
             if (statement) {
                 const total = central ? R.centralTotal : R.branchTotal;
                 return '<table class="fund-detail ' + classes + ' due-list"><caption class="fund-' + f + '">' +
-                    ords[order++] + ' · رسوم ' + title + '</caption><thead><tr><th>البيان / الرسم</th><th class="n">المبلغ (ل.س)</th></tr></thead><tbody>' +
+                    ords[order++] + ' · رسوم <strong>' + title + '</strong></caption><thead><tr><th>البيان / الرسم</th><th class="n">المبلغ (ل.س)</th></tr></thead><tbody>' +
                     rows + '<tr class="balance"><td>مجموع رسوم ' + title + '</td><td class="n">' + fmt(total) + '</td></tr></tbody></table>';
             }
             return '<table class="fund-detail ' + classes + ' ' + extra + '"><thead><tr><th class="fund-' + f + '">' +
