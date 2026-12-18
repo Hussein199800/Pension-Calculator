@@ -864,11 +864,12 @@
             const central = f === "central";
             const classes = central ? "tc central-list" : "tb branch-list";
             const title = central ? "النقابة المركزية" : "الفرع";
+            const total = central ? R.centralTotal : R.branchTotal;
+            rows += '<tr class="balance fund-total"><td>مجموع عمليات ' + title + '</td><td class="n">' + fmt(total) + '</td></tr>';
             if (statement) {
-                const total = central ? R.centralTotal : R.branchTotal;
                 return '<table class="fund-detail ' + classes + ' due-list"><caption class="fund-' + f + '">' +
                     ords[order++] + ' · رسوم <strong>' + title + '</strong></caption><thead><tr><th>البيان / الرسم</th><th class="n">المبلغ (ل.س)</th></tr></thead><tbody>' +
-                    rows + '<tr class="balance"><td>مجموع رسوم ' + title + '</td><td class="n">' + fmt(total) + '</td></tr></tbody></table>';
+                    rows + '</tbody></table>';
             }
             return '<table class="fund-detail ' + classes + ' ' + extra + '"><thead><tr><th class="fund-' + f + '">' +
                 ords[order++] + ' · ' + title + '</th><th class="n">المبلغ (ل.س)</th></tr></thead><tbody>' + rows + '</tbody></table>';
@@ -885,6 +886,8 @@
                     if (items.length > 1 || ref) rows += '<tr class="operation-row"><td colspan="2">' +
                         esc(group.name) + (ref ? ' · ' + esc(ref) : '') + '</td></tr>';
                     rows += items.map(itemRow).join("");
+                    if (items.length > 1) rows += '<tr class="part-total"><td>مجموع · ' + esc(group.name) +
+                        '</td><td class="n">' + fmt(subtotal(items)) + '</td></tr>';
                 }
             }
             return rows ? table(f, rows, "due-list") : "";
@@ -908,7 +911,7 @@
             if (body && (many || original !== subtotal(R.items.filter(i => i.fund === f)))) {
                 body += '<tr class="total"><td colspan="2"><div class="section-balance"><span>أصل بنود ' +
                     (central ? "المركزية" : "الفرع") + ' قبل الحسم <bdi>' + fmt(original) +
-                    '</bdi></span><strong>المطلوب بعد الحسم <bdi>' + fmt(subtotal(R.items.filter(i => i.fund === f))) +
+                    '</bdi></span><strong>صافي البنود أعلاه <bdi>' + fmt(subtotal(R.items.filter(i => i.fund === f))) +
                     '</bdi></strong></div></td></tr>';
             }
             if (!body && R.items.length) body = '<tr><td colspan="2">لا رسوم لهذه الجهة في هذه العمليات' +
@@ -956,10 +959,22 @@
         }
         h.push('<div class="closing">');
         if (statement) {
-            h.push('<table class="op-summary final"><thead><tr><th>المستحق حسب العملية' +
-                (sf.length > 1 ? " للجهتين" : "") + '</th><th class="n">المبلغ (ل.س)</th></tr></thead><tbody>' +
-                entries.map(g => opTotal(g.name,g.items)).join("") +
-                '<tr class="balance"><td>' + (receipted ? payable : 'إجمالي المستحق') + '</td><td class="v">' + fmt(R.total) + ' ل.س</td></tr></tbody></table>');
+            // Reuse the due rows already grouped for display, including the registration-year fee.
+            const split = sf.length === 2;
+            const columns = split ? '<th class="share-central">المركزية</th><th class="share-branch">الفرع</th>' : '';
+            const totals = entries.map(group => {
+                const shares = split ? sf.map(f => {
+                    const amount = subtotal(group.items.filter(i => i.fund === f));
+                    return '<td class="share-' + f + '" data-fund="' + (f === "central" ? "المركزية" : "الفرع") +
+                        '"><bdi dir="ltr">' + fmt(amount) + '</bdi></td>';
+                }).join("") : "";
+                return '<tr class="op-total"><td>' + esc(group.name) + '</td>' + shares +
+                    '<td class="n">' + fmt(subtotal(group.items)) + '</td></tr>';
+            }).join("");
+            h.push('<table class="op-summary final' + (split ? ' split-summary' : '') + '"><thead><tr><th>العملية</th>' +
+                columns + '<th>مجموع العملية</th></tr></thead><tbody>' + totals +
+                '<tr class="balance grand-total"><td colspan="' + (split ? 3 : 1) + '">' +
+                (receipted ? payable : 'إجمالي المبلغ المستحق') + '</td><td class="v">' + fmt(R.total) + ' ل.س</td></tr></tbody></table>');
         } else if ((dueOnly || (compact && sf.length > 1)) && entries.length) {
             h.push('<table class="op-summary"><thead><tr><th colspan="2">المستحق حسب العملية' +
                 (sf.length > 1 ? " للجهتين" : "") + '</th></tr></thead><tbody>' +

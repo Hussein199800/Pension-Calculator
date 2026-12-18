@@ -55,6 +55,17 @@ with sync_playwright() as pw:
         for(const cls of ['.lead .v','.final .v']) if(doc.querySelector(cls).textContent!==PensionCalc.fmt(result.total)+' ل.س') throw Error(cls);
         if (!!doc.querySelector('.sign') !== (c.sign!==false)) throw Error('signatures');
         if(cfg.due && result.total && !doc.querySelector('.op-summary')) throw Error('missing subtotal');
+        for (const [fund,total] of [['tc',result.centralTotal],['tb',result.branchTotal]]) {
+          const table = doc.querySelector('.fund-detail.'+fund);
+          if (table && table.querySelector('.fund-total .n').textContent!==PensionCalc.fmt(total))
+            throw Error('fund total '+fund);
+        }
+        if (doc.querySelector('.split-summary')) {
+          const amount = sel => [...doc.querySelectorAll('.split-summary .op-total '+sel)]
+            .reduce((sum,el)=>sum+Number(el.textContent.replaceAll(',','')),0);
+          if (amount('.share-central')!==result.centralTotal || amount('.share-branch')!==result.branchTotal ||
+              amount('td.n')!==result.total) throw Error('operation totals');
+        }
         if(cfg.zero && result.total!==0) throw Error('zero case');
         if(cfg.notes && !doc.querySelector('.general-note').textContent.includes(cfg.notes)) throw Error('notes');
         return html;
@@ -74,6 +85,7 @@ with sync_playwright() as pw:
     cases['statement']=dict(short=True,due=True,name='سامي أحمد العلي',fatherName='وليد',fileNo='2348',
         notes='يرجى إرفاق نسخة من الإيصال بإضبارة المحامي.',
         exempt={k:dict(branch=True,reason='قرار الفرع') for k in ['new','traineeToMaster']})
+    cases['mixed_summary']=dict(cases['statement'],mixed=True,yearState={'c2024':{'s':'paid'},'b2026':{'s':'exempt','reason':'قرار'}})
     cases['extended']=dict(cases['statement'],name='عبد الرحمن محمد عبد الله الحسن اليوسف',notes=cases['statement']['notes']*4,
         memberNo='321456',receiptNo='45678',receiptDate='2026-06-22')
     cases['statement_large_font']=dict(cases['statement'],settings={'fontSize':'l'})
@@ -105,5 +117,8 @@ with sync_playwright() as pw:
             if name == 'statement':
                 assert doc.locator('.balance td:last-child').all_text_contents()==['10,000','3,000','13,000 ل.س']
                 assert doc.locator('.waivers .waiver-row').count()==2
+                assert doc.locator('.part-total .n').all_text_contents()==['2,550']
+                assert doc.locator('.op-total .n').all_text_contents()==['2,550','950','9,500']
+                assert doc.locator('.op-total .share-branch').all_text_contents()==['0','0','3,000']
     assert not errors, errors
     browser.close()
