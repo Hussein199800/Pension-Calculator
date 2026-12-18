@@ -107,6 +107,8 @@
 .rpt table .op-total td.n {text-align:right}
 .rpt :is(.operation-row,.grp) td {background:var(--print-op);font-weight:750;border-inline-start:.24em solid var(--bar)}
 .rpt tr.op-total td {background:var(--print-sub);color:var(--print-sub-ink);font-weight:750;border-top:1px solid currentColor}
+.rpt .fund-detail .fund-total td {font-weight:800;background:var(--row-wash);color:var(--row-ink);border-block:3px double currentColor;break-before:avoid}
+.rpt .fund-detail .part-total td {font-weight:750;color:var(--print-sub-ink);border-top:1px dashed currentColor}
 .rpt tr.total td {background:var(--print-sum);font-weight:800;border-block:2px solid var(--bar)}
 .rpt .section-balance {display:flex;flex-wrap:wrap;justify-content:space-between;column-gap:1em}
 .rpt .section-balance span {font-weight:500;color:var(--print-muted)}
@@ -258,7 +260,18 @@
 .brief-sheet .fund-detail .balance td {background:var(--band);color:var(--accent);border-color:var(--accent)}
 .brief-sheet .item:nth-child(odd) td,.brief-sheet .waiver-row:nth-child(odd) {background:var(--stripe)}
 .brief-sheet .fund-detail .item td.n {color:var(--accent);font-weight:600}
-.brief-sheet .op-summary thead th:first-child {font-size:var(--bf-section)}
+.brief-sheet .part-total td {font-weight:700;border-block:1px dashed var(--brief-mid);color:var(--accent)}
+.brief-sheet .part-total td:first-child {padding-inline-start:1.6em}
+.brief-sheet .fund-detail .fund-total td {border-block:3px double var(--accent)}
+.brief-sheet :is(.part-total,.balance) {break-before:avoid}
+.brief-sheet .op-summary :is(td,th):not(:first-child) {width:22%;text-align:center}
+.brief-sheet .op-summary .share-central {color:var(--brief-central);background:var(--central-stripe)}
+.brief-sheet .op-summary .share-branch {color:var(--brief-branch);background:var(--branch-stripe)}
+.brief-sheet .op-summary .op-total td:last-child {background:var(--brief-head);font-weight:700}
+.brief-sheet .op-summary .grand-total td {font-size:var(--bf-section);border-block:2px solid var(--brief-gold)}
+.brief-sheet .op-summary .grand-total td:first-child {border-inline-start:4px solid var(--brief-gold)}
+.brief-sheet .op-summary:not(.split-summary) :is(td,th):last-child {width:38%}
+.brief-sheet.economy .op-summary :is(td,th) {color:var(--ink);background:var(--paper)}
 .brief-sheet h2 {margin-top:.75em;border-bottom:1px solid var(--accent)}
 .brief-sheet .waiver-row {color:var(--accent)}
 .brief-sheet .note {margin-top:.7em;border:1px solid var(--brief-line);padding:.48em .8em;border-radius:6px;white-space:pre-wrap;background:var(--brief-soft)}
@@ -274,6 +287,14 @@
 .brief-sheet.economy img {filter:grayscale(1)}
 @media screen and (max-width:640px) {
  .brief-sheet .doc-title {padding:.65em}
+ .brief-sheet .split-summary,.brief-sheet .split-summary tbody {display:block}
+ .brief-sheet .split-summary thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .brief-sheet .split-summary tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.45em}
+ .brief-sheet .split-summary tr td:nth-child(n) {width:auto;padding:.32em;text-align:center}
+ .brief-sheet .split-summary .op-total td:first-child {grid-column:1/-1;font-weight:700;text-align:right}
+ .brief-sheet .split-summary [data-fund]::before {content:attr(data-fund);display:block}
+ .brief-sheet .split-summary .op-total td.n {grid-column:1/-1;display:flex;justify-content:space-between;direction:rtl;flex-wrap:wrap}
+ .brief-sheet .split-summary .op-total td.n:before {content:"مجموع العملية"}
  .brief-sheet h1 {text-wrap:balance}
  .brief-sheet .lead .v {display:block}
  .brief-sheet .lead .l:after {content:none}
@@ -293,8 +314,10 @@
  .brief-sheet :is(.lh,.doc-title,.lawyer-line,.lead,table,tr,.waivers,.note,.endorsement) {break-inside:avoid}
  .brief-sheet :is(thead,caption,h2,.operation-row) {break-after:avoid}
  .brief-sheet :is(td,th),.brief-sheet .waiver-row {padding-block:.14em}
- .brief-sheet table {margin-top:.6em}
- .brief-sheet.fs-l :is(td,th),.brief-sheet.fs-l .waiver-row {padding-block:.06em}
+ .brief-sheet table {margin-top:.48em}
+ .brief-sheet:has(.part-total) :is(td,th) {padding-block:.09em}
+ .brief-sheet.fs-l table {line-height:1.23}
+ .brief-sheet.fs-l :is(td,th),.brief-sheet.fs-l .waiver-row {padding-block:.045em}
  .brief-sheet.fs-l :is(.doc-title,.lead,.note,table,h2) {margin-block:.34em}
  .brief-sheet.fs-l .sign {margin-top:.7em}
 }
