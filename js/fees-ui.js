@@ -794,24 +794,26 @@
             (fs.org ? '<span class="office">' + esc(fs.org) + '</span>' : '') + '</div></header>');
 
         const age = R.age ? R.age.raw + " سنة" + (R.age.direct ? "" : " (" + esc(F.fmtYMD(R.age.ymd)) + ")") + (R.age.row !== R.age.raw ? " ← سطر " + R.age.row : "") : "";
+        const ja = !(R.age && R.age.direct) && c.birthDate && c.joinDate ? F.ageRow(c.birthDate, c.joinDate) : null;
+        const joinAge = ja ? ja.raw + " سنة (" + esc(F.fmtYMD(ja.ymd)) + ")" + (ja.row !== ja.raw ? " ← سطر " + ja.row : "") : "";
         const father = String(c.fatherName || "").trim();
         h.push('<div class="lawyer-line">' + (c.name ? '<span class="person-name">اسم المحامي <strong>' + esc(c.name) + '</strong></span>' : '') +
             (father ? '<span class="father-name">اسم الأب <strong>' + esc(father) + '</strong></span>' : '') +
             (c.branch ? '<span>فرع ' + esc(c.branch) + '</span>' : '') +
             '<div class="report-ops">' + (statement ? "نوع المعاملة " : "") + R.ops.map(op => '<span>' + esc(op.name) + '</span>').join(statement ? " + " : "") + '</div>');
-        if (compact && c.batch && has("new")) h.push('<p class="brief">تاريخ الانتساب ' + d(c.joinDate) + ' · العمر ' + age + '</p>');
+        if (compact && c.batch && has("new")) h.push('<p class="brief">تاريخ الانتساب ' + d(c.joinDate) + ' · العمر يوم الانتساب ' + (joinAge || age) + '</p>');
         const pairs = compact ? [] : [
             ["وضع القيد", c.regStatus ? '<span class="reg-badge">' + esc(c.regStatus) + "</span>" : ""],
             [R.age && R.age.direct ? "العمر" : "تاريخ الميلاد", R.age && R.age.direct ? age : d(c.birthDate)],
-            ["العمر المعتمد", R.age && !R.age.direct ? age : ""],
-            ["اسم الأم", esc(c.motherName)], ["الرقم الوطني", esc(c.nationalId)],
-            [has("new") ? "تاريخ الانتساب" : "تاريخ الانتساب الأصلي", d(c.joinDate)],
-            ["وضع المحامي", has("new") ? c.batch && c.status === "other" ? "حتى سنة " + esc(c.statusYear) : esc(F.STATUS[c.status] || "") + (c.status !== "active" ? " — " + esc(c.statusYear) : "") : ""],
+            [R.age && R.age.direct ? "" : "العمر يوم الانتساب", joinAge ? '<strong class="age-join">' + joinAge + "</strong>" : ""],
+            [has("new") ? "تاريخ الانتساب" : "تاريخ الانتساب الأصلي", c.joinDate ? '<span class="date-join">' + d(c.joinDate) + "</span>" : ""],
+            ["تاريخ النقل إلى جدول الأساتذة", has("traineeToMaster") ? '<span class="date-master">' + (c.masterDate ? d(c.masterDate) : "اليوم") + "</span>" : ""],
             ["تاريخ القرار", ["secStruck", "admStruck", "reCancel", "omitted"].some(has) ? d(c.decisionDate) : ""],
             [has("admStruck") ? "تاريخ الشطب" : "تاريخ الترقين", (has("admStruck") || has("reCancel") || has("cancelSelf")) ? d(c.eventDate) : ""],
+            ["اسم الأم", esc(c.motherName)], ["الرقم الوطني", esc(c.nationalId)],
+            ["وضع المحامي", has("new") ? c.batch && c.status === "other" ? "حتى سنة " + esc(c.statusYear) : esc(F.STATUS[c.status] || "") + (c.status !== "active" ? " — " + esc(c.statusYear) : "") : ""],
             ["الرسوم السنوية المطلوبة", has("annualOnly") && (!has("new") || c.annualRange) && R.annFrom ? (R.annFrom === R.annTo ? "سنة " + R.annFrom : "من " + R.annFrom + " حتى " + R.annTo) : ""],
             ["انتسب فوق 45", has("annualOnly") && R.annOver45 && C ? "نعم (رسم مركزي مخفّض)" : ""],
-            ["تاريخ النقل إلى جدول الأساتذة", has("traineeToMaster") ? (c.masterDate ? d(c.masterDate) : "اليوم") : ""],
             ["براءة الذمة", has("transfer") ? (c.clearance ? '<span class="yes">بريء الذمة</span>' : '<span class="no">لم تُؤكَّد</span>') : ""]
         ].filter(function (p) { return p[1]; });
         h.push(Rp.identity(pairs.map(([label, value]) => [label, value, true])) + '</div>');
