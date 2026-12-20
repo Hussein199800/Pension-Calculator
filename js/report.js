@@ -54,6 +54,9 @@
 .rpt .identity {flex-basis:100%;display:flex;flex-wrap:wrap;gap:.15em 1em;border-top:1px solid var(--print-card-line);padding-top:.35em}
 .rpt .identity>div {flex:1 1 15em}
 .rpt .identity dt,.rpt .identity dd {display:inline}
+.rpt .identity .age-join{font-weight:800}
+.rpt .identity .date-join{font-weight:700;border-bottom:2px solid currentColor}
+.rpt .identity .date-master{font-weight:700;border-bottom:2px dotted currentColor}
 .rpt .identity dt {color:var(--print-muted)}
 .rpt .identity dd {margin-inline-start:.45em;font-weight:650}
 .rpt :is(.reg-badge,.to-central,.to-branch) {background:none;color:inherit;font:inherit;padding:0}
