@@ -801,7 +801,12 @@
             (father ? '<span class="father-name">اسم الأب <strong>' + esc(father) + '</strong></span>' : '') +
             (c.branch ? '<span>فرع ' + esc(c.branch) + '</span>' : '') +
             '<div class="report-ops">' + (statement ? "نوع المعاملة " : "") + R.ops.map(op => '<span>' + esc(op.name) + '</span>').join(statement ? " + " : "") + '</div>');
-        if (compact && c.batch && has("new")) h.push('<p class="brief">تاريخ الانتساب ' + d(c.joinDate) + ' · العمر يوم الانتساب ' + (joinAge || age) + '</p>');
+        if (compact) h.push('<div class="brief-dates">' + [
+            ["تاريخ الميلاد", d(c.birthDate), ""],
+            ["العمر يوم الانتساب", joinAge || (R.age && R.age.direct ? age : ""), "age-join"],
+            [has("new") ? "تاريخ الانتساب" : "تاريخ الانتساب الأصلي", d(c.joinDate), "date-join"],
+            ["النقل إلى جدول الأساتذة", has("traineeToMaster") ? (c.masterDate ? d(c.masterDate) : "اليوم") : "", "date-master"]
+        ].filter(function (x) { return x[1]; }).map(function (x) { return '<span>' + x[0] + ' <strong class="' + x[2] + '">' + x[1] + '</strong></span>'; }).join("") + "</div>");
         const pairs = compact ? [] : [
             ["وضع القيد", c.regStatus ? '<span class="reg-badge">' + esc(c.regStatus) + "</span>" : ""],
             [R.age && R.age.direct ? "العمر" : "تاريخ الميلاد", R.age && R.age.direct ? age : d(c.birthDate)],

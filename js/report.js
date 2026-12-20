@@ -54,9 +54,12 @@
 .rpt .identity {flex-basis:100%;display:flex;flex-wrap:wrap;gap:.15em 1em;border-top:1px solid var(--print-card-line);padding-top:.35em}
 .rpt .identity>div {flex:1 1 15em}
 .rpt .identity dt,.rpt .identity dd {display:inline}
-.rpt .identity .age-join{font-weight:800}
-.rpt .identity .date-join{font-weight:700;border-bottom:2px solid currentColor}
-.rpt .identity .date-master{font-weight:700;border-bottom:2px dotted currentColor}
+.brief-dates{flex-basis:100%;display:flex;flex-wrap:wrap;gap:.2em 1.1em;border-top:1px solid var(--print-card-line);padding-top:.3em}
+.brief-sheet .brief-dates{justify-content:center;border:0;padding:0}
+.brief-dates>span{display:inline;padding:0 .6em;border:0}
+.age-join{font-weight:800}
+.date-join{font-weight:700;border-bottom:2px solid currentColor}
+.date-master{font-weight:700;border-bottom:2px dotted currentColor}
 .rpt .identity dt {color:var(--print-muted)}
 .rpt .identity dd {margin-inline-start:.45em;font-weight:650}
 .rpt :is(.reg-badge,.to-central,.to-branch) {background:none;color:inherit;font:inherit;padding:0}
