@@ -90,6 +90,10 @@ Override the circulars' examples where they differ; all are covered by `tests/ca
 - Report layout 4.4.0 keeps the letterhead, title, nonempty identity fields and amount summary up front. Group fees by central office and branch in that order, including each party’s annual rows. Follow with grouped exemptions and reasons, the financial summary, notes, signatures and footer. Maintain separate reference labels and totals for original amounts and amounts due. Run `python tests/report-layout.py /tmp/report-samples` for the offline HTML and PDF matrix.
 - Letterhead is customizable per section (settings → «الترويسة الرسمية»: show/hide, lines, logo upload resized to 240 px, default or none: `lhOn`, `lhLines`, `lhLogo` in `pc.feeSettings.v1` / `pc.pensionPrint.v1`). The pension report also shows the letterhead by default (owner: official look everywhere); without a letterhead its HTML is unchanged.
 
+## Print date (owner request, 2026-12-21)
+- Both reports show «تاريخ الطباعة» (`Rp.printDate()`, `.print-date`) in place of the former creation date. `preparePrint()` in `app.js` stamps the device date at the moment of printing (button or Ctrl+P); downloaded HTML carries its own `beforeprint` script. Always print through `printPage()`.
+- The downloaded brief statement embeds `BRIEF_CSS` only: any class used in it must be styled there, not only in `REPORT_CSS`.
+
 ## Owner principles (from the owner's CALCULATOR-CLAUDE.md, 2026-11-24)
 - Results are sacred: no change to any formula, rate, fee table or rounding rule without the owner's explicit request naming the new number and its source. Run the golden test after every change; if one number changes, stop and tell the owner.
 - Add, don't change: new things are optional or out of the way; saved data and workflows keep working.

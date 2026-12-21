@@ -168,13 +168,15 @@
         const end = limit || new Date().getFullYear();
         const fields = fform.elements;
         if (!manualYears.has("annTo")) fields.annTo.value = Math.max(joined || 0, end);
+        const joinedAtEnd = joined === Number(fields.annTo.value);
         if (!manualYears.has("annFrom")) {
-            const included = ks.includes("new") && joined === Number(fields.annTo.value);
-            fields.annFrom.value = included ? "" : joined ? joined + 1 : end;
+            const included = ks.includes("new") && joinedAtEnd;
+            /* من انتسب في سنة النهاية نفسها: لا سنة بعدها، فتُقترح سنة القيد */
+            fields.annFrom.value = included ? "" : joined && !joinedAtEnd ? joined + 1 : joined || end;
             fields.annFrom.placeholder = included ? "لا سنوات إضافية" : "السنة الحالية";
         }
-        $("#annualHint").textContent = joined && ks.includes("new") && joined === Number(fields.annTo.value)
-            ? "سنوية القيد ضمن الانتساب، ولا تتكرر."
+        $("#annualHint").textContent = joinedAtEnd
+            ? (ks.includes("new") ? "سنوية القيد ضمن الانتساب، ولا تتكرر." : "هذه سنة القيد نفسها. تأكد أن سنويتها لم تُدفع مع الانتساب.")
             : "تبدأ تلقائياً بعد سنة القيد. امسح أي سنة لاستعادة الاقتراح.";
     }
     function fcollect() {
@@ -295,7 +297,7 @@
     function annualRow(y, fund, c) {
         const suffix = fund === "central" ? "C" : "B";
         const key = suffix.toLowerCase() + y.year;
-        const detail = c.yearState[key] || {};
+        const detail = (c.yearState || {})[key] || {}; /* الحسابات الأقدم بلا yearState */
         const state = y["paid" + suffix] ? "paid" : y["cancel" + suffix] ? "cancel" : "due";
         const exempt = y["exempt" + suffix];
         return {
@@ -781,16 +783,14 @@
         const fs = feeSettings();
         const d = function (s) { return s ? F.fmtDate(s) : ""; };
         const has = function (k) { return R.kinds.indexOf(k) >= 0; };
-        const now = new Date();
         const C = R.scope !== "branch", B = R.scope !== "central";
         const many = R.ops.length > 1;
         const h = [];
         h.push('<div class="rpt ' + (statement ? "brief-sheet" : "rpt-official") + (compact ? ' is-short' : '') + (dueOnly ? ' due-only' : '') + Rp.sizeClass(fs.fontSize) + '">');
         if (window.Letterhead) h.push(Letterhead.html(fs));
-        const meta = ["التاريخ " + now.getDate() + "/" + (now.getMonth() + 1) + "/" + now.getFullYear(),
-            c.fileNo && "رقم الإضبارة " + c.fileNo, c.memberNo && "رقم العضوية " + c.memberNo, R.scopeName];
+        const meta = [c.fileNo && "رقم الإضبارة " + c.fileNo, c.memberNo && "رقم العضوية " + c.memberNo, R.scopeName];
         h.push('<header class="doc-title"><h1>بيان رسوم' + (compact ? " مختصر" : "") + (dueOnly ? " — المتبقي فقط" : "") + '</h1>' +
-            '<div class="meta">' + meta.filter(Boolean).map(v => '<span>' + esc(v) + '</span>').join("") +
+            '<div class="meta">' + Rp.printDate() + meta.filter(Boolean).map(v => '<span>' + esc(v) + '</span>').join("") +
             (fs.org ? '<span class="office">' + esc(fs.org) + '</span>' : '') + '</div></header>');
 
         const age = R.age ? R.age.raw + " سنة" + (R.age.direct ? "" : " (" + esc(F.fmtYMD(R.age.ymd)) + ")") + (R.age.row !== R.age.raw ? " ← سطر " + R.age.row : "") : "";
@@ -799,7 +799,7 @@
         const father = String(c.fatherName || "").trim();
         h.push('<div class="lawyer-line">' + (c.name ? '<span class="person-name">اسم المحامي <strong>' + esc(c.name) + '</strong></span>' : '') +
             (father ? '<span class="father-name">اسم الأب <strong>' + esc(father) + '</strong></span>' : '') +
-            (c.branch ? '<span>فرع ' + esc(c.branch) + '</span>' : '') +
+            (c.branch ? '<span>' + (/^(ال)?فرع(\s|$)/.test(c.branch) ? '' : 'فرع ') + esc(c.branch) + '</span>' : '') +
             '<div class="report-ops">' + (statement ? "نوع المعاملة " : "") + R.ops.map(op => '<span>' + esc(op.name) + '</span>').join(statement ? " + " : "") + '</div>');
         if (compact) h.push('<div class="brief-dates">' + [
             ["تاريخ الميلاد", d(c.birthDate), ""],
@@ -1077,11 +1077,10 @@
             if (errors.length) return;
             showReport(c, compute(c));
             go("freport");
-            $("#printArea").innerHTML = $("#feeReport").innerHTML;
-            window.print();
+            printPage();
         }
         if (a === "save") fsave();
-        if (a === "print" && fLastInput) { $("#printArea").innerHTML = $("#feeReport").innerHTML; window.print(); }
+        if (a === "print" && fLastInput) printPage();
         if (a === "download" && fLastInput) download(fileName("html"), await Rp.portable($("#feeReport").innerHTML, "تقرير رسوم - " + (fLastInput.name || "")), "text/html");
         if (a === "new") {
             if (!await confirmBox("حساب رسوم جديد", "ستُفرَّغ حاسبة الرسوم. الحسابات المحفوظة لا تتأثر.", "بدء حساب جديد")) return;
@@ -1103,7 +1102,7 @@
         box.innerHTML = list.map(function (c) {
             return '<div class="case-row"><div><label>' + batches.checkBox(c) + "<b>" + esc(c.name) + '</b></label> <span class="case-source ' + (c.batch ? "group" : "single") + '">'  + (c.batch ? "جماعي" : "فردي") + "</span><small>" + (Array.isArray(c.kinds) && c.kinds.length ? c.kinds : [c.kind]).map(k => View.operation(k,F.KINDS[k] || "")).join(" ") + " · " + esc(F.SCOPE[c.scope] || F.SCOPE.central) + (c.savedTotal != null ? " · " + fmt(c.savedTotal) + " ل.س" : "") +
                 " · رقم المعاملة <bdi>" + esc(c.id) + "</bdi> · إضبارة " + esc(c.fileNo || "—") + (c.branch ? " · " + esc(c.branch) : "") +
-                " · حُفظ " + (c.savedAt ? new Date(c.savedAt).toLocaleString("ar-SY", { dateStyle: "medium", timeStyle: "short" }) : "") + "</small></div>" +
+                " · حُفظ " + (c.savedAt ? new Date(c.savedAt).toLocaleString("ar-SY-u-nu-latn", { dateStyle: "medium", timeStyle: "short" }) : "") + "</small></div>" +
                 '<div class="row"><button class="btn sm primary" data-fopen="' + esc(c.id) + '"><i class="ti ti-folder-open"></i>فتح وتعديل</button>' +
                 '<button class="btn sm" data-frep="' + esc(c.id) + '"><i class="ti ti-file-invoice"></i>التقرير</button>' +
                 '<button class="btn sm danger" data-fdel="' + esc(c.id) + '" aria-label="حذف"><i class="ti ti-trash"></i>حذف</button></div></div>';
@@ -1205,7 +1204,7 @@
             sameMatches.map(function (x, index) {
                 const p = paidOf(x);
                 return "<li><b>" + esc(x.name) + "</b> · " + esc((x.kinds && x.kinds.length ? x.kinds : [x.kind]).map(function (k) { return F.KINDS[k] || ""; }).join(" + ")) +
-                    (x.savedAt ? " · حُفظ " + new Date(x.savedAt).toLocaleDateString("ar-SY") : "") +
+                    (x.savedAt ? " · حُفظ " + new Date(x.savedAt).toLocaleDateString("ar-SY-u-nu-latn") : "") +
                     ' <button type="button" class="btn sm" data-copy-person="' + index + '">تعبئة بيانات المحامي الناقصة</button>' +
                     "<br>دفع مركزية: " + (p.c.length ? esc(p.c.join("، ")) : "لا شيء مسجل") + " — دفع فرع: " + (p.b.length ? esc(p.b.join("، ")) : "لا شيء مسجل") + "</li>";
             }).join("") + "</ul>" +

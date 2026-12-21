@@ -235,7 +235,7 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
         if (before !== JSON.stringify(pending)) { toast("تغيّرت البيانات. راجع المعاينة ثم احفظ.", "warn"); return; }
         const now = new Date();
         const id = crypto.randomUUID ? crypto.randomUUID() : now.getTime() + "-" + Math.random().toString(36).slice(2);
-        const label = "دفعة " + now.toLocaleString("ar-SY") + " · " + pending.length + " معاملة";
+        const label = "دفعة " + now.toLocaleString("ar-SY-u-nu-latn") + " · " + pending.length + " معاملة";
         const cases = pending.map((c,i) => ({...c, batch:{...c.batch, id, label}, id:"f" + id + "-" + (i+1),
             savedBy:me ? me.username : "", savedAt:now.toISOString()}));
         if (!store(KEY_FEES, cases.concat(saved))) {

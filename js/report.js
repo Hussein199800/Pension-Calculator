@@ -15,6 +15,14 @@
     ["IBM Plex Sans Arabic", "fonts/brief-" + weight + ".woff", 400 + i*100]);
   const isBrief = html => /class="rpt brief-sheet /.test(html);
   const localFace = faces.concat(briefFaces).map(item => face(item)).join("");
+  // The downloaded brief carries BRIEF_CSS alone, so both layouts include the date rules.
+  const DATES_CSS = `.brief-dates{flex-basis:100%;display:flex;flex-wrap:wrap;gap:.2em 1.1em;border-top:1px solid var(--print-card-line);padding-top:.3em}
+.brief-sheet .brief-dates{justify-content:center;border:0;padding:0}
+.brief-dates>span{display:inline;padding:0 .6em;border:0}
+.age-join{font-weight:800}
+.date-join{font-weight:700;border-bottom:2px solid currentColor}
+.date-master{font-weight:700;border-bottom:2px dotted currentColor}
+`;
   var REPORT_CSS = `
 .rpt {
  --ink:var(--print-text);--bar:var(--print-central);--wash:var(--print-c-row);
@@ -54,13 +62,7 @@
 .rpt .identity {flex-basis:100%;display:flex;flex-wrap:wrap;gap:.15em 1em;border-top:1px solid var(--print-card-line);padding-top:.35em}
 .rpt .identity>div {flex:1 1 15em}
 .rpt .identity dt,.rpt .identity dd {display:inline}
-.brief-dates{flex-basis:100%;display:flex;flex-wrap:wrap;gap:.2em 1.1em;border-top:1px solid var(--print-card-line);padding-top:.3em}
-.brief-sheet .brief-dates{justify-content:center;border:0;padding:0}
-.brief-dates>span{display:inline;padding:0 .6em;border:0}
-.age-join{font-weight:800}
-.date-join{font-weight:700;border-bottom:2px solid currentColor}
-.date-master{font-weight:700;border-bottom:2px dotted currentColor}
-.rpt .identity dt {color:var(--print-muted)}
+${DATES_CSS}.rpt .identity dt {color:var(--print-muted)}
 .rpt .identity dd {margin-inline-start:.45em;font-weight:650}
 .rpt :is(.reg-badge,.to-central,.to-branch) {background:none;color:inherit;font:inherit;padding:0}
 .rpt .lead,.rpt .sum {display:flex;flex-wrap:wrap;gap:.45em;margin:.65em 0}
@@ -221,7 +223,7 @@
 }
 `;
   const BRIEF_CSS = `
-.brief-sheet {
+${DATES_CSS}.brief-sheet {
  --ink:var(--brief-ink);--accent:var(--brief-ink);--font:var(--brief-font);--digits:var(--brief-font);
  font:var(--paper-size)/1.5 var(--brief-font);font-variant-numeric:tabular-nums;
  color-scheme:light;color:var(--ink);background:var(--paper);direction:rtl;text-align:right;
@@ -268,6 +270,8 @@
 .brief-sheet .fund-detail .item td.n {color:var(--accent);font-weight:600}
 .brief-sheet .part-total td {font-weight:700;border-block:1px dashed var(--brief-mid);color:var(--accent)}
 .brief-sheet .part-total td:first-child {padding-inline-start:1.6em}
+.brief-sheet .st {margin-inline-start:.6em;font-weight:500}
+.brief-sheet .st::before {content:"· "}
 .brief-sheet .fund-detail .fund-total td {border-block:3px double var(--accent)}
 .brief-sheet :is(.part-total,.balance) {break-before:avoid}
 .brief-sheet .op-summary :is(td,th):not(:first-child) {width:22%;text-align:center}
@@ -319,6 +323,11 @@
  .brief-sheet.fs-l {font-size:var(--bf-large)}
  .brief-sheet :is(.lh,.doc-title,.lawyer-line,.lead,table,tr,.waivers,.note,.endorsement) {break-inside:avoid}
  .brief-sheet :is(thead,caption,h2,.operation-row) {break-after:avoid}
+ .brief-sheet .doc-title {margin-block:.35em;padding-block:.32em}
+ .brief-sheet .lawyer-line {padding-block:.3em}
+ .brief-sheet .lead {margin-top:.4em;padding-block:.3em}
+ .brief-sheet .note {margin-top:.45em;padding-block:.3em}
+ .brief-sheet .sign {margin-top:.7em}
  .brief-sheet :is(td,th),.brief-sheet .waiver-row {padding-block:.14em}
  .brief-sheet table {margin-top:.48em}
  .brief-sheet:has(.part-total) :is(td,th) {padding-block:.09em}
@@ -358,8 +367,6 @@
   function render(c, R, meta) {
     meta = meta || {};
     var S = R.settings, h = [];
-    var today = new Date();
-    var todayISO = today.getFullYear() + '-' + (today.getMonth() + 1) + '-' + today.getDate();
     var heirs = c.heirs || [];
     var eligible = R.shares ? R.shares.list.filter(function (x) { return x.eligible; }) : [];
 
@@ -367,7 +374,7 @@
     if (meta.letterhead) h.push(meta.letterhead);
     // ---------- الرأس
     h.push('<header class="doc-title"><h1>تقرير حساب الراتب التقاعدي</h1>' +
-      '<div class="meta"><span>تاريخ التقرير ' + d(todayISO) + '</span>' +
+      '<div class="meta">' + printDate() +
       (c.fileNo ? '<span>رقم الإضبارة ' + esc(c.fileNo) + '</span>' : '') +
       '<span class="office">' + esc(meta.org || 'خزانة تقاعد المحامين') + '</span></div></header>');
     h.push('<div class="lawyer-line"><span class="person-name">أولاً · بيانات المحامي' + (c.name ? ' <strong>' + esc(c.name) + '</strong>' : '') + '</span>' +
@@ -566,9 +573,15 @@
   }
   function sizeClass(sz) { return sz === 's' ? ' fs-s' : sz === 'l' ? ' fs-l' : ''; }
 
+  /* تاريخ الطباعة: يُكتب عند إنشاء التقرير، ويُحدَّث تلقائياً لحظة الطباعة (وفي الملف المنزَّل أيضاً) */
+  function dayText() { var t = new Date(); return t.getDate() + '/' + (t.getMonth() + 1) + '/' + t.getFullYear(); }
+  function printDate() { return '<span>تاريخ الطباعة <time class="print-date">' + dayText() + '</time></span>'; }
+  function stampPrintDate(box) { box.querySelectorAll('.print-date').forEach(function (el) { el.textContent = dayText(); }); }
+  var STAMP_SCRIPT = '<script>' + dayText + stampPrintDate + 'addEventListener("beforeprint",function(){stampPrintDate(document)})</script>';
+
   function standalone(html, title, font) {
     return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(title) + '</title>' +
-      '<style>' + root.DesignTokens + (font || localFace) + 'body{margin:0;background:var(--paper)}'  + (isBrief(html) ? BRIEF_CSS : REPORT_CSS) + '</style></head><body>' + html + '</body></html>';
+      '<style>' + root.DesignTokens + (font || localFace) + 'body{margin:0;background:var(--paper)}'  + (isBrief(html) ? BRIEF_CSS : REPORT_CSS) + '</style></head><body>' + html + STAMP_SCRIPT + '</body></html>';
   }
 
   async function portable(html, title) {
@@ -586,5 +599,5 @@
 
   // Keep the shared paper container, but isolate the two document layouts in the app.
   const standardSheets = REPORT_CSS.replace(/\.rpt(?![\w)-])/g, ".rpt:where(:not(.brief-sheet))");
-  root.PensionReport = { identity: identity, portable: portable, render: render, standalone: standalone, CSS: localFace + standardSheets + BRIEF_CSS, esc: esc, signBlock: signBlock, sizeClass: sizeClass, PENSION_SIGNS: PENSION_SIGNS };
+  root.PensionReport = { identity: identity, printDate: printDate, stampPrintDate: stampPrintDate, portable: portable, render: render, standalone: standalone, CSS: localFace + standardSheets + BRIEF_CSS, esc: esc, signBlock: signBlock, sizeClass: sizeClass, PENSION_SIGNS: PENSION_SIGNS };
 })(typeof self !== 'undefined' ? self : this);

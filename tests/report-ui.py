@@ -526,6 +526,76 @@ def check_home(browser, url):
     page.close()
 
 
+def check_print_date(browser, url):
+    """التاريخ يُعتمد لحظة الطباعة، والتقرير لا يبقى على بيانات قديمة."""
+    page = browser.new_page(accept_downloads=True)
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.clock.set_fixed_time("2026-12-21T12:00:00")
+    page.goto(url + "/#fcalc")
+    page.fill("#loginUser", "admin")
+    page.fill("#loginPass", "1234")
+    page.click("#loginForm [type=submit]")
+    page.evaluate("window.print = () => {}")
+
+    # سجل قديم بلا yearState، واسم فرع يبدأ بكلمة «فرع»
+    page.evaluate("""FeesUI.openCase({id:'old', name:'سجل قديم', branch:'فرع دمشق', kind:'new',
+        birthDate:'1990-01-01', joinDate:'2023-05-28', status:'active', savedTotal:1})""")
+    assert "المجموع المحفوظ" in page.locator("#toasts").inner_text()
+    page.evaluate("document.querySelector('#feeForm').requestSubmit()")
+    text = page.locator("#feeReport").inner_text()
+    assert "فرع دمشق" in text and "فرع فرع" not in text
+    date = "#feeReport .print-date"
+    assert page.locator(date).text_content() == "21/12/2026"
+    with page.expect_download() as info:
+        page.click("#feeReportBox [data-fact=download]")
+    saved = Path(info.value.path()).read_text(encoding="utf8")
+    page.clock.set_fixed_time("2026-12-22T09:00:00")
+    page.click("#feeReportBox [data-fact=print]")
+    assert page.locator("#printArea .print-date").text_content() == "22/12/2026"
+    assert page.locator(date).text_content() == "22/12/2026"
+
+    copy = browser.new_page(offline=True)
+    copy.clock.set_fixed_time("2027-01-03T09:00:00")
+    copy.set_content(saved)
+    assert copy.locator(".print-date").text_content() == "21/12/2026"
+    copy.evaluate("dispatchEvent(new Event('beforeprint'))")
+    assert copy.locator(".print-date").text_content() == "3/1/2027"
+    # تنسيق تواريخ البيان المختصر مضمّن في الملف المنزّل
+    assert copy.locator(".brief-dates").evaluate("el => getComputedStyle(el).display") == "flex"
+    copy.close()
+
+    # من انتسب هذه السنة: لا تُقترح سنة بداية بعد سنة النهاية
+    page.evaluate("FeesUI.openCase({name:'منتسب جديد', kinds:['annualOnly'], scope:'both'})")
+    page.fill("#feeForm [name=joinDate]", "2026-03-01")
+    page.locator("#feeForm [name=joinDate]").press("Tab")
+    assert page.input_value("#feeForm [name=annFrom]") == page.input_value("#feeForm [name=annTo]") == "2026"
+
+    # تعديل حاسبة التقاعد بعد إنشاء التقرير ينعكس عليه وعلى المحفوظ
+    page.evaluate("""() => {
+        openPensionCase({type:'ordinary', name:'أحمد', includeAid:false, untilMonth:'2026-12', retirementDate:'2026-01-01',
+            service:{mode:'dates', start:'1980-01-01'}});
+        document.querySelector('#caseForm').requestSubmit();
+    }""")
+    page.evaluate("go('calc')")
+    page.fill("#caseForm [name=name]", "أحمد المعدل")
+    page.evaluate("go('report')")
+    assert "أحمد المعدل" in page.locator("#report").inner_text()
+    page.evaluate("preparePrint()")
+    assert page.locator("#printArea .print-date").text_content() == "22/12/2026"
+    page.click("#reportBox [data-act=save]")
+    assert page.evaluate("load(KEY_CASES, []).map(c => c.name)") == ["أحمد المعدل"]
+    page.evaluate("go('cases')")
+    page.fill("#caseSearch", "احمد")
+    assert page.locator("#casesList .case-row").count() == 1
+    page.evaluate("go('calc')")
+    page.fill("#caseForm [name=name]", "")
+    page.evaluate("go('report')")
+    assert page.locator("#reportEmpty").is_visible() and not page.locator("#reportBox").is_visible()
+    assert not errors, errors
+    page.close()
+
+
 if __name__ == "__main__":
     handler = partial(SimpleHTTPRequestHandler, directory=ROOT)
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
@@ -538,6 +608,7 @@ if __name__ == "__main__":
                 check_report(browser, f"http://127.0.0.1:{server.server_port}")
                 check_batch(browser, f"http://127.0.0.1:{server.server_port}")
                 check_personal_view(browser, f"http://127.0.0.1:{server.server_port}")
+                check_print_date(browser, f"http://127.0.0.1:{server.server_port}")
                 browser.close()
         finally:
             server.shutdown()
