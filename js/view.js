@@ -63,7 +63,7 @@ const View = (() => {
 
     // إشعار واحد للعمليات السريعة، مع أولوية لرسائل الحفظ والفشل.
     function notice(message) {
-        if (!me || !preferences.notices || panel.open || jump.open || $("#toasts .bad")) return;
+        if (!me || !preferences.notices || panel.open || jump.open || $$("#toasts .bad").some(el => el.style.display !== "none")) return;
         const holder = $("#toasts");
         holder.querySelector(".feedback")?.remove();
         holder.querySelector(".ok")?.remove();

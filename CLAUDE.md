@@ -17,9 +17,10 @@ Arabic (RTL) single-page web app with two SEPARATE sections: (1) lawyers' pensio
 
 - Load `css/tokens.js` before the stylesheet. Its two CSS blocks define light and dark semantic colors, typography, spacing, radii and shadows. The same text travels with standalone HTML. Keep literal colors and type sizes there, including print values. Use CSS variables and currentColor elsewhere.
 - Use local IBM Plex Sans Arabic in the UI, Noto Sans Arabic for report headings and Cairo for report details and tabular numbers and the local Tabler subset. Add glyphs to the subset when introducing icons. Use tabular Latin digits and isolate amounts. Preserve Arabic input handling.
-- Use warm neutral surfaces, graphite navigation, deep green headings and gold highlights. Use a single flat stage shade per visible header, sharing its ink with the number and icon. Preserve semantic selection states and the gold memo. Show the main title first and keep descriptions quieter. Use visibly distinct labels for central and branch shares, exemptions and balances.
+- Use warm neutral surfaces, graphite navigation, deep green headings and gold highlights on screen. Use a single flat stage shade per visible header, sharing its ink with the number and icon. Preserve semantic selection states and the gold memo. Show the main title first and keep descriptions quieter. Use visibly distinct labels for central and branch shares, exemptions and balances.
 - Keep home searches local and recent cases collapsed. Respect explicit routes and saved start preferences. Confirm before replacing a draft from home.
 - Keep the fee statement and per-operation breakdown linked to the current results. Preserve sequential numbers on visible pension steps and keyboard focus on settings shortcuts. Keep mobile rate cards bound to the same table inputs. Use in-flow section navigation on small screens.
+- Printed reports (4.6.0, modelled on the owner's register report no. 219): title between the letterhead lines and the logo, label-over-value identity cells that fill the row, dark amount card with the amount in words, solid section bars (navy central, green branch, ink for summaries), one copper accent. `sheetTop()` in `report.js` styles that top part for all reports. The brief statement always fits one A4 page: `PensionReport.density()` picks the print size from the number of lines. Every fees report (short/full, remaining-only or not) must show the total of each party, of each operation, and of each operation per party in one table (`.op-summary.split-summary`; owner, 2026-12-21). It carries a blank receipt line per party unless a receipt is recorded.
 - Distinguish scope, operation and action using semantic tokens with visible labels and icons. Keep the full/short report radios independent of the remaining-only option.
 - Compute display subtotals from the visible due items, including the first annual fee under initial enrollment only. Never feed presentation rows back into the engine. Keep each Excel row’s enrollment date independent of the tariff year.
 - Keep one set of controls for both sections. Minimum target 44 CSS pixels, field text 16 pixels, secondary screen text 14 pixels. Contrast minimum 4.5 for text and 3 for active boundaries and icons. Preserve keyboard focus, reduced motion, system theme and increased contrast.
@@ -41,7 +42,7 @@ Override the circulars' examples where they differ; all are covered by `tests/ca
 
 ## Fees section — owner decisions (2026-11-24), full spec in `docs/superpowers/specs/2026-11-24-fees-calculator-design.md`
 - All amounts in the new currency exactly as in fees_2026.xlsx. Tables 2020, 2021, 2022, 2023, 2024, 2026 (ages 30–50); annual fee per year 2011–2026.
-- Table = the join year's table, else the NEXT one (2011–2019 → 2020, 2025 → 2026), never the previous one.
+- Table = the join year's table, else the NEXT one (2011–2019 → 2020). Exception: 2025 uses the 2024 table itself (owner decision 2026-12-21, replaces 2025 → 2026) unless a 2025 table is added in the settings.
 - Age at join date; any fraction rounds UP (30y 1d → row 31); under 30 → row 30; over 50 → row 50 with a warning (special cases exist), calculation continues.
 - New registration total = row items EXCEPT its annual fee + the annual fee of every year from the join year to the end year (active → current year; cancelled / deceased / other → that year, inclusive); per-year «مدفوع» subtracts it. Death aid only for row ≤ 45.
 - Joined over 45: reduced annual fee where a table exists (2020: 130, 2021: 300, 2022: 500, 2023–2025: 600, 2026: 4,000); 2011–2019 same as everyone; 2025 = 750 / 600.
@@ -89,6 +90,13 @@ Override the circulars' examples where they differ; all are covered by `tests/ca
 - One official name: «نقل المتمرن إلى جدول الأساتذة» (date field «تاريخ النقل إلى جدول الأساتذة», branch item «رسم النقل إلى جدول الأساتذة»; old saved keys with «رسم الأستذة» are mapped).
 - Report layout 4.4.0 keeps the letterhead, title, nonempty identity fields and amount summary up front. Group fees by central office and branch in that order, including each party’s annual rows. Follow with grouped exemptions and reasons, the financial summary, notes, signatures and footer. Maintain separate reference labels and totals for original amounts and amounts due. Run `python tests/report-layout.py /tmp/report-samples` for the offline HTML and PDF matrix.
 - Letterhead is customizable per section (settings → «الترويسة الرسمية»: show/hide, lines, logo upload resized to 240 px, default or none: `lhOn`, `lhLines`, `lhLogo` in `pc.feeSettings.v1` / `pc.pensionPrint.v1`). The pension report also shows the letterhead by default (owner: official look everywhere); without a letterhead its HTML is unchanged.
+
+## Fees — registration year (owner, 2026-12-21)
+- The registration-year annual fee is ALWAYS part of the registration fee; separate annual fees start the year AFTER registration, through the current year (2027 follows automatically). «رسوم سنوية» alone for someone registered in the end year charges nothing (`inp.afterJoin`, set only when the start year is left automatic).
+
+## Print date (owner request, 2026-12-21)
+- Both reports show «تاريخ الطباعة» (`Rp.printDate()`, `.print-date`) in place of the former creation date. `preparePrint()` in `app.js` stamps the device date at the moment of printing (button or Ctrl+P); downloaded HTML carries its own `beforeprint` script. Always print through `printPage()`.
+- The downloaded brief statement embeds `BRIEF_CSS` only: any class used in it must be styled there, not only in `REPORT_CSS`.
 
 ## Owner principles (from the owner's CALCULATOR-CLAUDE.md, 2026-11-24)
 - Results are sacred: no change to any formula, rate, fee table or rounding rule without the owner's explicit request naming the new number and its source. Run the golden test after every change; if one number changes, stop and tell the owner.

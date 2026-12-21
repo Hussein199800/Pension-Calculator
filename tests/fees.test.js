@@ -35,8 +35,23 @@ t('الجدول: السنة نفسها أو الذي بعدها', () => {
   assert.strictEqual(F.pickTable(2019).year, 2020);
   assert.strictEqual(F.pickTable(2020).year, 2020);
   assert.strictEqual(F.pickTable(2023).year, 2023);
-  assert.strictEqual(F.pickTable(2025).year, 2026);
+  assert.strictEqual(F.pickTable(2025).year, 2024);
+  assert.strictEqual(F.pickTable(2018).year, 2020);
+  assert.strictEqual(F.pickTable(2025, { tables: { 2025: F.DEFAULTS.TABLES[2024] } }).year, 2025);
   assert.strictEqual(F.pickTable(2026).year, 2026);
+});
+
+t('قيد 2025 مطابق لقيد 2024: السطر كاملاً مع سنويته، والسنوي من السنة التالية', () => {
+  const q = (y, today) => F.compute({ kinds: ['new'], scope: 'central', ageMode: 'direct', ageDirect: '30', joinDate: y + '-05-01', status: 'active' }, { today });
+  const a = q(2024, '2024-12-01'), b = q(2025, '2025-12-01');
+  assert.strictEqual(b.total, a.total);
+  assert.strictEqual(b.total, Object.values(F.tableRow(2024, 30)).reduce((s, v) => s + (Number(v) || 0), 0));
+  assert.deepStrictEqual(q(2023, '2027-01-02').years.map(y => y.year), [2023, 2024, 2025, 2026, 2027]);
+});
+t('سنوي الفرع قبل 2026 يُضاف من الإعدادات فقط', () => {
+  const inp = { kinds: ['annualOnly'], scope: 'branch', annFrom: '2024', annTo: '2026' };
+  assert.strictEqual(F.compute(inp, TODAY).total, 3000);
+  assert.strictEqual(F.compute(inp, { ...TODAY, data: { branchAnnual: { 2024: 1000, 2025: 2000 } } }).total, 6000);
 });
 
 // ---------- العمر

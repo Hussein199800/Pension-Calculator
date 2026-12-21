@@ -10,7 +10,7 @@
 "use strict";
 
 const C = window.PensionCalc, Rp = window.PensionReport;
-const APP_VERSION = "4.5.4";
+const APP_VERSION = "4.6.0";
 const KEY_CASES = "pc.cases.v1", KEY_SET = "pc.settings.v1", KEY_DRAFT = "pc.draft.v1", KEY_USERS = "pc.users.v1", KEY_SESSION = "pc_session", KEY_THEME = "pc_theme";
 /* مفاتيح قسم الرسوم (جديدة، منفصلة عن حالات التقاعد) */
 const KEY_FEES = "pc.fees.v1", KEY_FDRAFT = "pc.feesDraft.v1", KEY_FSET = "pc.feeSettings.v1";
@@ -266,6 +266,7 @@ function go(sec, quiet) {
     closeNav();
     if (sec === "home") resetHome();
     if (sec === "cases") renderCases();
+    if (sec === "report") syncReport();
     if (sec === "settings") openSettings(sec, fillSettings);
     if (sec === "backup") renderBackupInfo();
     if (window.FeesUI) window.FeesUI.onPage(sec);
@@ -496,6 +497,22 @@ function rerender() {
     const out = compute(lastCase);
     if (out.R) { lastResult = out.R; $("#report").innerHTML = Rp.render(lastCase, out.R, rptMeta()); View.format("report"); }
 }
+/* إن عُدّلت الحاسبة بعد إنشاء التقرير يُعاد حسابه عند الرجوع إليه، فلا يُطبع أو يُحفظ ببيانات قديمة */
+function syncReport() {
+    if (!lastCase) return;
+    const plain = function (x) { return JSON.stringify(Object.assign({}, x, { id: undefined, savedAt: undefined, savedBy: undefined })); };
+    const c = collect();
+    if (plain(c) === plain(lastCase)) return;
+    const out = compute(c);
+    if (out.errors) {
+        lastCase = null; lastResult = null;
+        $("#report").innerHTML = ""; $("#reportEmpty").hidden = false; $("#reportBox").hidden = true;
+        toast(esc(out.errors[0]), "bad");
+        return;
+    }
+    lastCase = c;
+    rerender();
+}
 form.addEventListener("submit", function (e) {
     e.preventDefault();
     const c = collect(), out = compute(c);
@@ -636,9 +653,13 @@ function resetHome() {
         document.getElementById(id).textContent = active ? "متابعة المسودة ←" : "فتح الحاسبة ←";
     }
 }
+/* البحث بلا فرق بين الهمزات والتاء المربوطة والأرقام العربية */
+function searchText(text) {
+    return String(text ?? "").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
+        .replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[ً-ْـ]/g,"").toLowerCase().trim();
+}
 function homeRecords(box, query) {
-    const norm = text => String(text ?? "").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
-        .replace(/[أإآ]/g,"ا").replace(/[ً-ْـ]/g,"").toLowerCase().trim();
+    const norm = searchText;
     const q = norm(query);
     const records = [KEY_FEES,KEY_CASES].flatMap(key => load(key, []).map(c => ({key,c})))
         .filter(({c}) => !q || [c.name,c.fileNo].some(v => norm(v).includes(q)))
@@ -690,13 +711,13 @@ $("#homeBatch").onclick = () => {
     $("#batchPanel").scrollIntoView({block:"center"});
 };
 function renderCases() {
-    const q = ($("#caseSearch").value || "").trim().toLowerCase();
-    const list = load(KEY_CASES, []).filter(function (c) { return !q || (c.name || "").toLowerCase().indexOf(q) >= 0 || (c.fileNo || "").toLowerCase().indexOf(q) >= 0 || (c.memberNo || "").toLowerCase().indexOf(q) >= 0; });
+    const q = searchText($("#caseSearch").value);
+    const list = load(KEY_CASES, []).filter(function (c) { return !q || [c.name, c.fileNo, c.memberNo].some(function (v) { return searchText(v).indexOf(q) >= 0; }); });
     const box = $("#casesList");
     if (!list.length) { box.innerHTML = '<p class="empty">' + (q ? "لا نتائج مطابقة." : "لا توجد حالات محفوظة بعد.") + "</p>"; return; }
     box.innerHTML = list.map(function (c) {
         return '<div class="case-row"><div><b>' + esc(c.name) + "</b><small>" + View.operation(c.type, TYPE_NAME[c.type] || "") + " · إضبارة " + esc(c.fileNo || "—") + (c.branch ? " · " + esc(c.branch) : "") +
-            " · حُفظت " + (c.savedAt ? new Date(c.savedAt).toLocaleString("ar-SY", { dateStyle: "medium", timeStyle: "short" }) : "") + "</small></div>" +
+            " · حُفظت " + (c.savedAt ? new Date(c.savedAt).toLocaleString("ar-SY-u-nu-latn", { dateStyle: "medium", timeStyle: "short" }) : "") + "</small></div>" +
             '<div class="row"><button class="btn sm primary" data-open="' + esc(c.id) + '"><i class="ti ti-folder-open"></i>فتح</button>' +
             '<button class="btn sm" data-rep="' + esc(c.id) + '"><i class="ti ti-file-text"></i>التقرير</button>' +
             '<button class="btn sm danger" data-del="' + esc(c.id) + '" aria-label="حذف"><i class="ti ti-trash"></i>حذف</button></div></div>';
@@ -737,13 +758,17 @@ function download(name, text, type) {
 }
 function printReport() {
     if (!lastCase) return;
-    $("#printArea").innerHTML = $("#report").innerHTML;
-    window.print();
+    printPage();
 }
-window.addEventListener("beforeprint", function () {
+/* نسخة الطباعة من التقرير المعروض، بتاريخ لحظة الطباعة (الزر أو Ctrl+P) */
+function preparePrint() {
     const report = current === "freport" ? $("#feeReport") : current === "report" ? $("#report") : null;
-    if (report) $("#printArea").innerHTML = report.innerHTML;
-});
+    if (!report) return;
+    Rp.stampPrintDate(report);
+    $("#printArea").innerHTML = report.innerHTML;
+}
+function printPage() { preparePrint(); window.print(); }
+window.addEventListener("beforeprint", preparePrint);
 window.addEventListener("afterprint", function () { $("#printArea").innerHTML = ""; });
 async function downloadReport() {
     if (!lastCase) return;
@@ -755,7 +780,7 @@ async function downloadReport() {
    ========================================================= */
 function renderBackupInfo() {
     const n = load(KEY_CASES, []).length, nf = load(KEY_FEES, []).length, last = lsGet("pc.lastBackup");
-    $("#backupInfo").innerHTML = "على هذا الجهاز <b>" + n + "</b> حالة تقاعد و<b>" + nf + "</b> حساب رسوم محفوظ." + (last ? " آخر نسخة احتياطية: " + new Date(last).toLocaleString("ar-SY", { dateStyle: "medium", timeStyle: "short" }) + "." : " لم تُحمَّل أي نسخة احتياطية بعد.");
+    $("#backupInfo").innerHTML = "على هذا الجهاز <b>" + n + "</b> حالة تقاعد و<b>" + nf + "</b> حساب رسوم محفوظ." + (last ? " آخر نسخة احتياطية: " + new Date(last).toLocaleString("ar-SY-u-nu-latn", { dateStyle: "medium", timeStyle: "short" }) + "." : " لم تُحمَّل أي نسخة احتياطية بعد.");
 }
 function downloadBackup() {
     const data = { format: BACKUP_FORMAT, version: BACKUP_VERSION, app: "pension-calculator", appVersion: APP_VERSION, exportedAt: new Date().toISOString(), cases: load(KEY_CASES, []), settings: getSettings(), fees: load(KEY_FEES, []), pensionPrint: load(KEY_PPRINT, null), feeSettings: load(KEY_FSET, null) };

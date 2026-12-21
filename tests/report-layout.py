@@ -54,7 +54,7 @@ with sync_playwright() as pw:
         const doc=new DOMParser().parseFromString(html,'text/html');
         for(const cls of ['.lead .v','.final .v']) if(doc.querySelector(cls).textContent!==PensionCalc.fmt(result.total)+' ل.س') throw Error(cls);
         if (!!doc.querySelector('.sign') !== (c.sign!==false)) throw Error('signatures');
-        if(cfg.due && result.total && !doc.querySelector('.op-summary')) throw Error('missing subtotal');
+        if(result.total && !doc.querySelector('.op-summary')) throw Error('missing subtotal');
         for (const [fund,total] of [['tc',result.centralTotal],['tb',result.branchTotal]]) {
           const table = doc.querySelector('.fund-detail.'+fund);
           if (table && table.querySelector('.fund-total .n').textContent!==PensionCalc.fmt(total))
@@ -66,6 +66,8 @@ with sync_playwright() as pw:
           if (amount('.share-central')!==result.centralTotal || amount('.share-branch')!==result.branchTotal ||
               amount('td.n')!==result.total) throw Error('operation totals');
         }
+        // مجموع كل عملية ولكل جهة يظهر في كل أنواع التقرير
+        if(result.total && result.scope==='both' && !doc.querySelector('.split-summary')) throw Error('operation and party totals');
         if(cfg.zero && result.total!==0) throw Error('zero case');
         if(cfg.notes && !doc.querySelector('.general-note').textContent.includes(cfg.notes)) throw Error('notes');
         return html;
@@ -86,8 +88,10 @@ with sync_playwright() as pw:
         notes='يرجى إرفاق نسخة من الإيصال بإضبارة المحامي.',
         exempt={k:dict(branch=True,reason='قرار الفرع') for k in ['new','traineeToMaster']})
     cases['mixed_summary']=dict(cases['statement'],mixed=True,yearState={'c2024':{'s':'paid'},'b2026':{'s':'exempt','reason':'قرار'}})
-    cases['extended']=dict(cases['statement'],name='عبد الرحمن محمد عبد الله الحسن اليوسف',notes=cases['statement']['notes']*4,
+    cases['extended']=dict(cases['statement'],name='عبد الرحمن محمد عبد الله الحسن اليوسف',notes='يرجى إرفاق نسخة من الإيصال بإضبارة المحامي، ومطابقة الاسم الثلاثي مع قيد النفوس، وتسليم الأصل إلى الخازن قبل نهاية الشهر، ومراجعة الفرع لاستلام الهوية النقابية بعد اكتمال الأوراق المطلوبة.',
         memberNo='321456',receiptNo='45678',receiptDate='2026-06-22')
+    cases['both_full']=dict(cases['extended'],exempt={},receiptNo='')
+    cases['light']=dict(short=True,due=True,scope='central',kinds=['transfer'])
     cases['statement_large_font']=dict(cases['statement'],settings={'fontSize':'l'})
     doc = browser.new_page(offline=True)
     for name,cfg in cases.items():

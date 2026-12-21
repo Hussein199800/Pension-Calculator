@@ -15,6 +15,93 @@
     ["IBM Plex Sans Arabic", "fonts/brief-" + weight + ".woff", 400 + i*100]);
   const isBrief = html => /class="rpt brief-sheet /.test(html);
   const localFace = faces.concat(briefFaces).map(item => face(item)).join("");
+  // Keep one printed page: spacing follows the amount of content.
+  const density = lines => lines <= 11 ? ' roomy' : lines <= 17 ? '' : lines <= 22 ? ' dense' : lines <= 29 ? ' dense packed' : ' dense packed full';
+  // The downloaded brief carries BRIEF_CSS alone, so both layouts include the date rules.
+  const DATES_CSS = `.brief-dates{flex-basis:100%;display:flex;flex-wrap:wrap;gap:.2em 1.1em;border-top:1px solid var(--print-card-line);padding-top:.3em}
+.brief-sheet .brief-dates{justify-content:center;border:0;padding:0}
+.brief-dates>span{display:inline;padding:0 .6em;border:0}
+.age-join{font-weight:800}
+.date-join{font-weight:700;border-bottom:2px solid currentColor}
+.date-master{font-weight:700;border-bottom:2px dotted currentColor}
+`;
+  // The masthead, identity cells and amount card are the same in every report.
+  const sheetTop = s => `
+S .mast {display:grid;grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);align-items:center;gap:.8em;padding-bottom:.6em;border-bottom:3px solid var(--print-head);position:relative;break-inside:avoid;break-after:avoid}
+S .mast::after {content:"";position:absolute;inset-inline-start:0;bottom:-3px;width:22%;border-bottom:3px solid var(--print-accent)}
+S .mast:not(:has(.lh)) {display:block}
+S .mast .lh {display:contents}
+S .lh-text {display:grid;max-width:17em;justify-self:start;text-align:center;line-height:1.5}
+S .lh-text b {font-size:var(--rp-org);font-weight:700;color:var(--ink)}
+S .lh-logo {order:2;justify-self:end;width:5.4em;max-height:5.6em;object-fit:contain}
+S .mast .doc-title {order:1;text-align:center;padding:0;margin:0;border:0}
+S .mast .doc-title::after {content:none}
+S .mast h1 {font-size:var(--rp-title);font-weight:800;line-height:1.35;color:var(--print-note);margin:0}
+S .mast h1 small {display:block;font-size:var(--rp-sub);font-weight:700;color:var(--ink)}
+S .mast .meta {display:flex;flex-wrap:wrap;justify-content:center;gap:0 1em;color:var(--print-muted);font-weight:500}
+S .print-date {font-weight:700;color:var(--ink)}
+S .lawyer-line {display:flex;flex-wrap:wrap;gap:0;align-items:stretch;padding:0;margin:.7em 0;background:var(--print-card);border:1px solid var(--print-card-line);border-radius:.5em;overflow:hidden}
+S :is(.identity,.brief-dates) {display:flex;flex-wrap:wrap;gap:0;flex:1 0 100%;padding:0;margin:0;border:0}
+S :is(.lawyer-line>span,.brief-dates>span,.identity>div) {flex:1 1 auto;padding:.32em .85em .42em;margin:-1px -1px 0 0;border:0;border-top:1px solid var(--print-rule);border-inline-start:1px solid var(--print-rule);color:var(--print-muted);font-size:var(--rp-label);line-height:1.5}
+S :is(.lawyer-line>span strong,.brief-dates strong) {display:block;width:fit-content;color:var(--ink);font-size:var(--rp-cell);font-weight:700}
+S .lawyer-line .person-name {flex-grow:2}
+S .lawyer-line .person-name strong {font-size:var(--rp-name);font-weight:800}
+S .identity :is(dt,dd) {display:block;margin:0}
+S .identity dt {color:var(--print-muted);font-weight:500}
+S .identity dd {color:var(--ink);font-size:var(--rp-cell);font-weight:700}
+S .lawyer-line .report-ops {order:1;flex:1 0 100%;padding:.4em .85em;color:var(--ink);background:var(--print-op);border-top:1px solid var(--print-rule);font-weight:700}
+S .report-ops .l {color:var(--print-muted);font-weight:500;margin-inline-end:.4em}
+S .report-ops span+span::before {content:"  +  "}
+S .report-ops .l+span::before {content:none}
+S .lead {display:flex;flex-wrap:wrap;align-items:stretch;gap:.6em 1.2em;margin:.7em 0;padding:.75em 1em;text-align:start;color:var(--print-head-text);background:var(--print-hero);border:0;border-radius:.6em;break-inside:avoid}
+S .lead>div:first-child {flex:1.2 1 15em}
+S .lead .l {font-size:var(--rp-section);font-weight:600}
+S .lead .v {color:inherit;font-size:var(--rp-hero);font-weight:800;line-height:1.3}
+S .lead .w {color:var(--print-hero-soft);font-weight:500}
+S .lead .fund-split {display:flex;flex-wrap:wrap;flex:1 1 17em;gap:.5em}
+S .lead .fund-split>div {flex:1 1 8em;display:block;align-content:center;text-align:start;padding:.45em .8em;background:var(--paper);border-radius:.35em;border-inline-start:.4em solid currentColor;font-weight:700}
+S .lead .fund-split>div::before {content:none}
+S .fund-split bdi.n {display:block;text-align:right;font-size:var(--rp-share);font-weight:800;line-height:1.35}
+S .lead .fund-split>div:only-child {flex:0 1 auto;margin-inline-start:auto;padding-inline:1.4em;align-self:center;font-size:var(--rp-section)}
+S .lead .fund-central {color:var(--print-central)}
+S .lead .fund-branch {color:var(--print-branch)}
+S .op-summary {table-layout:fixed;width:100%;border-collapse:collapse}
+S .op-summary :is(td,th):nth-child(n+2):nth-child(n+2) {width:20%;text-align:center;direction:rtl}
+S .op-summary :is(td,th):last-child:last-child {width:25%}
+S .op-summary:not(.split-summary) :is(td,th):last-child:last-child {width:34%}
+S .op-summary thead tr th:nth-child(n) {background:var(--print-head);color:var(--print-head-text);border-color:var(--print-head)}
+S .op-summary thead tr th.share-central:nth-child(n) {background:var(--print-central)}
+S .op-summary thead tr th.share-branch:nth-child(n) {background:var(--print-branch)}
+S .op-summary .op-total td:nth-child(n) {background:var(--paper);color:var(--ink);font-weight:700;border-top:0}
+S .op-summary .op-total td.n:last-child {background:var(--print-sub);font-size:var(--rp-total);font-weight:800}
+S .op-summary tr td.share-central:nth-child(n) {color:var(--print-central);background:var(--print-c-row);font-size:var(--rp-total);font-weight:700}
+S .op-summary tr td.share-branch:nth-child(n) {color:var(--print-branch);background:var(--print-b-row);font-size:var(--rp-total);font-weight:700}
+S .op-summary .grand-total td:nth-child(n) {font-size:var(--rp-section);font-weight:800;border-block:2.5px solid var(--print-head);background:var(--print-sum);color:var(--ink)}
+S .op-summary .grand-total td.share-central:nth-child(n) {background:var(--print-central);color:var(--print-head-text)}
+S .op-summary .grand-total td.share-branch:nth-child(n) {background:var(--print-branch);color:var(--print-head-text)}
+S .op-summary .grand-total td.v:nth-child(n) {background:var(--print-hero);color:var(--print-head-text)}
+S.economy .op-summary tr:nth-child(n) :is(td,th):nth-child(n):nth-child(n) {background:var(--paper);color:var(--ink);border-color:var(--ink)}
+S.economy .lead {border:2px solid var(--ink)}
+S.economy .lead :is(.l,.v,.w) {color:var(--ink)}
+S.economy .fund-split>div {border:1px solid var(--ink)}
+@media screen and (max-width:40rem) {
+ S .mast {grid-template-columns:1fr auto}
+ S .mast .lh-logo {order:1;width:3.8em}
+ S .mast .doc-title {order:2;grid-column:1/-1}
+ S .mast h1 {font-size:var(--print-value);text-wrap:balance}
+ S .lead .v {font-size:var(--rp-title)}
+}
+@media screen and (max-width:640px) {
+ S .split-summary,S .split-summary tbody {display:block}
+ S .split-summary thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ S .split-summary tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.6em}
+ S .split-summary tr td:nth-child(n):nth-child(n):nth-child(n) {display:block;width:auto;padding:.32em;text-align:center}
+ S .split-summary tr td:first-child:first-child:first-child {grid-column:1/-1;text-align:right}
+ S .split-summary [data-fund]::before {content:attr(data-fund);display:block}
+ S .split-summary tr td:last-child:last-child:last-child {grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap}
+ S .split-summary tr td:last-child::before {content:"المجموع"}
+}
+`.replace(/^( ?)S(?=[ .])|,S(?= )/gm, (m, gap) => (m[0] === "," ? "," : gap) + s);
   var REPORT_CSS = `
 .rpt {
  --ink:var(--print-text);--bar:var(--print-central);--wash:var(--print-c-row);
@@ -54,13 +141,7 @@
 .rpt .identity {flex-basis:100%;display:flex;flex-wrap:wrap;gap:.15em 1em;border-top:1px solid var(--print-card-line);padding-top:.35em}
 .rpt .identity>div {flex:1 1 15em}
 .rpt .identity dt,.rpt .identity dd {display:inline}
-.brief-dates{flex-basis:100%;display:flex;flex-wrap:wrap;gap:.2em 1.1em;border-top:1px solid var(--print-card-line);padding-top:.3em}
-.brief-sheet .brief-dates{justify-content:center;border:0;padding:0}
-.brief-dates>span{display:inline;padding:0 .6em;border:0}
-.age-join{font-weight:800}
-.date-join{font-weight:700;border-bottom:2px solid currentColor}
-.date-master{font-weight:700;border-bottom:2px dotted currentColor}
-.rpt .identity dt {color:var(--print-muted)}
+${DATES_CSS}.rpt .identity dt {color:var(--print-muted)}
 .rpt .identity dd {margin-inline-start:.45em;font-weight:650}
 .rpt :is(.reg-badge,.to-central,.to-branch) {background:none;color:inherit;font:inherit;padding:0}
 .rpt .lead,.rpt .sum {display:flex;flex-wrap:wrap;gap:.45em;margin:.65em 0}
@@ -108,7 +189,6 @@
 .rpt .waivers {margin-block:.5em;break-inside:avoid}
 .rpt .waiver-row {background:var(--print-ex-soft);border-inline-start:3px solid var(--print-exempt);color:var(--print-exempt);padding:.25em .65em;break-inside:avoid}
 .rpt .waivers h2 {margin-bottom:0}
-.rpt .op-summary td.n {width:33%;overflow-wrap:normal}
 .rpt table .op-total td:first-child {text-align:left}
 .rpt table .op-total td.n {text-align:right}
 .rpt :is(.operation-row,.grp) td {background:var(--print-op);font-weight:750;border-inline-start:.24em solid var(--bar)}
@@ -134,11 +214,33 @@
 .rpt .sign>div {border-top:1px solid var(--ink);padding-top:.35em;min-height:3.1em}
 .rpt .foot {padding-top:.5em;border-top:1px solid var(--print-line);color:var(--print-muted)}
 .rpt.economy .lh-logo {filter:grayscale(1)}
-.rpt.economy,.rpt.economy * {--bar:var(--ink);--wash:var(--paper);--print-muted:var(--ink);--print-card-line:var(--ink);--print-note:var(--ink);--print-year:var(--ink);--print-central:var(--ink);--print-branch:var(--ink);--print-danger:var(--ink);--print-paid:var(--ink);--print-exempt:var(--ink);--print-final:var(--ink);--print-sub-ink:var(--ink);--print-row-alt:var(--paper);--print-sub:var(--paper);--print-sum:var(--paper);--print-op:var(--paper);--print-ex-soft:var(--paper);--print-y-row:var(--paper);--print-c-row:var(--paper);--print-b-row:var(--paper);--print-head:var(--ink)}
+.rpt.economy,.rpt.economy * {--print-accent:var(--ink);--bar:var(--ink);--wash:var(--paper);--print-muted:var(--ink);--print-card-line:var(--ink);--print-note:var(--ink);--print-year:var(--ink);--print-central:var(--ink);--print-branch:var(--ink);--print-danger:var(--ink);--print-paid:var(--ink);--print-exempt:var(--ink);--print-final:var(--ink);--print-sub-ink:var(--ink);--print-row-alt:var(--paper);--print-sub:var(--paper);--print-sum:var(--paper);--print-op:var(--paper);--print-ex-soft:var(--paper);--print-y-row:var(--paper);--print-c-row:var(--paper);--print-b-row:var(--paper);--print-head:var(--ink)}
 .rpt.economy table thead th {color:var(--ink);background:var(--paper)}
 .rpt.economy :is(.lh,.lead,.box,.final,h2,td,th,.note,.warn,.formula,.lawyer-line,.identity,.foot,.sign>div) {background:var(--paper);color:var(--ink);border-color:var(--ink)}
 .rpt.economy .final .v {color:var(--ink)}
 .rpt.economy tr:is(.op-total,.total) td {border-top:2px solid var(--ink)}
+${sheetTop(".rpt")}
+.rpt h2 {background:var(--bar);color:var(--print-head-text);border:0;border-radius:.3em;padding:.3em .75em}
+.rpt table thead th,.rpt table thead th.n {background:var(--wash);color:var(--bar);font-weight:800;border-block:2px solid var(--bar) }
+.rpt table.tt thead :is(th,th.n) {background:var(--print-head);color:var(--print-head-text);border-color:var(--print-head)}
+.rpt .tt th:first-child {font-size:var(--print-heading)}
+.rpt .fund-detail thead th,.rpt .fund-detail thead th.n {background:var(--bar);color:var(--print-head-text);border-color:var(--bar)}
+.rpt .fund-detail thead th:first-child::before {border-color:currentColor}
+.rpt :is(th,td) {border-bottom-color:var(--print-rule)}
+.rpt .sum .box {border:1px solid var(--print-card-line);border-top:.3em solid var(--print-accent);background:var(--print-card)}
+.rpt .sum .box:first-child {background:var(--print-hero);color:var(--print-head-text);border-color:var(--print-hero)}
+.rpt .sum .box:first-child .v {color:inherit}
+.rpt .sum .box .v {font-size:var(--rp-title)}
+.rpt :is(.note,.formula,.warn) {border-radius:.3em;border-inline-start-width:.35em;border-inline-start-color:currentColor}
+.rpt .note {color:var(--ink);border-inline-start-color:var(--print-accent)}
+.rpt .note>b:first-child,.rpt .general-note strong {color:var(--print-note)}
+.rpt .fund-detail {counter-reset:fee}
+.rpt .fund-detail .item td:first-child::before {counter-increment:fee;content:counter(fee);display:inline-block;min-width:1.9em;color:var(--print-muted);font-weight:500}
+.rpt .fund-detail tr.item td.n {font-weight:800}
+.rpt table .op-total td:first-child {text-align:right}
+.rpt .fund-detail .op-total td:first-child {padding-inline-start:2.5em}
+.rpt table .op-total td.n {text-align:left}
+.rpt.economy :is(h2,.sum .box:first-child),.rpt.economy :is(.fund-detail,.tt) thead :is(th,th.n) {background:var(--paper);color:var(--ink);border:1px solid var(--ink)}
 @media screen {
  .report-paper:has(.rpt) {background:var(--paper);width:100%;max-width:56rem;margin-inline:auto}
  .report-paper.reading:has(.rpt) {max-width:none}
@@ -160,7 +262,7 @@
 }
 @media screen and (max-width:34rem) {
  .rpt .sign {grid-template-columns:repeat(auto-fit,minmax(min(100%,8em),1fr))}
- .rpt .identity>div {flex-basis:100%}
+ .rpt .sum .box {flex-basis:100%}
  .rpt .tt,.rpt .tt tbody {display:block}
  .rpt .tt thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .rpt .tt tr {display:grid;border:1px solid var(--print-line);margin-bottom:.4em}
@@ -172,10 +274,12 @@
 @media print {
  @page {size:A4;margin:14mm;@bottom-center {content:"صفحة " counter(page) " من " counter(pages);font-family:var(--report-font);font-size:var(--print-small);direction:rtl}}
  .rpt {max-width:none;padding:0;font-size:var(--print-size);line-height:1.48;print-color-adjust:exact;-webkit-print-color-adjust:exact}
- .rpt.fs-s {font-size:var(--print-small)}
+ .rpt-official {font-size:var(--print-small)}
+ .rpt-official.is-short {font-size:var(--bf-tight)}
+ .rpt.fs-s {font-size:var(--bf-small)}
  .rpt.fs-l {font-size:var(--print-large)}
  .rpt table {line-height:1.38;margin:.25em 0 .4em}
- .rpt :is(td,th) {padding:.11em .42em}
+ .rpt :is(td,th) {padding:.11em .42em;overflow-wrap:break-word}
  .rpt h2 {margin:.7em 0 .3em;padding:.22em .6em}
  .rpt :is(.formula,.warn,.note) {margin:.55em 0;padding:.45em .65em}
  .rpt .gl dt {margin-top:.28em}
@@ -202,8 +306,6 @@
  .rpt .op-summary td {padding-block:.06em}
  .rpt-official .fund-detail {margin-block:.35em}
  .rpt .waiver-row {padding-block:.12em}
- .rpt .closing:not(:has(.general-note)) {break-inside:avoid}
- .rpt .op-summary,.rpt .waivers {break-after:avoid}
  .rpt.due-only .identity {gap:0 .8em}
  .rpt.due-only .lawyer-line {padding-block:.25em}
  .rpt.due-only .waivers h2 {margin-top:.25em}
@@ -221,8 +323,8 @@
 }
 `;
   const BRIEF_CSS = `
-.brief-sheet {
- --ink:var(--brief-ink);--accent:var(--brief-ink);--font:var(--brief-font);--digits:var(--brief-font);
+${DATES_CSS}.brief-sheet {
+ --ink:var(--print-text);--font:var(--brief-font);--digits:var(--brief-font);--row:.3em;--bar:var(--print-head);--wash:var(--print-op);
  font:var(--paper-size)/1.5 var(--brief-font);font-variant-numeric:tabular-nums;
  color-scheme:light;color:var(--ink);background:var(--paper);direction:rtl;text-align:right;
  margin:auto;max-width:56rem;padding:clamp(12px,4vw,3rem);overflow-wrap:anywhere;box-sizing:border-box
@@ -231,101 +333,72 @@
 .brief-sheet.fs-l {font-size:var(--paper-large)}
 .brief-sheet * {box-sizing:border-box;min-width:0}
 .brief-sheet :is(h1,h2,p,table) {font:inherit;color:inherit;margin:0}
-.brief-sheet .lh {display:flex;align-items:center;justify-content:space-between;gap:1em}
-.brief-sheet .lh-text {display:grid;text-align:center;font-size:var(--bf-org);line-height:1.3}
-.brief-sheet .lh-logo {width:5em;max-height:5.2em;object-fit:contain}
-.brief-sheet .doc-title {position:relative;width:fit-content;max-width:96%;margin:.65em auto;padding:.42em 2em;text-align:center;border:1px solid var(--ink);border-radius:12px 2px}
-.brief-sheet .doc-title:before {content:"";position:absolute;inset:3px;border:1px solid var(--brief-gold);border-radius:2px 12px;pointer-events:none}
-.brief-sheet h1 {font-size:var(--bf-title);font-weight:700;line-height:1.35}
-.brief-sheet :is(.meta,.lawyer-line,.fund-split) {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.25em 0}
-.brief-sheet .meta {font-size:var(--bf-meta)}
-.brief-sheet :is(.meta,.lawyer-line,.fund-split)>* {padding-inline:.8em}
-.brief-sheet :is(.meta,.lawyer-line,.fund-split)>*+* {border-inline-start:1px solid var(--brief-line)}
-.brief-sheet .lawyer-line {padding:.55em 0;border:1px solid var(--brief-line);background:var(--brief-id);border-radius:6px}
-.brief-sheet .report-ops span,.brief-sheet strong {font-weight:700}
-.brief-sheet .brief {text-align:center;flex-basis:100%}
-.brief-sheet .lead {border-radius:8px;border:1px solid var(--brief-edge);background:var(--brief-cream);margin-top:.7em;padding:.45em;text-align:center}
-.brief-sheet .lead>div:first-child {font-size:var(--bf-sum);font-weight:700}
-.brief-sheet .lead :is(.l,.v) {display:inline}
-.brief-sheet .lead .l:after {content:" · "}
-.brief-sheet .fund-split {font-size:var(--bf-section);font-weight:500;margin-top:.2em}
-.brief-sheet .fund-split bdi {font-weight:700}
-.brief-sheet .fund-split .fund-branch {color:var(--brief-branch)}
-.brief-sheet .tc {--accent:var(--brief-central);--band:var(--central-band);--stripe:var(--central-stripe)}
-.brief-sheet .tb {--accent:var(--brief-branch);--band:var(--branch-band);--stripe:var(--branch-stripe)}
-.brief-sheet .waivers {--accent:var(--waiver-ink);--band:var(--waiver-band);--stripe:var(--waiver-stripe)}
-.brief-sheet table {width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.85em;border:none}
-.brief-sheet :is(caption,h2) {font-size:var(--bf-section);text-align:right;font-weight:700;color:var(--accent);padding:.15em .6em;background-image:linear-gradient(to left,var(--band),var(--paper));border-inline-start:4px solid var(--accent)}
-.brief-sheet caption strong {font-size:var(--bf-fund)}
-.brief-sheet :is(td,th),.brief-sheet .waiver-row {text-align:right;padding:.32em .65em;border:none;border-bottom:.5px solid var(--brief-rule);color:var(--ink);background:var(--paper);vertical-align:middle}
-.brief-sheet thead th {font-weight:700;border-top:1.5px solid var(--accent);border-bottom:1px solid var(--brief-mid);background:var(--stripe,var(--brief-head));color:var(--accent)}
-.brief-sheet :is(td,th):nth-child(2) {width:24%;text-align:center}
-.brief-sheet td.n {font-weight:500;direction:ltr}
-.brief-sheet table .operation-row td {font-weight:600;background:var(--stripe);color:var(--accent)}
-.brief-sheet table .balance td {font-size:var(--bf-total);font-weight:700;border-block:1.2px solid var(--brief-gold);background:var(--brief-cream)}
-.brief-sheet .fund-detail .balance td {background:var(--band);color:var(--accent);border-color:var(--accent)}
-.brief-sheet .item:nth-child(odd) td,.brief-sheet .waiver-row:nth-child(odd) {background:var(--stripe)}
-.brief-sheet .fund-detail .item td.n {color:var(--accent);font-weight:600}
-.brief-sheet .part-total td {font-weight:700;border-block:1px dashed var(--brief-mid);color:var(--accent)}
-.brief-sheet .part-total td:first-child {padding-inline-start:1.6em}
-.brief-sheet .fund-detail .fund-total td {border-block:3px double var(--accent)}
-.brief-sheet :is(.part-total,.balance) {break-before:avoid}
-.brief-sheet .op-summary :is(td,th):not(:first-child) {width:22%;text-align:center}
-.brief-sheet .op-summary .share-central {color:var(--brief-central);background:var(--central-stripe)}
-.brief-sheet .op-summary .share-branch {color:var(--brief-branch);background:var(--branch-stripe)}
-.brief-sheet .op-summary .op-total td:last-child {background:var(--brief-head);font-weight:700}
-.brief-sheet .op-summary .grand-total td {font-size:var(--bf-section);border-block:2px solid var(--brief-gold)}
-.brief-sheet .op-summary .grand-total td:first-child {border-inline-start:4px solid var(--brief-gold)}
-.brief-sheet .op-summary:not(.split-summary) :is(td,th):last-child {width:38%}
-.brief-sheet.economy .op-summary :is(td,th) {color:var(--ink);background:var(--paper)}
-.brief-sheet h2 {margin-top:.75em;border-bottom:1px solid var(--accent)}
-.brief-sheet .waiver-row {color:var(--accent)}
-.brief-sheet .note {margin-top:.7em;border:1px solid var(--brief-line);padding:.48em .8em;border-radius:6px;white-space:pre-wrap;background:var(--brief-soft)}
-.brief-sheet .general-note {color:var(--memo-ink);background:var(--memo-bg);border-color:var(--brief-edge);border-inline-start:4px solid var(--memo-edge)}
-.brief-sheet .general-note strong {font-size:var(--bf-section)}
-.brief-sheet .sign {display:grid;grid-template-columns:repeat(var(--sign-count),1fr);text-align:center;font-weight:700;gap:1em;margin-top:1.1em}
-.brief-sheet .sign>div {border-bottom:1px dotted var(--brief-mid);min-height:3.2em;padding-bottom:.5em}
+.brief-sheet bdi {unicode-bidi:isolate}
+${sheetTop(".brief-sheet")}
+.brief-sheet .brief {text-align:center;margin:.6em 0;padding:.35em;border:1.5px solid var(--print-branch);border-radius:.35em;color:var(--print-branch)}
+.brief-sheet .tc {--bar:var(--print-central);--wash:var(--print-c-row)}
+.brief-sheet .tb {--bar:var(--print-branch);--wash:var(--print-b-row)}
+.brief-sheet .waivers {--bar:var(--print-exempt);--wash:var(--print-ex-soft)}
+.brief-sheet table {width:100%;border-collapse:collapse;table-layout:fixed;margin-top:.8em}
+.brief-sheet :is(td,th) {text-align:right;padding:var(--row) .75em;border:0;border-bottom:1px solid var(--print-rule);background:var(--paper);vertical-align:middle}
+.brief-sheet thead th,.brief-sheet h2 {background:var(--bar);color:var(--print-head-text);font-weight:700;border-bottom:0;padding-block:.34em}
+.brief-sheet .fund-detail th:first-child,.brief-sheet h2 {font-size:var(--rp-section)}
+.brief-sheet .fund-detail {counter-reset:fee}
+.brief-sheet .fund-detail :is(td,th):nth-child(2) {width:24%;text-align:center}
+.brief-sheet td.n {direction:ltr;font-weight:700}
+.brief-sheet .item td:first-child::before {counter-increment:fee;content:counter(fee);display:inline-block;min-width:1.9em;color:var(--print-muted);font-weight:500}
+.brief-sheet .item:nth-child(even) td {background:var(--print-row-alt)}
+.brief-sheet .item td.n {color:var(--bar);font-size:var(--rp-cell)}
+.brief-sheet .operation-row td {font-weight:700;background:var(--print-op)}
+.brief-sheet .part-total td {font-weight:700;background:var(--print-sub)}
+.brief-sheet .part-total td:first-child {padding-inline-start:2.65em}
+.brief-sheet .st {margin-inline-start:.6em;font-weight:500}
+.brief-sheet .st::before {content:"· "}
+.brief-sheet .fund-total td {background:var(--wash);color:var(--bar);font-size:var(--rp-total);font-weight:800;border-block:2px solid var(--bar)}
+.brief-sheet .receipt-row td {border:0;color:var(--print-muted);padding-block:.4em 0}
+.brief-sheet :is(.part-total,.balance,.receipt-row) {break-before:avoid}
+.brief-sheet h2 {margin-top:.7em;padding-inline:.65em}
+.brief-sheet .waiver-row {padding:var(--row) .75em;border-bottom:1px solid var(--print-rule);background:var(--print-ex-soft)}
+.brief-sheet .waiver-row b {font-weight:700}
+.brief-sheet .note {margin-top:.7em;padding:.5em .85em;white-space:pre-wrap;background:var(--print-note-bg);border-inline-start:.4em solid var(--print-accent);border-radius:.35em}
+.brief-sheet .general-note strong {color:var(--print-note);font-size:var(--rp-section);font-weight:800}
+.brief-sheet .sign {display:grid;grid-template-columns:repeat(var(--sign-count),1fr);text-align:center;font-weight:700;font-size:var(--rp-cell);gap:1.5em;margin-top:1.1em}
+.brief-sheet .sign>div {border-bottom:1.5px solid var(--print-card-line);min-height:4.6em}
 .brief-sheet .sign b {font-weight:500}
-.brief-sheet .foot {text-align:center;margin-top:.5em;font-size:var(--bf-meta)}
-.brief-sheet.economy {--accent:var(--ink);--brief-gold:var(--ink);--brief-branch:var(--ink)}
-.brief-sheet.economy * {--accent:var(--ink);--band:var(--paper);--stripe:var(--paper);--memo-ink:var(--ink);--memo-bg:var(--paper);--memo-edge:var(--ink);background:var(--paper)}
-.brief-sheet.economy :is(caption,h2) {background:var(--paper)}
+.brief-sheet .foot {text-align:center;margin-top:.6em;color:var(--print-muted)}
+.brief-sheet.economy {--print-note:var(--ink);--print-muted:var(--ink);--print-accent:var(--ink)}
+.brief-sheet.economy * {--bar:var(--ink);--wash:var(--paper);--print-central:var(--ink);--print-branch:var(--ink);--print-c-row:var(--paper);--print-b-row:var(--paper);background:var(--paper)}
+.brief-sheet.economy td:is(.share-central,.share-branch,.v,.n),.brief-sheet.economy .report-ops {color:var(--ink);background:var(--paper)}
+.brief-sheet.economy :is(td,th,h2) {color:var(--ink);background:var(--paper)}
+.brief-sheet.economy :is(thead th,h2) {border-block:2px solid var(--ink)}
+.brief-sheet.economy bdi {background:none}
 .brief-sheet.economy img {filter:grayscale(1)}
 @media screen and (max-width:640px) {
- .brief-sheet .doc-title {padding:.65em}
- .brief-sheet .split-summary,.brief-sheet .split-summary tbody {display:block}
- .brief-sheet .split-summary thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .brief-sheet .split-summary tr {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.45em}
- .brief-sheet .split-summary tr td:nth-child(n) {width:auto;padding:.32em;text-align:center}
- .brief-sheet .split-summary .op-total td:first-child {grid-column:1/-1;font-weight:700;text-align:right}
- .brief-sheet .split-summary [data-fund]::before {content:attr(data-fund);display:block}
- .brief-sheet .split-summary .op-total td.n {grid-column:1/-1;display:flex;justify-content:space-between;direction:rtl;flex-wrap:wrap}
- .brief-sheet .split-summary .op-total td.n:before {content:"مجموع العملية"}
- .brief-sheet h1 {text-wrap:balance}
- .brief-sheet .lead .v {display:block}
- .brief-sheet .lead .l:after {content:none}
- .brief-sheet .fund-split>*+* {border:none}
- .brief-sheet {--bf-title:1.28em;--bf-org:1.06em;--bf-sum:1.25em}
- .brief-sheet .lawyer-line {display:grid;justify-content:stretch;gap:.4em}
- .brief-sheet .lawyer-line>*+* {border:none}
- .brief-sheet :is(td,th):nth-child(2) {width:38%}
- .brief-sheet :is(td,th) {padding:.45em .25em}
+ .brief-sheet .fund-detail :is(td,th):nth-child(2) {width:34%}
+ .brief-sheet :is(td,th) {padding:.45em .35em}
  .brief-sheet .sign {gap:.6em;grid-template-columns:repeat(auto-fit,minmax(min(7em,100%),1fr))}
 }
 @media print {
- @page statement {size:A4 portrait;margin:12mm 14mm;@bottom-center {content:"صفحة " counter(page) " من " counter(pages);font-family:var(--brief-font);font-size:var(--bf-small);direction:rtl}}
- .brief-sheet {page:statement;max-width:none;padding:0;line-height:1.32;font-size:var(--bf-body);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ @page statement {size:A4 portrait;margin:10mm 13mm;@bottom-center {content:"صفحة " counter(page) " من " counter(pages);font-family:var(--brief-font);font-size:var(--bf-small);direction:rtl}}
+ .brief-sheet {page:statement;max-width:none;padding:0;line-height:1.42;font-size:var(--bf-body);print-color-adjust:exact;-webkit-print-color-adjust:exact}
  .brief-sheet.fs-s {font-size:var(--bf-small)}
  .brief-sheet.fs-l {font-size:var(--bf-large)}
- .brief-sheet :is(.lh,.doc-title,.lawyer-line,.lead,table,tr,.waivers,.note,.endorsement) {break-inside:avoid}
- .brief-sheet :is(thead,caption,h2,.operation-row) {break-after:avoid}
- .brief-sheet :is(td,th),.brief-sheet .waiver-row {padding-block:.14em}
- .brief-sheet table {margin-top:.48em}
- .brief-sheet:has(.part-total) :is(td,th) {padding-block:.09em}
- .brief-sheet.fs-l table {line-height:1.23}
- .brief-sheet.fs-l :is(td,th),.brief-sheet.fs-l .waiver-row {padding-block:.045em}
- .brief-sheet.fs-l :is(.doc-title,.lead,.note,table,h2) {margin-block:.34em}
- .brief-sheet.fs-l .sign {margin-top:.7em}
+ .brief-sheet :is(table,tr,.waivers,.note,.endorsement) {break-inside:avoid}
+ .brief-sheet :is(thead,h2,.operation-row) {break-after:avoid}
+ .brief-sheet.roomy {--row:.42em}
+ .brief-sheet.dense {--row:.1em;line-height:1.34}
+ .brief-sheet.dense :is(table,.lead,.lawyer-line,.note,h2) {margin-block:.42em 0}
+ .brief-sheet.dense .lead {padding-block:.35em}
+ .brief-sheet.dense :is(thead th,h2,.note) {padding-block:.16em}
+ .brief-sheet.dense .mast {padding-bottom:.3em}
+ .brief-sheet.dense .sign {margin-top:.6em}
+ .brief-sheet.dense .sign>div {min-height:3.4em}
+ .brief-sheet.packed {--row:.03em;font-size:var(--bf-tight);line-height:1.27}
+ .brief-sheet.packed.fs-l {font-size:var(--bf-tight-large)}
+ .brief-sheet.packed.fs-s {font-size:var(--bf-small)}
+ .brief-sheet.full:is(.full,.fs-l) {--row:0em;font-size:var(--bf-full);line-height:1.25}
+ .brief-sheet.full :is(table,.lead,.lawyer-line,.note,h2) {margin-block:.34em 0}
+ .brief-sheet.full .sign>div {min-height:3em}
 }
 `;
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -358,18 +431,16 @@
   function render(c, R, meta) {
     meta = meta || {};
     var S = R.settings, h = [];
-    var today = new Date();
-    var todayISO = today.getFullYear() + '-' + (today.getMonth() + 1) + '-' + today.getDate();
     var heirs = c.heirs || [];
     var eligible = R.shares ? R.shares.list.filter(function (x) { return x.eligible; }) : [];
 
     h.push('<article class="rpt' + sizeClass(meta.fontSize) + '">');
-    if (meta.letterhead) h.push(meta.letterhead);
+    h.push('<div class="mast">' + (meta.letterhead || ''));
     // ---------- الرأس
     h.push('<header class="doc-title"><h1>تقرير حساب الراتب التقاعدي</h1>' +
-      '<div class="meta"><span>تاريخ التقرير ' + d(todayISO) + '</span>' +
+      '<div class="meta">' + printDate() +
       (c.fileNo ? '<span>رقم الإضبارة ' + esc(c.fileNo) + '</span>' : '') +
-      '<span class="office">' + esc(meta.org || 'خزانة تقاعد المحامين') + '</span></div></header>');
+      '<span class="office">' + esc(meta.org || 'خزانة تقاعد المحامين') + '</span></div></header></div>');
     h.push('<div class="lawyer-line"><span class="person-name">أولاً · بيانات المحامي' + (c.name ? ' <strong>' + esc(c.name) + '</strong>' : '') + '</span>' +
       (c.fatherName ? '<span class="father-name">اسم الأب <strong>' + esc(c.fatherName) + '</strong></span>' : '') +
       '<span class="report-ops">' + esc(R.label) + '</span>');
@@ -566,9 +637,15 @@
   }
   function sizeClass(sz) { return sz === 's' ? ' fs-s' : sz === 'l' ? ' fs-l' : ''; }
 
+  /* تاريخ الطباعة: يُكتب عند إنشاء التقرير، ويُحدَّث تلقائياً لحظة الطباعة (وفي الملف المنزَّل أيضاً) */
+  function dayText() { var t = new Date(); return t.getDate() + '/' + (t.getMonth() + 1) + '/' + t.getFullYear(); }
+  function printDate() { return '<span>تاريخ الطباعة <time class="print-date">' + dayText() + '</time></span>'; }
+  function stampPrintDate(box) { box.querySelectorAll('.print-date').forEach(function (el) { el.textContent = dayText(); }); }
+  var STAMP_SCRIPT = '<script>' + dayText + stampPrintDate + 'addEventListener("beforeprint",function(){stampPrintDate(document)})</script>';
+
   function standalone(html, title, font) {
     return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + esc(title) + '</title>' +
-      '<style>' + root.DesignTokens + (font || localFace) + 'body{margin:0;background:var(--paper)}'  + (isBrief(html) ? BRIEF_CSS : REPORT_CSS) + '</style></head><body>' + html + '</body></html>';
+      '<style>' + root.DesignTokens + (font || localFace) + 'body{margin:0;background:var(--paper)}'  + (isBrief(html) ? BRIEF_CSS : REPORT_CSS) + '</style></head><body>' + html + STAMP_SCRIPT + '</body></html>';
   }
 
   async function portable(html, title) {
@@ -586,5 +663,5 @@
 
   // Keep the shared paper container, but isolate the two document layouts in the app.
   const standardSheets = REPORT_CSS.replace(/\.rpt(?![\w)-])/g, ".rpt:where(:not(.brief-sheet))");
-  root.PensionReport = { identity: identity, portable: portable, render: render, standalone: standalone, CSS: localFace + standardSheets + BRIEF_CSS, esc: esc, signBlock: signBlock, sizeClass: sizeClass, PENSION_SIGNS: PENSION_SIGNS };
+  root.PensionReport = { density: density, identity: identity, printDate: printDate, stampPrintDate: stampPrintDate, portable: portable, render: render, standalone: standalone, CSS: localFace + standardSheets + BRIEF_CSS, esc: esc, signBlock: signBlock, sizeClass: sizeClass, PENSION_SIGNS: PENSION_SIGNS };
 })(typeof self !== 'undefined' ? self : this);

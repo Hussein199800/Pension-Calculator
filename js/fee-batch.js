@@ -94,7 +94,8 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
             const start = numeric("annFrom") || toLatin(from.value.trim());
             c.annTo = numeric("annTo") || toLatin(to.value.trim()) || String(new Date().getFullYear());
             if (!start && !numeric("annTo") && +year > +c.annTo && +c.annTo === new Date().getFullYear()) c.annTo = year;
-            const included = has("new") && year === c.annTo && !start;
+            const included = year === c.annTo && !start;
+            if (included && !has("new")) c.afterJoin = true;
             c.annFrom = start || (year && !included ? String(+year + 1) : "");
             c.annualRange = true;
             c.annOver45 = +c.ageDirect > 45;
@@ -235,7 +236,7 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
         if (before !== JSON.stringify(pending)) { toast("تغيّرت البيانات. راجع المعاينة ثم احفظ.", "warn"); return; }
         const now = new Date();
         const id = crypto.randomUUID ? crypto.randomUUID() : now.getTime() + "-" + Math.random().toString(36).slice(2);
-        const label = "دفعة " + now.toLocaleString("ar-SY") + " · " + pending.length + " معاملة";
+        const label = "دفعة " + now.toLocaleString("ar-SY-u-nu-latn") + " · " + pending.length + " معاملة";
         const cases = pending.map((c,i) => ({...c, batch:{...c.batch, id, label}, id:"f" + id + "-" + (i+1),
             savedBy:me ? me.username : "", savedAt:now.toISOString()}));
         if (!store(KEY_FEES, cases.concat(saved))) {
