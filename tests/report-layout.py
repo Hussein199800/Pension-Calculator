@@ -86,7 +86,7 @@ with sync_playwright() as pw:
         notes='يرجى إرفاق نسخة من الإيصال بإضبارة المحامي.',
         exempt={k:dict(branch=True,reason='قرار الفرع') for k in ['new','traineeToMaster']})
     cases['mixed_summary']=dict(cases['statement'],mixed=True,yearState={'c2024':{'s':'paid'},'b2026':{'s':'exempt','reason':'قرار'}})
-    cases['extended']=dict(cases['statement'],name='عبد الرحمن محمد عبد الله الحسن اليوسف',notes=cases['statement']['notes']*4,
+    cases['extended']=dict(cases['statement'],name='عبد الرحمن محمد عبد الله الحسن اليوسف',notes='يرجى إرفاق نسخة من الإيصال بإضبارة المحامي، ومطابقة الاسم الثلاثي مع قيد النفوس، وتسليم الأصل إلى الخازن قبل نهاية الشهر، ومراجعة الفرع لاستلام الهوية النقابية بعد اكتمال الأوراق المطلوبة.',
         memberNo='321456',receiptNo='45678',receiptDate='2026-06-22')
     cases['statement_large_font']=dict(cases['statement'],settings={'fontSize':'l'})
     doc = browser.new_page(offline=True)

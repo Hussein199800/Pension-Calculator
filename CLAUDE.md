@@ -17,9 +17,10 @@ Arabic (RTL) single-page web app with two SEPARATE sections: (1) lawyers' pensio
 
 - Load `css/tokens.js` before the stylesheet. Its two CSS blocks define light and dark semantic colors, typography, spacing, radii and shadows. The same text travels with standalone HTML. Keep literal colors and type sizes there, including print values. Use CSS variables and currentColor elsewhere.
 - Use local IBM Plex Sans Arabic in the UI, Noto Sans Arabic for report headings and Cairo for report details and tabular numbers and the local Tabler subset. Add glyphs to the subset when introducing icons. Use tabular Latin digits and isolate amounts. Preserve Arabic input handling.
-- Use warm neutral surfaces, graphite navigation, deep green headings and gold highlights. Use a single flat stage shade per visible header, sharing its ink with the number and icon. Preserve semantic selection states and the gold memo. Show the main title first and keep descriptions quieter. Use visibly distinct labels for central and branch shares, exemptions and balances.
+- Use warm neutral surfaces, graphite navigation, deep green headings and gold highlights on screen. Use a single flat stage shade per visible header, sharing its ink with the number and icon. Preserve semantic selection states and the gold memo. Show the main title first and keep descriptions quieter. Use visibly distinct labels for central and branch shares, exemptions and balances.
 - Keep home searches local and recent cases collapsed. Respect explicit routes and saved start preferences. Confirm before replacing a draft from home.
 - Keep the fee statement and per-operation breakdown linked to the current results. Preserve sequential numbers on visible pension steps and keyboard focus on settings shortcuts. Keep mobile rate cards bound to the same table inputs. Use in-flow section navigation on small screens.
+- Printed reports use a restrained official palette (owner, 2026-12-21): navy for the central office, dark green for the branch, ink and grey for everything else. No gold, purple or gradients.
 - Distinguish scope, operation and action using semantic tokens with visible labels and icons. Keep the full/short report radios independent of the remaining-only option.
 - Compute display subtotals from the visible due items, including the first annual fee under initial enrollment only. Never feed presentation rows back into the engine. Keep each Excel row’s enrollment date independent of the tariff year.
 - Keep one set of controls for both sections. Minimum target 44 CSS pixels, field text 16 pixels, secondary screen text 14 pixels. Contrast minimum 4.5 for text and 3 for active boundaries and icons. Preserve keyboard focus, reduced motion, system theme and increased contrast.
@@ -41,7 +42,7 @@ Override the circulars' examples where they differ; all are covered by `tests/ca
 
 ## Fees section — owner decisions (2026-11-24), full spec in `docs/superpowers/specs/2026-11-24-fees-calculator-design.md`
 - All amounts in the new currency exactly as in fees_2026.xlsx. Tables 2020, 2021, 2022, 2023, 2024, 2026 (ages 30–50); annual fee per year 2011–2026.
-- Table = the join year's table, else the NEXT one (2011–2019 → 2020, 2025 → 2026), never the previous one.
+- Table = the join year's table, else the NEXT one (2011–2019 → 2020). Exception: 2025 uses the 2024 table itself (owner decision 2026-12-21, replaces 2025 → 2026) unless a 2025 table is added in the settings.
 - Age at join date; any fraction rounds UP (30y 1d → row 31); under 30 → row 30; over 50 → row 50 with a warning (special cases exist), calculation continues.
 - New registration total = row items EXCEPT its annual fee + the annual fee of every year from the join year to the end year (active → current year; cancelled / deceased / other → that year, inclusive); per-year «مدفوع» subtracts it. Death aid only for row ≤ 45.
 - Joined over 45: reduced annual fee where a table exists (2020: 130, 2021: 300, 2022: 500, 2023–2025: 600, 2026: 4,000); 2011–2019 same as everyone; 2025 = 750 / 600.

@@ -209,6 +209,8 @@
   /* الجدول: جدول السنة نفسها، وإلا الجدول الذي بعدها (لا الذي قبلها) */
   function pickTable(year) {
     var Y = D.TABLE_YEARS;
+    /* سنة 2025 جدولها هو جدول 2024 نفسه (قرار المالك 2026-12-21)، ما لم يُضف لها جدول من الإعدادات */
+    if (year === 2025 && Y.indexOf(2025) < 0 && Y.indexOf(2024) >= 0) return { year: 2024, exact: false, beyond: false, same: true };
     for (var i = 0; i < Y.length; i++) if (Y[i] >= year) return { year: Y[i], exact: Y[i] === year, beyond: false };
     return { year: Y[Y.length - 1], exact: false, beyond: true };
   }
@@ -386,6 +388,7 @@
         if (ag.over50) { step('العمر فوق 50 سنة، فيُعتمد سطر 50.'); R.warnings.push('تجاوز سن الخمسين (' + ag.raw + ' سنة)، ولا يحق له التسجيل إلا بظرف خاص.'); }
         if (useC) {
           step(pt.exact ? 'المركزية: يُعتمد جدول رسوم الانتساب لسنة ' + pt.year + (tariff === jd.y ? ' (سنة الانتساب نفسها).' : ' حسب التعرفة المختارة.') :
+            pt.same ? 'المركزية: رسوم الانتساب لسنة ' + jd.y + ' هي نفسها جدول ' + pt.year + '.' :
             pt.beyond ? 'المركزية: لا يوجد جدول بعد سنة ' + jd.y + '، فيُعتمد آخر جدول متوفر (' + pt.year + ').' :
             'المركزية: لا يوجد جدول لسنة ' + jd.y + '، فيُعتمد الجدول الذي بعدها: جدول ' + pt.year + '.');
           if (pt.beyond) R.warnings.push('لا يوجد جدول انتساب مركزي لسنة ' + jd.y + '؛ استُعمل جدول ' + pt.year + '.');
