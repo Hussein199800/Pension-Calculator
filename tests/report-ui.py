@@ -569,7 +569,25 @@ def check_print_date(browser, url):
     page.evaluate("FeesUI.openCase({name:'منتسب جديد', kinds:['annualOnly'], scope:'both'})")
     page.fill("#feeForm [name=joinDate]", "2026-03-01")
     page.locator("#feeForm [name=joinDate]").press("Tab")
-    assert page.input_value("#feeForm [name=annFrom]") == page.input_value("#feeForm [name=annTo]") == "2026"
+    assert page.input_value("#feeForm [name=annFrom]") == "" and page.input_value("#feeForm [name=annTo]") == "2026"
+    assert page.locator("#feeLive [data-ys]").count() == 0
+    assert "ضمن رسوم الانتساب" in page.locator("#feeLive").inner_text()
+    page.click("#feeForm [data-fact=save]")
+    page.evaluate("FeesUI.openCase(load(KEY_FEES, [])[0])")
+    assert page.locator("#feeLive [data-ys]").count() == 0
+    # القيد 2023: السنوي من 2024 حتى السنة الحالية، ويمتد وحده إلى 2027
+    for year in (2026, 2027):
+        page.clock.set_fixed_time(f"{year}-12-22T09:00:00")
+        for kinds in ("['annualOnly']", "['new','annualOnly']", "['new']"):
+            page.evaluate("FeesUI.openCase({name:'قيد 2023', scope:'central', status:'active', ageMode:'direct', ageDirect:'30', kinds:" + kinds + "})")
+            page.fill("#feeForm [name=joinDate]", "2023-05-28")
+            page.locator("#feeForm [name=joinDate]").press("Tab")
+            if "annualOnly" in kinds:
+                assert page.input_value("#feeForm [name=annFrom]") == "2024"
+                assert page.input_value("#feeForm [name=annTo]") == str(year)
+            keys = page.locator("#feeLive select[data-ys]").evaluate_all("els => els.map(e => e.dataset.ys)")
+            assert keys == [f"c{y}" for y in range(2023 if "new" in kinds else 2024, year + 1)], keys
+    page.clock.set_fixed_time("2026-12-22T09:00:00")
 
     # تعديل حاسبة التقاعد بعد إنشاء التقرير ينعكس عليه وعلى المحفوظ
     page.evaluate("""() => {

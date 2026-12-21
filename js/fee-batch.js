@@ -94,7 +94,8 @@ function setupFeeBatches({compute, key, toLatin, renderList}) {
             const start = numeric("annFrom") || toLatin(from.value.trim());
             c.annTo = numeric("annTo") || toLatin(to.value.trim()) || String(new Date().getFullYear());
             if (!start && !numeric("annTo") && +year > +c.annTo && +c.annTo === new Date().getFullYear()) c.annTo = year;
-            const included = has("new") && year === c.annTo && !start;
+            const included = year === c.annTo && !start;
+            if (included && !has("new")) c.afterJoin = true;
             c.annFrom = start || (year && !included ? String(+year + 1) : "");
             c.annualRange = true;
             c.annOver45 = +c.ageDirect > 45;

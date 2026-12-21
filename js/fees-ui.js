@@ -170,13 +170,13 @@
         if (!manualYears.has("annTo")) fields.annTo.value = Math.max(joined || 0, end);
         const joinedAtEnd = joined === Number(fields.annTo.value);
         if (!manualYears.has("annFrom")) {
-            const included = ks.includes("new") && joinedAtEnd;
-            /* من انتسب في سنة النهاية نفسها: لا سنة بعدها، فتُقترح سنة القيد */
-            fields.annFrom.value = included ? "" : joined && !joinedAtEnd ? joined + 1 : joined || end;
+            /* سنوية سنة القيد ضمن الانتساب دائماً، والسنوي من السنة التالية */
+            const included = joinedAtEnd;
+            fields.annFrom.value = included ? "" : joined ? joined + 1 : end;
             fields.annFrom.placeholder = included ? "لا سنوات إضافية" : "السنة الحالية";
         }
         $("#annualHint").textContent = joinedAtEnd
-            ? (ks.includes("new") ? "سنوية القيد ضمن الانتساب، ولا تتكرر." : "هذه سنة القيد نفسها. تأكد أن سنويتها لم تُدفع مع الانتساب.")
+            ? "سنوية القيد ضمن الانتساب، ولا تتكرر."
             : "تبدأ تلقائياً بعد سنة القيد. امسح أي سنة لاستعادة الاقتراح.";
     }
     function fcollect() {
@@ -201,6 +201,7 @@
         if (ks.includes("annualOnly")) {
             c.manualYears = Array.from(manualYears);
             c.annualRange = annualRange;
+            if (!ks.includes("new") && !c.annFrom && !manualYears.has("annFrom") && c.annTo && c.joinDate.slice(0,4) === c.annTo) c.afterJoin = true;
         }
         if (legacyWaive) c.secBranchWaived = true;
         if (currentBatch) c.batch = currentBatch;
@@ -213,6 +214,7 @@
         const savedAnnual = (c.kinds || [c.kind]).includes("annualOnly");
         annualRange = !savedAnnual || !!c.annualRange;
         for (const key of ["annFrom","annTo"]) {
+            if (key === "annFrom" && c.afterJoin) continue;
             if (savedAnnual && (c.id || (c.manualYears ? c.manualYears.includes(key) : c[key]))) manualYears.add(key);
         }
         $("#lawyerMatches").hidden = true;

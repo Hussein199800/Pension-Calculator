@@ -511,6 +511,12 @@
           }
           af = R.joinYear + 1;
         }
+        /* «رسوم سنوية» وحدها لمن قُيد في سنة النهاية: سنويته ضمن رسوم الانتساب، والسنوي يبدأ من السنة التالية (قرار المالك 2026-12-21) */
+        var jo = parseDate(inp.joinDate);
+        if (inp.afterJoin && af === null && jo && !R.joinYear && at === jo.y) {
+          R.warnings.push('سنوية سنة القيد ' + jo.y + ' محسوبة ضمن رسوم الانتساب، والرسوم السنوية تبدأ من ' + (jo.y + 1) + '، فلا سنوات مطلوبة حتى ' + at + '.');
+          return;
+        }
         if (af === null) af = today.y;
         if (at === null) at = af > today.y ? af : today.y;
         if (isNaN(af) || isNaN(at)) { R.errors.push('سنوات «رسوم سنوية» غير صالحة: اكتب سنة من 4 أرقام بين ' + YEAR_MIN + ' و' + YEAR_MAX + '.'); return; }
