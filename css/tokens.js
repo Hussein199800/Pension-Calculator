@@ -3,17 +3,10 @@
   const tokens = `
 :root {
   --brief-font:"IBM Plex Sans Arabic","SF Arabic",Calibri,sans-serif;
-  --brief-ink:#1e293b; --brief-gold:#334155; --brief-cream:#f8fafc; --brief-edge:#94a3b8;
-  --brief-soft:#f4f6f9; --brief-line:#cbd5e1; --brief-rule:#e2e8f0; --brief-id:#f8fafc;
-  --brief-head:#f1f5f9; --brief-mid:#94a3b8; --brief-branch:#28554f;
-  --brief-central:#204770; --central-band:#e3eaf2; --central-stripe:#f6f8fb;
-  --branch-band:#e2ece8; --branch-stripe:#f6f9f8;
-  --waiver-ink:#374151; --waiver-band:#e5e7eb; --waiver-stripe:#f8f9fa;
-  --memo-ink:#1e293b; --memo-bg:#f8fafc; --memo-edge:#1e293b;
-  --bf-fund:1.14em;
-  --bf-body:9.5pt; --bf-small:9pt; --bf-large:10.5pt;
-  --bf-org:1.37em; --bf-title:1.68em; --bf-meta:.95em; --bf-sum:1.58em;
-  --bf-section:1.16em; --bf-total:1.055em;
+  --bf-body:10.5pt; --bf-small:9.5pt; --bf-large:11.5pt; --bf-tight:9.9pt; --bf-tight-large:10.3pt; --bf-full:9.2pt;
+  --rp-org:1.16em; --rp-title:1.85em; --rp-sub:.62em; --rp-label:.86em; --rp-cell:1.06em; --rp-name:1.28em;
+  --rp-section:1.18em; --rp-total:1.1em; --rp-hero:2.35em; --rp-share:1.45em;
+  --print-accent:#a9571f; --print-rule:#c6cdd7; --print-hero:#1b2330; --print-hero-soft:#d5dbe4;
   color-scheme: light;
   --stage-1:#103e32;
   --stage-ink-1:#ffda91;
@@ -81,16 +74,16 @@
   --panel-line:#383842;
   --panel-accent:#f0bc83;
   --paper:#ffffff;
-  --print-text:#1e2c28;
+  --print-text:#1b2330;
   --print-line:#7c8682;
   --print-shade:#f3f2f4;
-  --print-central:#244d71;
-  --print-branch:#12553e;
+  --print-central:#1b4470;
+  --print-branch:#115138;
   --print-paid:#1f5a3d;
-  --print-exempt:#3f4756;
-  --print-note:#26303f;
+  --print-exempt:#3a4250;
+  --print-note:#7d3f16;
   --print-memo:#f4f5f7;
-  --print-ex-soft:#f3f4f6;
+  --print-ex-soft:#f1f3f6;
   --print-due:#f3f6fa;
   --print-identity:#f7f8fa;
   --print-danger:#8c2a35;
@@ -103,8 +96,8 @@
   --c7:#23645e; --c7-soft:#e0f1ee;
   --c8:#934827; --c8-soft:#f7eae2;
   --c9:#465566; --c9-soft:#e8edf2;
-  --print-c-row:#edf3f8; --print-b-row:#e8f3ef; --print-card:#f7f8fa; --print-card-line:#5b6675;
-  --print-row:#ffffff; --print-row-alt:#f8f9fa; --print-sub:#eef1f5; --print-sum:#e0e8f0; --print-head:#232833; --print-head-text:#ffffff; --print-op:#eef0f2; --print-note-bg:#f4f5f7; --print-final:#1f2f46;
+  --print-c-row:#e9f0f8; --print-b-row:#e5f2ec; --print-card:#f5f6f8; --print-card-line:#a3adba;
+  --print-row:#ffffff; --print-row-alt:#f8f9fa; --print-sub:#e6ebf2; --print-sum:#d9e2ee; --print-head:#1b2330; --print-head-text:#ffffff; --print-op:#eaedf2; --print-note-bg:#fbf1e8; --print-final:#1b2330;
   --etch:url(#engrave);
   --font:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif; --report-display:"Noto Arabic Report",Tahoma,sans-serif; --report-font:"Cairo Report",Tahoma,Arial,sans-serif; --digits:ui-monospace,Consolas,"Liberation Mono",monospace;
   --base:100%; --small-base:93.75%; --large-base:112.5%;
@@ -113,7 +106,7 @@
   --paper-size:max(16px,1rem); --paper-small:max(14px,.9rem); --paper-large:max(18px,1.125rem);
   --print-size:11pt; --print-small:10.5pt; --print-large:12pt;
   --print-title:1.58em; --print-name:1.32em; --print-heading:1.14em; --print-value:1.72em;
-  --print-muted:#495363; --print-year:#3b4657; --print-y-row:#f3f4f6; --print-sub-ink:#26364a;
+  --print-muted:#495363; --print-year:#3a4250; --print-y-row:#f3f4f6; --print-sub-ink:#26364a;
   --s1:.25rem; --s2:.5rem; --s3:.75rem; --s4:1rem; --s6:1.5rem; --s8:2rem;
   --gap:var(--s4); --pad:var(--s6); --radius:22px; --round:13px; --pill:999px;
   --shadow:0 8px 24px var(--shadow-color); --hit:44px; --nav-width:16.5rem;
