@@ -239,7 +239,7 @@ def check_batch(browser, url):
     amounts = {}
     for fund in ("central", "branch", "both"):
         page.click(f'#batchScope label[data-fund="{fund}"]')
-        amounts[fund] = int(page.inner_text("#batchPreview td.n").replace(",", ""))
+        amounts[fund] = int(page.inner_text("#batchPreview td.n b").replace(",", ""))
         assert page.inner_text("#batchPreview bdi") == "15/1/2027"
     assert amounts["central"] + amounts["branch"] == amounts["both"]
     rows = [[f"منتسب تجريبي {i}", 27 + i % 24, "2027-01-20", f"ف{i}"] for i in range(100)]
@@ -380,6 +380,69 @@ def check_batch(browser, url):
     page.evaluate("localStorage.setItem('pc.fees.v1','invalid')")
     upload([["حماية",30,"2026-01-01"]])
     assert page.is_hidden("#batchSave") and page.evaluate("localStorage.getItem('pc.fees.v1')") == "invalid"
+    assert not errors, errors
+    page.close()
+
+
+def check_batch_exceptions(browser, url):
+    """Exceptions reach the saved record, its report and the reopened form with the same total."""
+    page = browser.new_page(viewport={"width":390, "height":850})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.set_default_timeout(8000)
+    page.route("https://**/*", lambda route: route.abort())
+    page.goto(url + "/#fcalc")
+    page.fill("#loginUser","admin")
+    page.fill("#loginPass","1234")
+    page.click("#loginForm [type=submit]")
+    page.click("#batchPanel summary")
+    head = ["الاسم","اسم الأب","رقم الإضبارة","تاريخ الانتساب","العمر","معفى من","سبب الإعفاء","مدفوع سابقاً","سنوات معفاة مركزية","بنود معفاة","ملاحظات","الجامعة"]
+    def upload(rows):
+        page.evaluate("""rows => {
+            const transfer = new DataTransfer();
+            transfer.items.add(new File(XLSXIO.build([{name:'كشف', rows}]), 'example.xlsx'));
+            const input = document.querySelector('#batchFile');
+            input.files = transfer.files;
+            return input.onchange();
+        }""", [head] + rows)
+    # The empty template carries the exception columns and is refused until it holds names.
+    with page.expect_download() as download:
+        page.click("#batchTemplate")
+    titles = page.evaluate("""async data => (await XLSXIO.read(new Uint8Array(data).buffer)).sheets.map(s => [s.name, s.rows[0]])""",
+        list(download.value.path().read_bytes()))
+    assert [name for name, _ in titles] == ["المعاملات","طريقة التعبئة","أمثلة","القوائم"]
+    assert {"معفى من","سبب الإعفاء","مدفوع سابقاً","بنود معفاة","سنوات مدفوعة فرع"} <= set(titles[0][1])
+    # Anything unreadable blocks the file, and the row that blocks it is listed first.
+    upload([["سليم","","1","15/1/2026",30],["خطأ","","2","15/1/2026",30,"نعم"]])
+    assert page.is_hidden("#batchSave") and "الصف 3" in page.inner_text("#batchInfo")
+    assert "خطأ" in page.inner_text("#batchPreview tbody tr:first-child")
+    # The same file number under another name is an error, never a silent skip.
+    upload([["سليم","","1","15/1/2026",30],["غيره","","1","15/1/2026",30]])
+    assert page.is_hidden("#batchSave") and "مستعمل باسم" in page.inner_text("#batchInfo")
+    # Two people sharing a name, date and age are told apart by the father's name.
+    upload([["محمد","علي","","15/1/2026",30],["محمد","حسن","","15/1/2026",30],["محمد","علي","","15/1/2026",30]])
+    assert page.inner_text("#batchSave") == "حفظ 2 معاملة" and "الصفوف المكررة: 4" in page.inner_text("#batchInfo")
+    rows = [["عادي","","11","15/1/2026",30],
+        ["معفى فرع","","12","15/1/2026",30,"الفرع مع سنوية القيد","قرار"],
+        ["مدفوع مركزي","","13","15/1/2026",30,"","","المركزية"],
+        ["سنة وبند","","14","28/5/2023",30,"","خدمة","","2024","إضبارة وروب"]]
+    upload(rows)
+    assert page.is_visible("#batchSave") and page.is_hidden("#batchAgree")
+    # A column the calculator does not know, or a note that mentions an exemption, needs consent.
+    upload([rows[0] + ["","","","","","معفى بقرار","حلب"]] + rows[1:])
+    assert page.is_hidden("#batchSave") and page.is_visible("#batchAgree")
+    agree = page.inner_text("#batchAgreeList")
+    assert "الجامعة" in agree and "معفى بقرار" in agree
+    page.check("#batchAgreeBox")
+    assert page.evaluate("document.documentElement.scrollWidth") <= 390
+    page.click("#batchSave")
+    page.wait_for_selector("#feeCasesList .case-row")
+    saved = page.evaluate("JSON.parse(localStorage.getItem('pc.fees.v1')).map(c => [c.id, c.savedTotal])")
+    assert [total for _, total in saved] == [61000, 35000, 31000, 35050 - 750 - 3000], saved
+    for case, total in saved:
+        page.evaluate("go('fcases')")
+        page.click(f'[data-frep="{case}"]')
+        assert page.inner_text("#feeReport .lead .v").replace(",", "").split()[0] == str(total)
     assert not errors, errors
     page.close()
 
@@ -625,6 +688,7 @@ if __name__ == "__main__":
                 check_inline_waivers(browser, f"http://127.0.0.1:{server.server_port}")
                 check_report(browser, f"http://127.0.0.1:{server.server_port}")
                 check_batch(browser, f"http://127.0.0.1:{server.server_port}")
+                check_batch_exceptions(browser, f"http://127.0.0.1:{server.server_port}")
                 check_personal_view(browser, f"http://127.0.0.1:{server.server_port}")
                 check_print_date(browser, f"http://127.0.0.1:{server.server_port}")
                 browser.close()

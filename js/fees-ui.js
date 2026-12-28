@@ -1093,7 +1093,7 @@
 
     /* ---------- قائمة الحسابات المحفوظة ---------- */
     function norm(s) { return toLatin(String(s || "")).toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي"); }
-    const batches = setupFeeBatches({compute, key, toLatin, renderList});
+    const batches = setupFeeBatches({compute, key, renderList});
     function renderList() {
         const q = key($("#feeSearch").value);
         const list = batches.filter(load(KEY_FEES, [])).filter(function (c) { return !q || [c.name, c.fileNo, c.memberNo, c.id, c.receiptNo].some(function (x) { return key(x).indexOf(q) >= 0; }); });

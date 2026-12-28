@@ -24,7 +24,7 @@
     <script src="css/tokens.js?v=4.6.0"></script>
     <link rel="stylesheet" href="css/icons.css?v=4.3.0">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
-    <link rel="stylesheet" href="css/style.css?v=4.3.0">
+    <link rel="stylesheet" href="css/style.css?v=4.7.0">
 </head>
 
 <body>
@@ -354,8 +354,8 @@
 
                     <details class="card" id="batchPanel">
                         <summary><i class="ti ti-users-group"></i>عمليات جماعية من Excel</summary>
-                        <p>اختر عملية أو أكثر للجميع. لتغيير عمليات شخص واحد، اكتبها في عمود «العمليات» وافصل بينها بعلامة +. تُقرأ أول ورقة فقط.</p>
-                        <p class="roster-tip"><i class="ti ti-file-spreadsheet"></i><span><b>تاريخ كل محامٍ من ملف Excel</b>أدخل تاريخ الانتساب في صفّ كل شخص. اختيار التعرفة لا يغيّر تاريخ القيد.</span></p>
+                        <p>نزّل النموذج الفارغ، عبّئ صفاً لكل شخص، ثم ارفعه. الخطأ في أي صف يمنع الحفظ حتى يُصحّح.</p>
+                        <p class="roster-tip"><i class="ti ti-file-spreadsheet"></i><span><b>لكل شخص تاريخه واستثناؤه</b>من ليس له استثناء اترك أعمدته الذهبية فارغة. الإعفاء والدفع السابق وتغيير الجهة تُكتب في صف صاحبها. اختيار التعرفة لا يغيّر تاريخ القيد.</span></p>
                         <div id="batchKinds" class="batch-options"></div>
                         <div class="row">
                             <label class="field"><span>تعرفة القيد وسنويته</span><select id="batchRate"><option value="2026">2026 للقيد من 2026 فصاعداً</option><option value="">حسب جداول سنة الانتساب</option></select></label>
@@ -373,12 +373,19 @@
                         </div>
                         <p id="batchHelp"></p>
                         <div class="row">
-                            <button class="btn" id="batchTemplate"><i class="ti ti-file-spreadsheet"></i>نموذج العمليات المختارة</button>
-                            <button class="btn" id="batchAll"><i class="ti ti-table"></i>نموذج لكل العمليات</button>
+                            <button class="btn" id="batchTemplate"><i class="ti ti-file-spreadsheet"></i>نموذج Excel فارغ للعمليات المختارة</button>
+                            <button class="btn" id="batchAll"><i class="ti ti-table"></i>نموذج فارغ لكل العمليات</button>
                             <label class="btn primary"><i class="ti ti-upload"></i>اختيار ملف Excel<input type="file" id="batchFile" accept=".xlsx" hidden></label>
                         </div>
                         <p id="batchInfo" role="status"></p>
+                        <div id="batchTotals" class="due-funds"></div>
+                        <div id="batchAgree" class="alert warn" hidden>
+                            <b>راجع قبل الحفظ</b>
+                            <ul id="batchAgreeList" class="imp-list"></ul>
+                            <label class="check"><input type="checkbox" id="batchAgreeBox"> راجعت ما سبق وأوافق على الحفظ كما هو</label>
+                        </div>
                         <div id="batchPreview" class="table-wrap"></div>
+                        <button id="batchCheck" class="btn" hidden><i class="ti ti-download"></i>تنزيل كشف المراجعة</button>
                         <button id="batchSave" class="btn primary" hidden>حفظ الدفعة</button>
                     </details>
                     <form id="feeForm" autocomplete="off" novalidate>
@@ -809,15 +816,16 @@
     <script src="js/letterhead.js?v=4.4.0"></script>
     <script src="js/report.js?v=4.6.0"></script>
     <script src="js/fees.js?v=4.5.7"></script>
-    <script src="js/xlsx-io.js?v=4.3.0"></script>
+    <script src="js/xlsx-io.js?v=4.7.0"></script>
+    <script src="js/fee-roster.js?v=4.7.0"></script>
     <script src="js/fees-learn.js?v=4.3.0"></script>
-    <script src="js/app.js?v=4.6.0"></script>
+    <script src="js/app.js?v=4.7.0"></script>
     <script src="js/access.js?v=4.3.0"></script>
     <script src="js/view.js?v=4.5.5"></script>
-    <script src="js/fee-batch.js?v=4.5.7"></script>
-    <script src="js/fees-ui.js?v=4.6.0"></script>
+    <script src="js/fee-batch.js?v=4.7.0"></script>
+    <script src="js/fees-ui.js?v=4.7.0"></script>
     <script src="js/fees-settings.js?v=4.3.0"></script>
-    <script src="js/help.js?v=4.5.7"></script>
+    <script src="js/help.js?v=4.7.0"></script>
 </body>
 
 </html>
