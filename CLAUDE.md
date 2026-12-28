@@ -91,6 +91,14 @@ Override the circulars' examples where they differ; all are covered by `tests/ca
 - Report layout 4.4.0 keeps the letterhead, title, nonempty identity fields and amount summary up front. Group fees by central office and branch in that order, including each party’s annual rows. Follow with grouped exemptions and reasons, the financial summary, notes, signatures and footer. Maintain separate reference labels and totals for original amounts and amounts due. Run `python tests/report-layout.py /tmp/report-samples` for the offline HTML and PDF matrix.
 - Letterhead is customizable per section (settings → «الترويسة الرسمية»: show/hide, lines, logo upload resized to 240 px, default or none: `lhOn`, `lhLines`, `lhLogo` in `pc.feeSettings.v1` / `pc.pensionPrint.v1`). The pension report also shows the letterhead by default (owner: official look everywhere); without a letterhead its HTML is unchanged.
 
+## Fees — batch roster from Excel (owner request, 2026-12-28; 4.7.0)
+- `js/fee-roster.js` (pure, Node-testable) reads the sheet, maps each row to the SAME input as the single form, and builds the template. `js/fee-batch.js` is only the preview, consent, saving and sharing. No fee rule lives in either: all amounts come from `fees.js`.
+- The owner said they will not review the results, so nothing may be ignored silently: an unreadable, unused or contradictory cell is an error that blocks saving; an unknown column with data, or a note mentioning an exemption with none entered, needs the consent box; merged cells, uncached formulas, names in two sheets and over 5,000 rows are refused. Never relax this to a silent default.
+- Template sheets: «المعاملات» (the only one read), «طريقة التعبئة», «أمثلة», «القوائم». Date columns are text-formatted so Excel never swaps day and month. Older templates (header in row 1, fewer columns) still work.
+- Exceptions use existing engine fields: «معفى من» → `exempt`, «مدفوع سابقاً» → `opPaid`, year columns → `yearState` / `paidC` / `paidB`, item columns → `itemState`. They never cover the registration-year annual unless «مع سنوية القيد» is chosen; the preview says so.
+- Birth date + join date win over a typed age (difference of 1 = note, more = error). A bare year is not a date. «إلى سنة» on a new registration ends the annual fees; «آخر سنة مدفوعة» starts annual-only fees the year after.
+- `tests/roster.test.js` recomputes the amounts independently from `fees.source.json` without calling `fees.js`; keep it independent.
+
 ## Fees — registration year (owner, 2026-12-21)
 - The registration-year annual fee is ALWAYS part of the registration fee; separate annual fees start the year AFTER registration, through the current year (2027 follows automatically). «رسوم سنوية» alone for someone registered in the end year charges nothing (`inp.afterJoin`, set only when the start year is left automatic).
 
@@ -107,4 +115,4 @@ Override the circulars' examples where they differ; all are covered by `tests/ca
 ## Conventions
 - The user writes in Arabic; answer in Arabic. Ask with the clickable question bar, recommended option first.
 - Develop on the session branch; the user merges.
-- Verify: `node --check js/app.js && node --check js/fees-ui.js && npm test` (calc + golden + fees + learn).
+- Verify: `node --check js/app.js && node --check js/fees-ui.js && npm test` (calc + golden + fees + learn + roster).

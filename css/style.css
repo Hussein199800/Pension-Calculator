@@ -419,6 +419,9 @@ details[open]>summary {margin-bottom:var(--s3)}
 #batchPreview :is(th,td):first-child {width:min(34vw,9rem)}
 #batchPreview :is(th,td):nth-child(2) {width:7.25rem;color:var(--central);background:var(--central-soft)}
 #batchPreview small {display:block}
+#batchPreview .batch-exc {color:var(--exempt);font-weight:600}
+#batchTotals {margin-block:var(--s3)}
+#batchTotals>div:nth-child(3) {color:var(--text)}
 #batchPreview {container-type:inline-size}
 @container (max-width:42rem) {
  #batchPreview table,#batchPreview tbody {display:block;min-width:0}
